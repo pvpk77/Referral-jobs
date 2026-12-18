@@ -15,12 +15,19 @@
     "@nestjs/platform-fastify": "^10.4.0",
     "@rj/db": "workspace:*",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.0"
+    "rxjs": "^7.8.0",
+    "@rj/core": "workspace:*",
+    "@fastify/cookie": "^9.4.0",
+    "pg": "^8.13.0",
+    "zod": "^3.23.0",
+    "fastify": "^4.28.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "@types/pg": "^8.11.0",
+    "@nestjs/testing": "^10.4.0"
   }
 }

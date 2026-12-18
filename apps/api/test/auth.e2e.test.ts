@@ -1,0 +1,89 @@
+import 'reflect-metadata';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { createTestDb } from '@rj/db/testing';
+import { hashPassword } from '@rj/core';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+
+let app: NestFastifyApplication;
+let pool: pg.Pool;
+let cleanup: () => Promise<void>;
+let adminCookie = '';
+
+const pw = 'Sup3rSecret99';
+const cookieOf = (res: { headers: Record<string, unknown> }) => String(([] as string[]).concat(res.headers['set-cookie'] as string[])[0]).split(';')[0];
+
+beforeAll(async () => {
+  const db = await createTestDb();
+  pool = db.pool; cleanup = db.cleanup;
+  process.env.DATABASE_URL = db.url;
+  const { createApp } = await import('../src/bootstrap');
+  app = await createApp();
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  await pool.query(`insert into users (email, password_hash, role, status, display_name) values ('admin@rj.test', $1, 'admin', 'approved', 'Admin')`, [await hashPassword(pw)]);
+  const res = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'admin@rj.test', password: pw } });
+  adminCookie = cookieOf(res);
+});
+afterAll(async () => { await app?.close(); await cleanup?.(); });
+
+describe('auth + admin approval over HTTP', () => {
+  it('health is public', async () => {
+    expect((await app.inject({ url: '/health' })).statusCode).toBe(200);
+  });
+  it('protected routes need a session', async () => {
+    expect((await app.inject({ url: '/auth/me' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/admin/users/pending' })).statusCode).toBe(401);
+  });
+  it('validates input', async () => {
+    const r = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'nope', password: 'x' } });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error).toBe('invalid_input');
+  });
+  it('creator registers, cannot log in until approved, then can', async () => {
+    const reg = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'c1@rj.test', password: pw, displayName: 'Creator One', niches: ['tech'] } });
+    expect(reg.statusCode).toBe(201);
+    const id = reg.json().id as string;
+
+    const early = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'c1@rj.test', password: pw } });
+    expect(early.statusCode).toBe(403);
+    expect(early.json().error).toBe('pending_approval');
+
+    const pending = await app.inject({ url: '/admin/users/pending', headers: { cookie: adminCookie } });
+    expect(pending.statusCode).toBe(200);
+    expect(JSON.stringify(pending.json())).toContain('c1@rj.test');
+
+    const dec = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'approve' } });
+    expect(dec.statusCode).toBe(204);
+
+    const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'c1@rj.test', password: pw } });
+    expect(login.statusCode).toBe(200);
+    const cookie = cookieOf(login);
+    expect(String(login.headers['set-cookie'])).toMatch(/HttpOnly/i);
+    const me = await app.inject({ url: '/auth/me', headers: { cookie } });
+    expect(me.json().user.role).toBe('creator');
+
+    // creators are forbidden from admin endpoints
+    expect((await app.inject({ url: '/admin/users/pending', headers: { cookie } })).statusCode).toBe(403);
+
+    // logout revokes the session
+    expect((await app.inject({ method: 'POST', url: '/auth/logout', headers: { cookie } })).statusCode).toBe(204);
+    expect((await app.inject({ url: '/auth/me', headers: { cookie } })).statusCode).toBe(401);
+  });
+  it('rejection needs a reason and blocks login', async () => {
+    const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { email: 'b1@rj.test', password: pw, displayName: 'Brand One', businessName: 'Acme' } });
+    const id = reg.json().id as string;
+    const noReason = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'reject' } });
+    expect(noReason.statusCode).toBeGreaterThanOrEqual(400);
+    const ok = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'reject', reason: 'Website not genuine' } });
+    expect(ok.statusCode).toBe(204);
+    const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'b1@rj.test', password: pw } });
+    expect(login.statusCode).toBe(403);
+  });
+  it('duplicate email gives 409 and bad login gives 401', async () => {
+    const dup = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'c1@rj.test', password: pw, displayName: 'X' } });
+    expect(dup.statusCode).toBe(409);
+    const bad = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'ghost@rj.test', password: pw } });
+    expect(bad.statusCode).toBe(401);
+  });
+});
