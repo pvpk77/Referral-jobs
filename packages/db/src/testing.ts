@@ -16,6 +16,7 @@ export async function createTestDb(): Promise<TestDb> {
   u.pathname = `/${name}`;
   await migrate(u.toString());
   const pool = new pg.Pool({ connectionString: u.toString(), max: 25 });
+  pool.on('error', () => { /* idle connections are closed when the throwaway database is dropped */ });
   return {
     pool,
     url: u.toString(),

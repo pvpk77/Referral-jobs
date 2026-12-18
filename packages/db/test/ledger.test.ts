@@ -88,7 +88,7 @@ describe('ledger', () => {
 describe('business rules enforced by the database', () => {
   it('allows only one active assignee per task (30 racers)', async () => {
     const brand = await makeUser(db.pool, 'brand', 'rb');
-    const plan = (await db.pool.query(`insert into plans (name, price_paise, validity_months, campaign_limit) values ('Growth', 9900, 12, 20) returning id`)).rows[0].id;
+    const plan = (await db.pool.query(`select id from plans where name = 'Growth'`)).rows[0].id;
     const sub = (await db.pool.query(`insert into subscriptions (brand_id, plan_id, expires_at) values ($1, $2, now() + interval '12 months') returning id`, [brand, plan])).rows[0].id;
     const camp = (await db.pool.query(`insert into campaigns (brand_id, subscription_id, title, target_url, views_target, budget_paise) values ($1, $2, 'c', 'https://example.test', 1000, 1000) returning id`, [brand, sub])).rows[0].id;
     const task = (await db.pool.query(`insert into tasks (campaign_id, views_target, reward_paise, deadline_at) values ($1, 1000, 500, now() + interval '7 days') returning id`, [camp])).rows[0].id;
@@ -113,7 +113,7 @@ describe('business rules enforced by the database', () => {
 
   it('allows only one active plan per brand', async () => {
     const brand = await makeUser(db.pool, 'brand', 'sp');
-    const plan = (await db.pool.query(`insert into plans (name, price_paise, validity_months, campaign_limit) values ('Starter', 4900, 6, 5) returning id`)).rows[0].id;
+    const plan = (await db.pool.query(`select id from plans where name = 'Starter'`)).rows[0].id;
     const insert = () => db.pool.query(`insert into subscriptions (brand_id, plan_id, expires_at) values ($1, $2, now() + interval '6 months')`, [brand, plan]);
     const res = await Promise.allSettled([insert(), insert(), insert()]);
     expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1);

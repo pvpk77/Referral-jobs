@@ -12,7 +12,15 @@ class PoolShutdown implements OnModuleDestroy {
 @Global()
 @Module({
   providers: [
-    { provide: PG_POOL, useFactory: () => new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 20 }) },
+    {
+      provide: PG_POOL,
+      useFactory: () => {
+        const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 20 });
+        // An idle connection dropped by the server must not crash the process; the pool opens a new one.
+        pool.on('error', (e) => console.error('pg pool error', e.message));
+        return pool;
+      },
+    },
     PoolShutdown,
   ],
   exports: [PG_POOL],

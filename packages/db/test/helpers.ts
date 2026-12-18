@@ -11,7 +11,11 @@ export async function makeUser(pool: pg.Pool, role: 'creator' | 'brand' | 'admin
   return r.rows[0].id;
 }
 
+const PLATFORM_KINDS = ['platform_cash', 'platform_revenue', 'adjustment'];
+
 export async function makeAccount(pool: pg.Pool, kind: string, ownerId: string | null, allowNegative = false): Promise<string> {
+  // The migration already creates exactly one of each platform account.
+  if (PLATFORM_KINDS.includes(kind)) return (await pool.query('select id from accounts where kind = $1', [kind])).rows[0].id;
   const r = await pool.query(
     'insert into accounts (kind, owner_user_id, allow_negative) values ($1, $2, $3) returning id',
     [kind, ownerId, allowNegative],
