@@ -1,5 +1,8 @@
-export const inr = (paise: number | null | undefined) =>
-  `₹${((paise ?? 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+export const inr = (paise: number | null | undefined) => {
+  const p = paise ?? 0;
+  const whole = p % 100 === 0;
+  return `₹${(p / 100).toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+};
 
 export const num = (n: number | null | undefined) => (n ?? 0).toLocaleString('en-IN');
 
