@@ -48,3 +48,7 @@ Redis is not used yet; background jobs run inside the API on a 15-minute schedul
 `deploy/bootstrap-vps.sh` installs Docker, opens only ports 22, 80 and 443, clones the repo and writes `.env.prod` with generated secrets. With no domain it uses `app.<ip>.nip.io` and `r.<ip>.nip.io`, which Caddy can get real certificates for. If the cloud provider has its own firewall (Linode Cloud Firewall, for example), allow the same three ports there too.
 
 Outgoing email: some providers block SMTP ports on new servers (Linode does until you ask). Request it, or use the provider's mail API instead of SMTP.
+
+### Server that already runs nginx
+
+If nginx already holds ports 80 and 443, leave it running and start the stack with `-f docker-compose.prod.yml -f docker-compose.nginx.yml`. Caddy is switched off, web and tracker listen on `127.0.0.1:3100` and `:4100`, and `deploy/nginx-staging.conf` forwards the two staging names to them. Get certificates with certbot.

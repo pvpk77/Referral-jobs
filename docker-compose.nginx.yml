@@ -1,0 +1,10 @@
+# Use on a server that already runs nginx on ports 80 and 443 (it keeps serving its own sites).
+# Caddy is switched off; web and tracker listen on localhost only and nginx forwards to them.
+#   docker compose -f docker-compose.prod.yml -f docker-compose.nginx.yml --env-file .env.prod up -d
+services:
+  caddy:
+    profiles: ["disabled"]
+  web:
+    ports: ["127.0.0.1:3100:3000"]
+  tracker:
+    ports: ["127.0.0.1:4100:4100"]
