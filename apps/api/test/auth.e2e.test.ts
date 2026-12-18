@@ -35,6 +35,21 @@ describe('auth + admin approval over HTTP', () => {
     expect((await app.inject({ url: '/auth/me' })).statusCode).toBe(401);
     expect((await app.inject({ url: '/admin/users/pending' })).statusCode).toBe(401);
   });
+  it('session probe answers 200 with a null user for signed-out visitors, and the user when signed in', async () => {
+    const out = await app.inject({ url: '/auth/session' });
+    expect(out.statusCode).toBe(200);
+    expect(out.json()).toEqual({ user: null });
+    const inn = await app.inject({ url: '/auth/session', headers: { cookie: adminCookie } });
+    expect(inn.json().user.role).toBe('admin');
+  });
+  it('admin can save text settings such as the company GSTIN, and bad types are refused', async () => {
+    const ok = await app.inject({ method: 'PUT', url: '/admin/settings/platform_legal_name', headers: { cookie: adminCookie }, payload: { value: 'Acme Media Pvt Ltd', reason: 'client confirmed' } });
+    expect(ok.statusCode).toBeLessThan(300);
+    const list = await app.inject({ url: '/admin/settings', headers: { cookie: adminCookie } });
+    expect(JSON.stringify(list.json())).toContain('Acme Media Pvt Ltd');
+    const bad = await app.inject({ method: 'PUT', url: '/admin/settings/platform_legal_name', headers: { cookie: adminCookie }, payload: { value: { x: 1 }, reason: 'x' } });
+    expect(bad.statusCode).toBe(400);
+  });
   it('validates input', async () => {
     const r = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'nope', password: 'x' } });
     expect(r.statusCode).toBe(400);

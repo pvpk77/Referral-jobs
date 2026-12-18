@@ -40,7 +40,7 @@ export default function CreatorHome() {
               <div className="row"><div style={{ flex: 1 }}><h2>{t.title}</h2><small className="mut">{t.category ?? 'General'} · due {date(t.deadlineAt)}</small></div><Pill s={t.status} /></div>
               <div className="row" style={{ alignItems: 'flex-end' }}><div style={{ flex: 1 }}><div className="row" style={{ marginBottom: 6 }}><b>{num(t.eligibleViews)}</b><span className="mut">of {num(t.viewsTarget)} views</span><div className="sp" /><b>{t.progressPct}%</b></div><Progress pct={t.progressPct} mark={t.minDeliveryPct} /></div></div>
               <div className="row"><span className="mut">Reward</span><div className="sp" /><b style={{ fontSize: 18 }}>{inr(t.rewardPaise)}</b></div>
-              <small className="mut">Reaching {t.minDeliveryPct}% earns a share of the reward. Below that it is zero.</small>
+              {active(t.status) && <small className="mut">Reaching {t.minDeliveryPct}% earns a share of the reward. Below that it is zero.</small>}
               {active(t.status) && t.link && (
                 <div className="row"><input className="in" readOnly value={t.link} onFocus={(e) => e.currentTarget.select()} aria-label="Your link" /><button className="btn sec" onClick={() => copy(t)}><Icon n={copied === t.taskId ? 'check' : 'copy'} />{copied === t.taskId ? 'Copied' : 'Copy'}</button></div>)}
               {t.status === 'target_reached' && <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api(`/creator/tasks/${t.taskId}/claim`, { body: {} }), 'Reward requested. We will verify the traffic.')) { tasks.reload(); earn.reload(); } }}>Claim reward</button>}

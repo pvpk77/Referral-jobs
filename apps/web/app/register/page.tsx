@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
 import { api, errorText } from '@/lib/api';
 import { AuthFrame } from '@/components/AuthFrame';
-import { Field } from '@/components/ui';
+import { Field, PasswordInput } from '@/components/ui';
 
 const NICHES = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'education', 'gaming', 'lifestyle', 'business'];
 
@@ -37,7 +37,7 @@ function RegisterForm() {
 
   if (done) return (
     <div className="col" style={{ width: 'min(440px,100%)' }}>
-      <h1 style={{ fontSize: 26 }}>You are registered</h1>
+      <h1 style={{ fontSize: 30 }}>You are registered</h1>
       <p>Our team now checks your {kind === 'creator' ? 'profile and channels' : 'business details and website'}. You can sign in as soon as you are approved.</p>
       <Link className="btn" href="/login">Back to sign in</Link>
     </div>
@@ -45,17 +45,17 @@ function RegisterForm() {
 
   return (
     <form onSubmit={submit}>
-      <div><h1 style={{ fontSize: 26 }}>Create your account</h1></div>
+      <div><h1>Create your account</h1><p className="mut">A person on our team reviews every account before it goes live.</p></div>
       <div className="seg" role="tablist">
         <button type="button" className={kind === 'creator' ? 'on' : ''} onClick={() => setKind('creator')}>I am a creator</button>
         <button type="button" className={kind === 'brand' ? 'on' : ''} onClick={() => setKind('brand')}>I am a brand</button>
       </div>
-      <Field label={kind === 'creator' ? 'Your name' : 'Contact person'}><input className="in" required value={f.displayName ?? ''} onChange={set('displayName')} /></Field>
+      <Field label={kind === 'creator' ? 'Your name' : 'Contact person'}><input className="in" required autoFocus value={f.displayName ?? ''} onChange={set('displayName')} /></Field>
       <div className="grid g2">
         <Field label="Email"><input className="in" type="email" required value={f.email ?? ''} onChange={set('email')} /></Field>
         <Field label="Phone"><input className="in" type="tel" value={f.phone ?? ''} onChange={set('phone')} /></Field>
       </div>
-      <Field label="Password" hint="At least 10 characters, with letters and a number."><input className="in" type="password" autoComplete="new-password" required minLength={10} value={f.password ?? ''} onChange={set('password')} /></Field>
+      <Field label="Password" hint="At least 10 characters, with letters and a number."><PasswordInput autoComplete="new-password" minLength={10} value={f.password ?? ''} onChange={(v) => setF((x) => ({ ...x, password: v }))} /></Field>
       {kind === 'creator' ? (
         <>
           <Field label="City"><input className="in" value={f.city ?? ''} onChange={set('city')} /></Field>
@@ -84,6 +84,7 @@ function RegisterForm() {
       )}
       {error && <div className="err" role="alert">{error}</div>}
       <button className="btn" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+      <p className="mut" style={{ fontSize: 13.5 }}>{kind === 'creator' ? 'We check your channels and followers.' : 'We check your business identity and website.'} You can sign in as soon as you are approved.</p>
       <p className="mut">Already registered? <Link href="/login" className="strong" style={{ color: 'var(--pri)' }}>Sign in</Link></p>
     </form>
   );

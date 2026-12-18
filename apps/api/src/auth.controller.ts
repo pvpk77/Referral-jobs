@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs
 import type { FastifyReply as BaseReply } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { login, logout, registerBrand, registerCreator } from '@rj/core';
+import { login, logout, registerBrand, registerCreator, userFromToken } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { COOKIE, Public, type AuthedRequest } from './auth.guard';
 
@@ -55,6 +55,12 @@ export class AuthController {
     const token = req.cookies?.[COOKIE];
     if (token) await logout(this.pool, token);
     reply.clearCookie(COOKIE, { path: '/' });
+  }
+
+  /** Quiet check for public pages: answers 200 with a null user instead of 401, so signed-out visitors see no console errors. */
+  @Public() @Get('session')
+  async session(@Req() req: AuthedRequest) {
+    return { user: (await userFromToken(this.pool, req.cookies?.[COOKIE])) ?? null };
   }
 
   @Get('me')

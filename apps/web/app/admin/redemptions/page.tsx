@@ -19,7 +19,7 @@ export default function Redemptions() {
     <Page title="Payouts" sub="Creators and brands request on the 24th and 25th. Approve, send the money from your bank, then record the reference."
       actions={<a className="btn sec" href="/api/admin/payouts/batch.csv"><Icon n="list" />Download bank batch (approved)</a>}>
       <div className="seg">{[['open', 'To decide'], ['approved', 'Approved, to pay'], ['paid', 'Paid'], ['failed', 'Failed'], ['rejected', 'Rejected']].map(([k, l]) => <button key={k} className={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}</div>
-      <Card className="pad0"><Async state={list}>{(rows) => rows.length === 0 ? <Empty title="Nothing here" /> : (
+      <Card className="pad0"><Async state={list}>{(rows) => rows.length === 0 ? <Empty title="Nothing in this list" hint="Payout and refund requests show up here once creators and brands send them." /> : (
         <div className="tw"><table className="tbl"><thead><tr><th>Who</th><th>Amount</th><th>Pay to</th><th>Requested</th><th>Status</th><th /></tr></thead><tbody>{rows.map((r) => (
           <tr key={r.id}><td><b>{r.name}</b><div className="mut">{r.role}</div></td><td className="strong">{inr(r.amountPaise)}</td>
             <td>{r.payout ? (r.payout.method === 'upi' ? `UPI ${r.payout.upiId}` : `${r.payout.accountName} · ${r.payout.accountNumber} · ${r.payout.ifsc}`) : '—'}</td>

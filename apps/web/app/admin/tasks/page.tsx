@@ -1,9 +1,10 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Page, Pill, Progress, Ring } from '@/components/ui';
+import { Async, Card, Empty, Page, Pill, Progress, Ring, statusLabel } from '@/components/ui';
 
 interface Task { id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string }
 interface Sug { taskId: string; creatorId: string; creatorName: string; score: number; breakdown: Record<string, number> }
@@ -30,8 +31,8 @@ export default function AdminTasks() {
   };
   return (
     <Page title="Tasks" sub="Each task goes to one creator only. The suggestion scores category fit, reliability, profile strength, capacity and past work.">
-      <div className="seg">{FILTERS.map((f) => <button key={f} className={status === f ? 'on' : ''} onClick={() => setStatus(f)}>{f === 'posted' ? 'To assign' : f.replace(/_/g, ' ')}</button>)}</div>
-      <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="No tasks here" /></Card> : (
+      <div className="seg">{FILTERS.map((f) => <button key={f} className={status === f ? 'on' : ''} onClick={() => setStatus(f)}>{f === 'posted' ? 'To assign' : statusLabel(f)}</button>)}</div>
+      <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title={status === 'posted' ? 'Nothing waiting to be assigned' : 'No tasks in this state'} hint={status === 'posted' ? 'When you approve a campaign it becomes a task and appears here, ready to assign to one creator.' : 'Tasks move here as they progress.'} action={status === 'posted' ? <Link className="btn sec sm" href="/admin/campaigns">Review campaigns</Link> : undefined} /></Card> : (
         <div className="col">{rows.map((t) => {
           const s = sugs.data?.find((x) => x.taskId === t.id);
           const chosen = pick[t.id] ?? s?.creatorId ?? '';

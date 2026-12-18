@@ -16,7 +16,7 @@ export default function People() {
   return (
     <Page title="People" sub="Every creator and brand. Suspending signs the person out straight away.">
       <div className="seg">{[['', 'Everyone'], ['creator', 'Creators'], ['brand', 'Brands']].map(([k, l]) => <button key={k} className={role === k ? 'on' : ''} onClick={() => setRole(k)}>{l}</button>)}</div>
-      <Card className="pad0"><Async state={list}>{(rows) => rows.length === 0 ? <Empty title="No one here yet" /> : (
+      <Card className="pad0"><Async state={list}>{(rows) => rows.length === 0 ? <Empty title="No one here yet" hint="People appear here after you approve their registration." /> : (
         <div className="tw"><table className="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th /></tr></thead><tbody>{rows.map((u) => (
           <tr key={u.id}><td className="strong">{u.name}</td><td>{u.email}</td><td>{u.role}</td><td><Pill s={u.status} /></td><td>{date(u.createdAt)}</td>
             <td className="right">{u.status === 'approved' && <button className="btn sm danger" onClick={() => { setSel(u); setReason(''); }}>Suspend</button>}

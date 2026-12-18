@@ -186,7 +186,7 @@ export class OpsController {
 
   @Roles('admin') @Put('admin/settings/:key') @HttpCode(204)
   async setSetting(@Req() req: AuthedRequest, @Param('key') key: string, @Body() body: unknown) {
-    const b = z.object({ value: z.union([z.number(), z.array(z.string())]), reason: z.string().min(1).max(300) }).parse(body);
+    const b = z.object({ value: z.union([z.number(), z.string().min(1).max(500), z.array(z.string())]), reason: z.string().min(1).max(300) }).parse(body);
     await updateSetting(this.pool, req.user!, key, b.value, b.reason);
   }
 

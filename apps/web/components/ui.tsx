@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { LogoMark } from './Logo';
 
 const ICONS: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -52,14 +53,16 @@ const TONE: Record<string, string> = {
   rejected: 'bad', failed: 'bad', cancelled: 'bad', suspended: 'bad', expired: 'bad',
 };
 const LABEL: Record<string, string> = { in_progress: 'In progress', target_reached: 'Target reached', claim_requested: 'Claim sent', posted: 'Waiting for creator' };
+export const statusLabel = (s: string) => LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
 export const Pill = ({ s, tone }: { s: string; tone?: string }) => (
-  <span className={`pill ${tone ?? TONE[s] ?? 'neutral'}`}>{LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ')}</span>
+  <span className={`pill ${tone ?? TONE[s] ?? 'neutral'}`}>{statusLabel(s)}</span>
 );
 
 export function Progress({ pct, mark }: { pct: number; mark?: number }) {
+  const v = Math.max(0, Math.min(100, pct));
   return (
-    <div className="bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />{mark !== undefined && <u style={{ left: `${mark}%` }} title={`Minimum ${mark}%`} />}
+    <div className={`bar${v >= 100 ? ' full' : ''}`} style={{ '--p': `${v}%` } as CSSProperties} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+      <i />{mark !== undefined && <u style={{ left: `${mark}%` }} title={`Minimum ${mark}%`} />}
     </div>
   );
 }
@@ -75,7 +78,12 @@ export const Empty = ({ title, hint, action }: { title: string; hint?: string; a
   <div className="empty"><b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
 );
 
-export const Loading = () => <div className="empty">Loading…</div>;
+export const Loading = () => (
+  <div className="skel" role="status" aria-label="Loading"><i style={{ width: '38%' }} /><i /><i style={{ width: '72%' }} /></div>
+);
+export const PageLoading = () => (
+  <div className="boot" role="status" aria-label="Loading"><LogoMark size={44} /><span className="bar" style={{ '--p': '60%' } as CSSProperties}><i /></span></div>
+);
 export const ErrorBox = ({ text, retry }: { text: string; retry?: () => void }) => (
   <div className="note bad">{text} {retry && <button className="btn sm sec" onClick={retry} style={{ marginLeft: 8 }}>Try again</button>}</div>
 );
@@ -89,6 +97,18 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}><h2>{title}</h2>{children}</div>
+    </div>
+  );
+}
+
+/** Password input with a show/hide toggle, so people can check what they typed. */
+export function PasswordInput({ value, onChange, autoComplete, minLength, required = true, autoFocus }: { value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number; required?: boolean; autoFocus?: boolean }) {
+  const [show, setShow] = useState(false);
+  const id = useId();
+  return (
+    <div className="pw">
+      <input id={id} className="in" type={show ? 'text' : 'password'} autoComplete={autoComplete} required={required} minLength={minLength} autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" className="pw-t" aria-pressed={show} aria-controls={id} onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</button>
     </div>
   );
 }
