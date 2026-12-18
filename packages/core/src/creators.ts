@@ -44,7 +44,7 @@ export async function creatorEarnings(pool: Pool, creator: SessionUser) {
   const acc = await pool.query(`select kind, balance_paise from accounts where owner_user_id = $1 and kind in ('creator_wallet', 'redemption_hold')`, [creator.id]);
   const bal = (k: string) => Number(acc.rows.find((x) => x.kind === k)?.balance_paise ?? 0);
   const paid = await pool.query(`select coalesce(sum(amount_paise), 0) as s from redemption_requests where user_id = $1 and status = 'paid'`, [creator.id]);
-  const prof = await pool.query('select reliability_score, profile_strength from creator_profiles where user_id = $1', [creator.id]);
+  const prof = await pool.query('select reliability_score, profile_strength, leaderboard_opt_out from creator_profiles where user_id = $1', [creator.id]);
   return {
     pendingPaise: Number(pending.rows[0].s),
     availablePaise: bal('creator_wallet'),
@@ -52,5 +52,6 @@ export async function creatorEarnings(pool: Pool, creator: SessionUser) {
     paidPaise: Number(paid.rows[0].s),
     reliabilityScore: prof.rows[0].reliability_score as number,
     profileStrength: prof.rows[0].profile_strength as number,
+    leaderboardOptOut: prof.rows[0].leaderboard_opt_out as boolean,
   };
 }

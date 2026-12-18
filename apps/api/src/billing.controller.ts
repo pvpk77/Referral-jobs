@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Inject, NotFoundException, Post, Req } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import {
-  brandWalletView, confirmCheckout, handleWebhook, listPlans, startPlanPurchase, startTopup, startUpgrade, type PaymentGateway,
+  FakeGateway, brandWalletView, confirmCheckout, handleWebhook, listPlans, startPlanPurchase, startTopup, startUpgrade, type PaymentGateway,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { GATEWAY } from './gateway.module';
@@ -41,6 +41,15 @@ export class BillingController {
   confirm(@Req() req: AuthedRequest, @Body() body: unknown) {
     const b = confirmSchema.parse(body);
     return confirmCheckout(this.pool, this.gw, req.user!, b.orderId, b.paymentId, b.signature);
+  }
+
+  /** Staging and local only: pays an order with the fake gateway so the whole flow can be tried without Razorpay. */
+  @Roles('brand') @Post('brand/payments/dev-confirm') @HttpCode(200)
+  devConfirm(@Req() req: AuthedRequest, @Body() body: unknown) {
+    if (!(this.gw instanceof FakeGateway) || process.env.NODE_ENV === 'production') throw new NotFoundException();
+    const { orderId } = z.object({ orderId: z.string().min(1) }).parse(body);
+    const paymentId = `pay_dev_${orderId}`;
+    return confirmCheckout(this.pool, this.gw, req.user!, orderId, paymentId, this.gw.sign(orderId, paymentId));
   }
 
   @Public() @Post('webhooks/razorpay') @HttpCode(200)
