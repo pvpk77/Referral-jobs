@@ -33,7 +33,9 @@ TRACKER_DOMAIN=$TRACKER_DOMAIN
 APP_URL=https://$APP_DOMAIN
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 FIELD_ENCRYPTION_KEY=$(openssl rand -base64 32)
-# Razorpay test keys go here. The API refuses to start without them in production mode.
+# Staging runs on simulated payments. When you have Razorpay keys, fill them in and delete the PAYMENTS_MODE line.
+PAYMENTS_MODE=fake
+FAKE_GATEWAY_SECRET=$(openssl rand -hex 24)
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
@@ -42,7 +44,7 @@ MAIL_FROM=ReferralJobs <no-reply@$APP_DOMAIN>
 ENV
   echo
   echo "Wrote $DIR/.env.prod with fresh secrets. BACK UP FIELD_ENCRYPTION_KEY somewhere safe: without it saved payout details cannot be read."
-  echo "Now add the Razorpay test keys to .env.prod, then run:"
+  echo "Staging uses simulated payments (PAYMENTS_MODE=fake). Now run:"
 else
   echo ".env.prod already exists, left unchanged. Run:"
 fi

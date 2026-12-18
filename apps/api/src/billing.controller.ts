@@ -46,7 +46,7 @@ export class BillingController {
   /** Staging and local only: pays an order with the fake gateway so the whole flow can be tried without Razorpay. */
   @Roles('brand') @Post('brand/payments/dev-confirm') @HttpCode(200)
   devConfirm(@Req() req: AuthedRequest, @Body() body: unknown) {
-    if (!(this.gw instanceof FakeGateway) || process.env.NODE_ENV === 'production') throw new NotFoundException();
+    if (!(this.gw instanceof FakeGateway) || (process.env.NODE_ENV === 'production' && process.env.PAYMENTS_MODE !== 'fake')) throw new NotFoundException();
     const { orderId } = z.object({ orderId: z.string().min(1) }).parse(body);
     const paymentId = `pay_dev_${orderId}`;
     return confirmCheckout(this.pool, this.gw, req.user!, orderId, paymentId, this.gw.sign(orderId, paymentId));

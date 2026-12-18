@@ -10,7 +10,14 @@ export const GATEWAY = 'PAYMENT_GATEWAY';
     provide: GATEWAY,
     useFactory: (): PaymentGateway => {
       if (process.env.RAZORPAY_KEY_ID) return gatewayFromEnv();
-      if (process.env.NODE_ENV === 'production') throw new Error('Razorpay keys are required in production');
+      if (process.env.NODE_ENV === 'production') {
+        // Staging only, and only on purpose: no real money moves and orders can be "paid" with one click.
+        if (process.env.PAYMENTS_MODE !== 'fake') throw new Error('Razorpay keys are required in production');
+        const secret = process.env.FAKE_GATEWAY_SECRET ?? '';
+        if (secret.length < 16) throw new Error('PAYMENTS_MODE=fake needs FAKE_GATEWAY_SECRET (at least 16 characters)');
+        console.warn('PAYMENTS_MODE=fake: payments are simulated. Never use this for real customers.');
+        return new FakeGateway(secret);
+      }
       return new FakeGateway(process.env.FAKE_GATEWAY_SECRET ?? 'dev-secret');
     },
   }],
