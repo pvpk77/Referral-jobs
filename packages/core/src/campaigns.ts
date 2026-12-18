@@ -7,6 +7,7 @@ import { activeSubscription, brandWalletId } from './billing.js';
 import { getSetting } from './settings.js';
 import { isSettlementWindow } from './window.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
 
 const requireRole = (u: SessionUser, role: 'brand' | 'admin' | 'creator') => { if (u.role !== role) throw forbidden(`${role}s only`); };
 
@@ -117,6 +118,7 @@ export async function decideCampaign(
     if (decision === 'reject') {
       await c.query(`update campaigns set status = 'rejected', rejection_reason = $2, decided_by = $3, decided_at = now() where id = $1`, [campaignId, reason, admin.id]);
       await releaseHold(c, camp, admin.id, 'rejected');
+      await enqueue(c, camp.brand_id, 'campaign.rejected', { title: camp.title, budgetPaise: String(camp.budget_paise), reason });
       await writeAudit(c, { actorId: admin.id, action: 'campaign.reject', entity: 'campaign', entityId: campaignId, reason });
       return;
     }
@@ -130,6 +132,7 @@ export async function decideCampaign(
     await c.query(
       `insert into tasks (campaign_id, views_target, reward_paise, min_delivery_pct, deadline_at) values ($1,$2,$3,$4,$5)`,
       [campaignId, camp.views_target, opts.rewardPaise, pct, opts.deadlineAt]);
+    await enqueue(c, camp.brand_id, 'campaign.approved', { title: camp.title });
     await writeAudit(c, { actorId: admin.id, action: 'campaign.approve', entity: 'campaign', entityId: campaignId, after: { ...opts, minDeliveryPct: pct } });
   });
 }
@@ -242,6 +245,8 @@ export async function assignTask(
     await c.query('insert into tracking_links (assignment_id, code) values ($1, $2)', [a.rows[0].id, code]);
     await c.query(`update tasks set status = 'assigned' where id = $1`, [taskId]);
     await c.query(`update campaigns set status = 'live' where id = $1`, [t.campaign_id]);
+    const title = (await c.query('select title from campaigns where id = $1', [t.campaign_id])).rows[0].title;
+    await enqueue(c, creatorId, 'task.assigned', { title, viewsTarget: t.views_target, rewardPaise: String(t.reward_paise), deadlineAt: t.deadline_at });
     await writeAudit(c, { actorId: admin.id, action: 'task.assign', entity: 'task', entityId: taskId, after: { creatorId }, reason: inWindow ? opts.reason : undefined });
     return { assignmentId: a.rows[0].id, code };
   });

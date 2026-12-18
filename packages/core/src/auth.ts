@@ -3,6 +3,7 @@ import { hash, verify } from '@node-rs/argon2';
 import type { Pool, PoolClient } from 'pg';
 import { withTransaction } from '@rj/db';
 import { DomainError, conflict } from './errors.js';
+import { enqueue } from './notify.js';
 
 export type Role = 'creator' | 'brand' | 'admin';
 export interface SessionUser {
@@ -53,6 +54,7 @@ export async function registerCreator(pool: Pool, b: RegisterCreator): Promise<s
       `insert into creator_profiles (user_id, city, languages, niches, channels) values ($1, $2, $3, $4, $5)`,
       [id, b.city ?? null, b.languages ?? [], b.niches ?? [], JSON.stringify(b.channels ?? [])],
     );
+    await enqueue(c, id, 'user.registered');
     return id;
   });
 }
@@ -65,6 +67,7 @@ export async function registerBrand(pool: Pool, b: RegisterBrand): Promise<strin
        values ($1, $2, $3, $4, $5, $6, $7)`,
       [id, b.businessName, b.businessType ?? null, b.contactName ?? null, b.website ?? null, b.gstin ?? null, b.address ?? null],
     );
+    await enqueue(c, id, 'user.registered');
     return id;
   });
 }

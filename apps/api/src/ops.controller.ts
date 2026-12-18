@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Inject, Param, ParseUUIDPipe, 
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import {
-  adminOverview, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
+  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
@@ -14,6 +14,14 @@ const payoutSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('upi'), upiId: z.string().max(100) }),
   z.object({ method: z.literal('bank'), accountName: z.string().max(120), accountNumber: z.string().max(30), ifsc: z.string().max(15), bankName: z.string().max(80).optional() }),
 ]);
+const profileSchema = z.object({
+  displayName: z.string().min(1).max(120).optional(), phone: z.string().max(25).nullable().optional(),
+  city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), niches: z.array(z.string().max(40)).max(10).optional(),
+  channels: z.array(z.object({ platform: z.string().min(1).max(40), url: z.string().url().max(300), followers: z.number().int().min(0).max(1_000_000_000).optional() })).max(8).optional(),
+  audienceNotes: z.string().max(1000).nullable().optional(),
+  businessName: z.string().min(1).max(160).optional(), businessType: z.string().max(80).nullable().optional(), contactName: z.string().max(120).nullable().optional(),
+  website: z.string().url().max(300).nullable().optional(), gstin: z.string().max(20).nullable().optional(), address: z.string().max(400).nullable().optional(),
+}).strict();
 const reasonSchema = z.object({ reason: z.string().max(500).optional() });
 const claimDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional(), invalidTraffic: z.boolean().optional() });
 const redemptionDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional() });
@@ -48,6 +56,24 @@ export class OpsController {
   async pan(@Req() req: AuthedRequest, @Body() body: unknown) { await setPan(this.pool, req.user!, z.object({ pan: z.string().max(12) }).parse(body).pan); }
 
   // ---------- creator and brand ----------
+  @Roles('creator', 'brand') @Get('me/profile')
+  profile(@Req() req: AuthedRequest) { return getMyProfile(this.pool, req.user!); }
+
+  @Roles('creator', 'brand') @Put('me/profile') @HttpCode(204)
+  async setProfile(@Req() req: AuthedRequest, @Body() body: unknown) { await updateMyProfile(this.pool, req.user!, profileSchema.parse(body)); }
+
+  @Roles('brand') @Get('brand/invoices')
+  invoices(@Req() req: AuthedRequest) { return brandInvoices(this.pool, req.user!); }
+
+  @Roles('brand', 'admin') @Get('invoices/:id')
+  invoice(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return getInvoice(this.pool, req.user!, id); }
+
+  @Roles('admin') @Get('admin/invoices.csv') @Header('content-type', 'text/csv; charset=utf-8') @Header('content-disposition', 'attachment; filename="invoices.csv"')
+  adminInvoices(@Req() req: AuthedRequest, @Query('from') from?: string, @Query('to') to?: string) {
+    const ok = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+    return adminInvoicesCsv(this.pool, req.user!, ok(from) ?? '2000-01-01', ok(to) ?? '2100-01-01');
+  }
+
   @Roles('creator', 'brand') @Get('me/payout-details')
   payout(@Req() req: AuthedRequest) { return myPayoutDetails(this.pool, req.user!); }
 

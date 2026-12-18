@@ -15,3 +15,6 @@ export * from './redemptions.js';
 export * from './support.js';
 export * from './creators.js';
 export * from './admin.js';
+export * from './notify.js';
+export * from './invoices.js';
+export * from './profile.js';

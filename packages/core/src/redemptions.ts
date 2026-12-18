@@ -8,6 +8,7 @@ import { getSetting } from './settings.js';
 import { platformAccount } from './billing.js';
 import { isSettlementWindow } from './window.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
 
 export async function redemptionWindowOpen(pool: Pool, now = new Date()) {
   return isSettlementWindow(now, await getSetting(pool, 'settlement_window_start_day', 24), await getSetting(pool, 'settlement_window_end_day', 25));
@@ -85,6 +86,7 @@ export async function decideRedemption(pool: Pool, admin: SessionUser, id: strin
     if (decision === 'reject') await giveBack(c, r, r.role, admin.id, 'rejected');
     await c.query(`update redemption_requests set status = $2, decided_by = $3, decided_at = now(), reason = $4 where id = $1`,
       [id, decision === 'approve' ? 'approved' : 'rejected', admin.id, reason ?? null]);
+    await enqueue(c, r.user_id, `redemption.${decision === 'approve' ? 'approved' : 'rejected'}`, { amountPaise: String(r.amount_paise), reason });
     await writeAudit(c, { actorId: admin.id, action: `redemption.${decision}`, entity: 'redemption', entityId: id, reason });
   });
 }
@@ -104,6 +106,7 @@ export async function markRedemptionPaid(pool: Pool, admin: SessionUser, id: str
       reference: { redemptionId: id, payoutReference: reference }, createdBy: admin.id,
     });
     await c.query(`update redemption_requests set status = 'paid', payout_reference = $2, paid_at = now() where id = $1`, [id, reference.trim()]);
+    await enqueue(c, r.user_id, 'redemption.paid', { amountPaise: String(r.amount_paise), reference: reference.trim() });
     await writeAudit(c, { actorId: admin.id, action: 'redemption.paid', entity: 'redemption', entityId: id, after: { reference } });
   });
 }
@@ -116,6 +119,7 @@ export async function markRedemptionFailed(pool: Pool, admin: SessionUser, id: s
     const r = await lockRequest(c, id, ['approved']);
     await giveBack(c, r, r.role, admin.id, 'payment failed');
     await c.query(`update redemption_requests set status = 'failed', reason = $2 where id = $1`, [id, reason]);
+    await enqueue(c, r.user_id, 'redemption.failed', { amountPaise: String(r.amount_paise), reason });
     await writeAudit(c, { actorId: admin.id, action: 'redemption.failed', entity: 'redemption', entityId: id, reason });
   });
 }

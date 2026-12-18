@@ -3,6 +3,7 @@ import { withTransaction } from '@rj/db';
 import { writeAudit } from './audit.js';
 import { DomainError, forbidden, notFound } from './errors.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
 
 export interface PendingUser {
   id: string; role: 'creator' | 'brand'; email: string; displayName: string; createdAt: Date; profile: unknown;
@@ -45,6 +46,7 @@ export async function decideUser(
     const next = decision === 'approve' ? 'approved' : 'rejected';
     await c.query('update users set status = $1 where id = $2', [next, userId]);
     if (decision === 'approve') await createAccountsFor(c, userId, u.role);
+    await enqueue(c, userId, `user.${next}`, { reason });
     await writeAudit(c, {
       actorId: admin.id, action: `user.${decision}`, entity: 'user', entityId: userId,
       before: { status: u.status }, after: { status: next }, reason,

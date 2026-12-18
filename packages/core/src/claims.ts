@@ -4,6 +4,7 @@ import { writeAudit } from './audit.js';
 import { DomainError, conflict, forbidden, notFound } from './errors.js';
 import { brandWalletId, platformAccount } from './billing.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
 
 
 async function adjustReliability(c: PoolClient, creatorId: string, delta: number) {
@@ -128,6 +129,8 @@ export async function decideClaim(
       await c.query(`update campaigns set status = 'cancelled' where id = $1`, [camp.id]);
       await releaseAll(c, camp, 'claim rejected');
       if (invalidTraffic) await adjustReliability(c, cl.creator_id, -15);
+      await enqueue(c, cl.creator_id, 'claim.rejected', { title: camp.title, reason });
+      await enqueue(c, camp.brand_id, 'campaign.cancelled', { title: camp.title, budgetPaise: String(camp.budget_paise) });
       await writeAudit(c, { actorId: admin.id, action: 'claim.reject', entity: 'claim', entityId: claimId, reason, after: { invalidTraffic } });
       return null;
     }
@@ -149,6 +152,8 @@ export async function decideClaim(
     await c.query(`update campaigns set status = 'completed' where id = $1`, [camp.id]);
     // Reliability: +3 full delivery on time, -5 partial above the minimum, -10 zero reward.
     await adjustReliability(c, cl.creator_id, q.belowMinimum ? -10 : q.deliveryPct >= 100 ? 3 : -5);
+    await enqueue(c, cl.creator_id, 'claim.approved', { title: camp.title, rewardPaise: String(q.rewardPaise), deliveryPct: q.deliveryPct });
+    await enqueue(c, camp.brand_id, 'campaign.completed', { title: camp.title, deliveredViews: cl.delivered_views, targetViews: cl.target_views, chargePaise: String(q.chargePaise), refundPaise: String(q.refundPaise) });
     await writeAudit(c, { actorId: admin.id, action: 'claim.approve', entity: 'claim', entityId: claimId, after: q });
     return q;
   });

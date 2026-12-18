@@ -96,3 +96,10 @@ textarea.in{min-height:96px;resize:vertical}
   .auth{grid-template-columns:1fr}.auth .art{display:none}
 }
 @media (max-width:560px){.g3,.g2{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat.card{padding:14px}.stat b{font-size:21px}.head h1{font-size:22px}.who div{display:none}}
+
+.chan{display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:12px;align-items:end}
+.in:disabled{background:#F1F5F9;color:var(--mut);cursor:not-allowed}
+@media (max-width:560px){.chan{grid-template-columns:1fr 1fr}.chan>:nth-child(2){grid-column:1/-1}.chan>button{grid-column:1/-1}}
+@media print{.head,.side,.top,.topbar,nav,.noprint,.toasts{display:none!important}body{background:#fff}.main,.content{padding:0!important;margin:0!important}.card{box-shadow:none!important;border:0!important}}
+
+.tbl th.right{text-align:right}

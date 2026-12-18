@@ -5,6 +5,8 @@ import { DomainError, conflict, notFound } from './errors.js';
 import { getSetting } from './settings.js';
 import type { PaymentGateway } from './gateway.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
+import { issueInvoice } from './invoices.js';
 
 export interface Plan { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }
 
@@ -143,7 +145,9 @@ export async function settlePayment(pool: Pool, gatewayOrderId: string, gatewayP
     });
     await c.query(`update payment_orders set status = $2, gateway_payment_id = $3, paid_at = now(), note = $4 where id = $1`,
       [o.id, status, gatewayPaymentId, note]);
-    await writeAudit(c, { actorId: null, action: `payment.${status}`, entity: 'payment_order', entityId: o.id, after: { kind: o.kind, amountPaise: o.amount_paise }, reason: note ?? undefined });
+    const invoiceNo = status === 'paid' ? await issueInvoice(c, o) : null;
+    await enqueue(c, o.brand_id, status === 'paid' ? 'payment.received' : 'payment.review', { amountPaise: String(o.amount_paise), invoiceNo });
+    await writeAudit(c, { actorId: null, action: `payment.${status}`, entity: 'payment_order', entityId: o.id, after: { kind: o.kind, amountPaise: o.amount_paise, invoiceNo }, reason: note ?? undefined });
     return { status, replayed: false };
   });
 }

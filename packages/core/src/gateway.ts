@@ -54,7 +54,7 @@ export function gatewayFromEnv(env = process.env): PaymentGateway {
 export class FakeGateway implements PaymentGateway {
   private n = 0;
   constructor(public secret = 'test-secret') {}
-  async createOrder(amountPaise: number): Promise<GatewayOrder> { return { id: `order_fake_${++this.n}`, amountPaise }; }
+  async createOrder(amountPaise: number): Promise<GatewayOrder> { return { id: `order_fake_${Date.now().toString(36)}_${++this.n}`, amountPaise }; }
   verifyCheckout(o: string, p: string, s: string) { return safeEqual(hmac(this.secret, `${o}|${p}`), s); }
   verifyWebhook(raw: string, s: string) { return safeEqual(hmac(this.secret, raw), s); }
   sign(o: string, p: string) { return hmac(this.secret, `${o}|${p}`); }

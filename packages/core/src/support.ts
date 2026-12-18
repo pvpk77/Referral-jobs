@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { withTransaction } from '@rj/db';
 import { DomainError, forbidden, notFound } from './errors.js';
 import type { SessionUser } from './auth.js';
+import { enqueue } from './notify.js';
 
 export async function createTicket(pool: Pool, user: SessionUser, subject: string, body: string): Promise<string> {
   if (!subject.trim() || !body.trim()) throw new DomainError('empty', 'subject and message are required');
@@ -26,6 +27,7 @@ export async function replyTicket(pool: Pool, user: SessionUser, id: string, bod
   await withTransaction(pool, async (c) => {
     await c.query(`insert into ticket_messages (ticket_id, author_id, body) values ($1, $2, $3)`, [id, user.id, body.trim()]);
     await c.query(`update tickets set status = $2, updated_at = now() where id = $1`, [id, user.role === 'admin' ? 'answered' : 'open']);
+    if (user.role === 'admin') await enqueue(c, t.user_id, 'ticket.reply', { subject: t.subject });
   });
 }
 
