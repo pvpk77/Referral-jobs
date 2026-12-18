@@ -1,6 +1,5 @@
-import '@fastify/cookie';
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply as BaseReply } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { login, logout, registerBrand, registerCreator } from '@rj/core';
@@ -20,6 +19,11 @@ const brandSchema = z.object({
   businessName: z.string().min(1).max(160), businessType: z.string().max(80).optional(), contactName: z.string().max(120).optional(),
   website: z.string().url().optional(), gstin: z.string().max(20).optional(), address: z.string().max(400).optional(),
 });
+type FastifyReply = BaseReply & {
+  setCookie(name: string, value: string, opts: Record<string, unknown>): FastifyReply;
+  clearCookie(name: string, opts?: Record<string, unknown>): FastifyReply;
+};
+
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 @Controller('auth')
