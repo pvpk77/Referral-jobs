@@ -4,6 +4,8 @@ import { AdminController } from './admin.controller';
 import { AuthController } from './auth.controller';
 import { AuthGuard, Public } from './auth.guard';
 import { DbModule } from './db.module';
+import { GatewayModule } from './gateway.module';
+import { BillingController } from './billing.controller';
 import { DomainErrorFilter } from './domain-error.filter';
 
 @Controller()
@@ -13,8 +15,8 @@ class HealthController {
 }
 
 @Module({
-  imports: [DbModule],
-  controllers: [HealthController, AuthController, AdminController],
+  imports: [DbModule, GatewayModule],
+  controllers: [HealthController, AuthController, AdminController, BillingController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: DomainErrorFilter },

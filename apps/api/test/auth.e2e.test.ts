@@ -15,7 +15,7 @@ const cookieOf = (res: { headers: Record<string, unknown> }) => String(([] as st
 
 beforeAll(async () => {
   const db = await createTestDb();
-  pool = db.pool; cleanup = db.cleanup;
+  pool = db.pool; cleanup = db.drop;
   process.env.DATABASE_URL = db.url;
   const { createApp } = await import('../src/bootstrap');
   app = await createApp();
