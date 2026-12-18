@@ -1,0 +1,8 @@
+{
+  "name": "@rj/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./styles.css": "./src/styles.css" },
+  "scripts": { "build": "echo ui has no build step", "typecheck": "echo ok" }
+}
