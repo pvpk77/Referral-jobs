@@ -42,3 +42,9 @@ Tests: `DATABASE_URL=postgres://rj:rj@localhost:5432/rj pnpm test` (needs Postgr
 6. Backups: `deploy/backup.sh` writes a compressed dump and keeps 14 days. Schedule it with cron and copy the files off the server.
 
 Redis is not used yet; background jobs run inside the API on a 15-minute schedule guarded by a Postgres advisory lock. Run one API container only until a real queue is added.
+
+### First setup on a fresh server
+
+`deploy/bootstrap-vps.sh` installs Docker, opens only ports 22, 80 and 443, clones the repo and writes `.env.prod` with generated secrets. With no domain it uses `app.<ip>.nip.io` and `r.<ip>.nip.io`, which Caddy can get real certificates for. If the cloud provider has its own firewall (Linode Cloud Firewall, for example), allow the same three ports there too.
+
+Outgoing email: some providers block SMTP ports on new servers (Linode does until you ask). Request it, or use the provider's mail API instead of SMTP.
