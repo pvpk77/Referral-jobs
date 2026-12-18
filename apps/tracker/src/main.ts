@@ -1,10 +1,6 @@
-import Fastify from 'fastify';
+import pg from 'pg';
+import { buildTracker } from './server.js';
 
-const app = Fastify({ logger: true });
-
-app.get('/health', async () => ({ ok: true, app: 'tracker' }));
-
-// Redirect and view counting arrive in a later step: lookup link code, dedupe visitor, count, redirect.
-app.get<{ Params: { code: string } }>('/r/:code', async (_req, reply) => reply.code(501).send({ error: 'not implemented' }));
-
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 20 });
+const app = buildTracker(pool);
 await app.listen({ port: Number(process.env.PORT ?? 4100), host: '0.0.0.0' });

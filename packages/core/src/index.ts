@@ -7,3 +7,5 @@ export * from './gateway.js';
 export * from './billing.js';
 export * from './window.js';
 export * from './campaigns.js';
+export * from './tracking.js';
+export * from './claims.js';
