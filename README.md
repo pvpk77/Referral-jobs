@@ -31,3 +31,14 @@ Tests: `DATABASE_URL=postgres://rj:rj@localhost:5432/rj pnpm test` (needs Postgr
 - Ledger rows are immutable; balances change only through ledger entries.
 - Customer wallets cannot go below zero.
 - One active assignee per task, one open redemption per user, one active plan per brand.
+
+## Deploy to a VPS
+
+1. Point two DNS names at the server: one for the app (`APP_DOMAIN`) and one for tracked links (`TRACKER_DOMAIN`). Put the tracker name behind Cloudflare if you want its country header (`cf-ipcountry`) for the India-only view rule.
+2. `cp .env.prod.example .env.prod` and fill it in. Generate `POSTGRES_PASSWORD` and `FIELD_ENCRYPTION_KEY` (`openssl rand -base64 32`). Keep a separate copy of the encryption key: without it saved payout details cannot be read.
+3. `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build`. Migrations run first, then the API, tracker, web app and Caddy (automatic HTTPS).
+4. Create the first admin: `docker compose -f docker-compose.prod.yml run --rm -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD=... -e ADMIN_NAME="Your Name" api pnpm run create-admin`.
+5. In Razorpay, set the webhook URL to `https://APP_DOMAIN/api/webhooks/razorpay` with the same secret as `RAZORPAY_WEBHOOK_SECRET`.
+6. Backups: `deploy/backup.sh` writes a compressed dump and keeps 14 days. Schedule it with cron and copy the files off the server.
+
+Redis is not used yet; background jobs run inside the API on a 15-minute schedule guarded by a Postgres advisory lock. Run one API container only until a real queue is added.
