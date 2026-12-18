@@ -5,3 +5,5 @@ export * from './approvals.js';
 export * from './settings.js';
 export * from './gateway.js';
 export * from './billing.js';
+export * from './window.js';
+export * from './campaigns.js';
