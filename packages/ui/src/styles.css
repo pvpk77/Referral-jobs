@@ -529,3 +529,5 @@ button.plancard{background:#fff;border:1px solid var(--line);border-radius:16px;
 button.plancard:hover{border-color:var(--pri);box-shadow:var(--sh1)}
 button.plancard .price{font-family:var(--f-d);font-size:28px;font-weight:700;letter-spacing:-.02em}
 .alert>span{flex:1}
+/* the pill-style tag must not inherit the 40px icon tile of .chip */
+.chips .chip{width:auto;height:auto;display:inline-flex;gap:5px;align-items:center;place-items:unset;flex:0 0 auto;padding:3px 10px;border-radius:99px;background:#EEF2F0;color:var(--ink)}
