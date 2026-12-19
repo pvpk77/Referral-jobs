@@ -88,10 +88,11 @@ export default function CreatorHome() {
                 <Card className="pad0"><div className="tw"><table className="tbl">
                   <thead><tr><th>Task</th><th>Outcome</th><th className="hm">Delivered</th><th className="right">You earned</th></tr></thead>
                   <tbody>{done.map((t) => {
-                    const paid = t.status === 'approved';
+                    const paid = t.status === 'approved' && (t.claim?.rewardPaise ?? t.rewardPaise) > 0;
+                    const under = t.status === 'approved' && !paid;
                     return (
                       <tr key={t.taskId} className="go"><td><Link href={`/creator/tasks/${t.taskId}`} className="strong">{t.title}</Link><div><small className="mut">{t.brand ?? t.category ?? ''}</small></div></td>
-                        <td><Pill s={paid ? 'approved' : t.status === 'rejected' ? 'rejected' : t.status === 'expired' || t.status === 'failed' ? 'expired' : t.status} />{!paid && <div><small className="mut">{t.claim?.reason ?? (t.status === 'expired' ? `Ended below the ${t.minDeliveryPct}% minimum` : '')}</small></div>}</td>
+                        <td><Pill tone={under ? 'warn' : undefined} s={under ? 'Below minimum' : paid ? 'approved' : t.status === 'rejected' ? 'rejected' : t.status === 'expired' || t.status === 'failed' ? 'expired' : t.status} />{!paid && <div><small className="mut">{under ? `Delivered ${t.claim?.deliveryPct ?? 0}%, under the ${t.minDeliveryPct}% minimum` : t.claim?.reason ?? (t.status === 'expired' ? `Ended below the ${t.minDeliveryPct}% minimum` : '')}</small></div>}</td>
                         <td className="hm">{t.claim?.deliveryPct ?? t.progressPct}%</td>
                         <td className="right strong">{paid ? inr(t.claim?.rewardPaise ?? t.rewardPaise) : '₹0'}</td></tr>);
                   })}</tbody></table></div></Card>

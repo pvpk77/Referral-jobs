@@ -66,17 +66,19 @@ export async function creatorTaskDetail(pool: Pool, creator: SessionUser, taskId
   return { task, stats: await taskStats(pool, taskId) };
 }
 
-export interface StatementRow { id: string; at: string; kind: 'reward' | 'claim_rejected' | 'payout_requested' | 'payout_paid' | 'payout_failed' | 'payout_rejected'; title: string; amountPaise: number; note: string | null }
+export interface StatementRow { id: string; at: string; kind: 'reward' | 'below_min' | 'claim_rejected' | 'payout_requested' | 'payout_paid' | 'payout_failed' | 'payout_rejected'; title: string; amountPaise: number; note: string | null }
 
 /** Every rupee in and out: approved rewards, then payouts and what happened to them. Newest first. */
 export async function creatorStatement(pool: Pool, creator: SessionUser) {
   if (creator.role !== 'creator') throw forbidden();
   const claims = await pool.query(
-    `select cl.id, cl.status, cl.reward_paise, cl.delivery_pct, cl.reason, coalesce(cl.decided_at, cl.requested_at) as at, c.title
+    `select cl.id, cl.status, cl.reward_paise, cl.delivery_pct, cl.reason, coalesce(cl.decided_at, cl.requested_at) as at, c.title, t.min_delivery_pct
        from claims cl join tasks t on t.id = cl.task_id join campaigns c on c.id = t.campaign_id where cl.creator_id = $1 and cl.status in ('approved','rejected')`, [creator.id]);
   const reds = await pool.query(`select id, amount_paise, status, created_at, paid_at, payout_reference, reason from redemption_requests where user_id = $1`, [creator.id]);
   const rows: StatementRow[] = [
-    ...claims.rows.map((x): StatementRow => x.status === 'approved'
+    ...claims.rows.map((x): StatementRow => x.status === 'approved' && Number(x.reward_paise) === 0
+      ? { id: `c${x.id}`, at: x.at, kind: 'below_min', title: x.title, amountPaise: 0, note: `Delivered ${x.delivery_pct}%, under the ${x.min_delivery_pct}% minimum, so no reward` }
+      : x.status === 'approved'
       ? { id: `c${x.id}`, at: x.at, kind: 'reward', title: x.title, amountPaise: Number(x.reward_paise), note: `${x.delivery_pct}% of the target delivered` }
       : { id: `c${x.id}`, at: x.at, kind: 'claim_rejected', title: x.title, amountPaise: 0, note: x.reason }),
     ...reds.rows.map((x): StatementRow => {

@@ -44,7 +44,8 @@ export default function TaskDetail() {
                 {AT[t.status] !== undefined && <Steps small tone="creator" items={stages(t.status)} />}
                 {t.status === 'target_reached' && <button className="btn claimbtn" disabled={busy} onClick={async () => { if (await run(() => api(`/creator/tasks/${t.taskId}/claim`, { body: {} }), 'Reward requested. We will verify the traffic.')) d.reload(); }}><Icon n="star" />Target reached. Claim your {inr(t.rewardPaise)}</button>}
                 {t.status === 'claim_requested' && <div className="note info">We are checking your traffic. Your reward lands in your wallet once it is approved, usually within a day or two.</div>}
-                {t.status === 'approved' && <div className="note info">Approved. {inr(t.claim?.rewardPaise ?? t.rewardPaise)} is in your wallet ({t.claim?.deliveryPct ?? 100}% delivered). You can withdraw on the 24th or 25th.</div>}
+                {t.status === 'approved' && (t.claim?.rewardPaise ?? t.rewardPaise) === 0 && <div className="note warn">This task ended at {t.claim?.deliveryPct ?? t.progressPct}%, under the {t.minDeliveryPct}% minimum, so there is no reward this time. It also lowers your reliability score.</div>}
+                {t.status === 'approved' && (t.claim?.rewardPaise ?? t.rewardPaise) > 0 && <div className="note info">Approved. {inr(t.claim?.rewardPaise ?? t.rewardPaise)} is in your wallet ({t.claim?.deliveryPct ?? 100}% delivered). You can withdraw on the 24th or 25th.</div>}
                 {t.status === 'rejected' && <div className="note bad">This claim was not approved.{t.claim?.reason ? ` Reason: ${t.claim.reason}.` : ''} Raise a support ticket if you think this is a mistake.</div>}
               </div>
             </Card>

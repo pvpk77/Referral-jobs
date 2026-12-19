@@ -9,6 +9,7 @@ interface Earnings { availablePaise: number; pendingPaise: number; inPayoutPaise
 
 const KIND: Record<string, { label: string; tone: 'ok' | 'warn' | 'bad' | 'neutral'; sign: '+' | '−' | '' }> = {
   reward: { label: 'Reward', tone: 'ok', sign: '+' },
+  below_min: { label: 'Below minimum', tone: 'warn', sign: '' },
   claim_rejected: { label: 'Not approved', tone: 'bad', sign: '' },
   payout_requested: { label: 'Payout requested', tone: 'warn', sign: '−' },
   payout_paid: { label: 'Paid out', tone: 'ok', sign: '−' },
