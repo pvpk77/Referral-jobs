@@ -13,7 +13,7 @@ export default function BrandHome() {
   const wallet = useApi<Wallet>('/brand/wallet');
   const camps = useApi<Campaign[]>('/brand/campaigns');
   return (
-    <Page title="Dashboard" sub="Your credit, your plan and how your campaigns are doing." actions={<Link className="btn" href="/brand/campaigns/new">New campaign</Link>}>
+    <Page title="Dashboard" icon="home" tone="brand" sub="Your credit, your plan and how your campaigns are doing." actions={<Link className="btn" href="/brand/campaigns/new">New campaign</Link>}>
       <Async state={wallet}>{(w) => (
         <>
           {!w.subscription && <div className="note">You do not have an active plan yet. <Link href="/brand/plans" className="strong">Choose a plan</Link> to start running campaigns.</div>}

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { LogoMark } from './Logo';
 
@@ -21,19 +22,72 @@ const ICONS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   card: 'M3 6h18v12H3zM3 10h18',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  person: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1',
+  building: 'M5 21V4a1 1 0 011-1h8a1 1 0 011 1v17M15 9h3a1 1 0 011 1v11M3 21h18M9 7h2M9 11h2M9 15h2',
+  inbox: 'M3 13l3-8h12l3 8M3 13v6a1 1 0 001 1h16a1 1 0 001-1v-6M3 13h5l1 3h6l1-3h5',
+  chev: 'M9 6l6 6-6 6',
+  clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
+  star: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7L12 3z',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  idcard: 'M3 6h18v12H3zM7 10h4M7 14h6M15 10h2v4h-2z',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',
+  tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
+  layers: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+  search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3',
+  refund: 'M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
 };
 export const Icon = ({ n }: { n: keyof typeof ICONS | string }) => (
   <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[n] ?? ICONS.list} /></svg>
 );
 
-export function Page({ title, sub, actions, children }: { title: string; sub?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, sub, actions, children, icon, tone }: { title: string; sub?: string; actions?: ReactNode; children: ReactNode; icon?: string; tone?: Tone }) {
   return (
     <div className="page">
-      <div className="head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className="sp" />{actions}</div>
+      <div className="head">
+        {icon && <span className={`hic${tone ? ` t-${tone}` : ''}`}><Icon n={icon} /></span>}
+        <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className="sp" />{actions}
+      </div>
       {children}
     </div>
   );
 }
+
+export type Tone = 'creator' | 'brand' | 'money' | 'work';
+export type Role = 'creator' | 'brand' | 'admin';
+
+const initialsOf = (name: string) => name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+
+/** A person or business. Creators are violet circles, brands blue rounded squares: colour, shape, glyph and label all say which. */
+export function Avatar({ role, name, size = 40 }: { role: Role; name: string; size?: number }) {
+  return (
+    <span className={`av av-${role}`} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden="true">
+      {initialsOf(name)}
+      {role !== 'admin' && size >= 36 && <span className="g"><Icon n={role === 'creator' ? 'person' : 'building'} /></span>}
+    </span>
+  );
+}
+
+export const RoleBadge = ({ role }: { role: Role }) => (
+  <span className={`rb rb-${role}`}><Icon n={role === 'creator' ? 'person' : role === 'brand' ? 'building' : 'shield'} />{role === 'creator' ? 'Creator' : role === 'brand' ? 'Brand' : 'Admin'}</span>
+);
+
+export interface SubTab { href: string; label: string; count?: number; tone?: 'creator' | 'brand'; icon?: string; on: boolean }
+/** Tabs that live in the URL, so the sidebar sub-items and these tabs always agree. */
+export const SubTabs = ({ items, label }: { items: SubTab[]; label: string }) => (
+  <nav className="subtabs" aria-label={label}>
+    {items.map((t) => (
+      <Link key={t.href} href={t.href} scroll={false} className={`st${t.tone ? ` t-${t.tone}` : ''}${t.on ? ' on' : ''}`} aria-current={t.on ? 'page' : undefined}>
+        {t.icon && <Icon n={t.icon} />}{t.label}{t.count !== undefined && <span className="n">{t.count}</span>}
+      </Link>
+    ))}
+  </nav>
+);
 
 export const Card = ({ children, className = '', title, actions }: { children: ReactNode; className?: string; title?: string; actions?: ReactNode }) => (
   <section className={`card ${className}`}>
@@ -42,8 +96,17 @@ export const Card = ({ children, className = '', title, actions }: { children: R
   </section>
 );
 
-export const Stat = ({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) => (
-  <div className="card stat"><small>{label}</small><b>{value}</b>{note && <small>{note}</small>}</div>
+export const Stat = ({ label, value, note, icon, tone }: { label: string; value: ReactNode; note?: ReactNode; icon?: string; tone?: Tone }) => (
+  <div className={`card stat${tone ? ` t-${tone}` : ''}${icon ? ' hasic' : ''}`}>{icon && <span className="ic2"><Icon n={icon} /></span>}<small>{label}</small><b>{value}</b>{note && <small>{note}</small>}</div>
+);
+
+/** A to-do count that links to where the work is done. Zero reads as calm, anything waiting stands out. */
+export const Tile = ({ href, label, count, icon, tone }: { href: string; label: string; count: number; icon: string; tone: Tone }) => (
+  <Link href={href} className={`tile t-${tone}${count ? ' hot' : ' zero'}`}>
+    <span className="ic2"><Icon n={count ? icon : 'check'} /></span>
+    <div><b>{count}</b><small>{label}</small>{!count && <small className="calm">Nothing waiting</small>}</div>
+    <span className="go"><Icon n="arrow" /></span>
+  </Link>
 );
 
 const TONE: Record<string, string> = {

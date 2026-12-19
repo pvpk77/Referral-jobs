@@ -21,7 +21,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
   const [pan, setPan] = useState('');
 
   return (
-    <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} sub={role === 'creator' ? 'Withdraw your approved earnings. Payments are made on the 25th.' : 'Take unused wallet credit back to your bank account.'}>
+    <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'} sub={role === 'creator' ? 'Withdraw your approved earnings. Payments are made on the 25th.' : 'Take unused wallet credit back to your bank account.'}>
       <div className="grid g2" style={{ alignItems: 'start' }}>
         <Card title="Where we pay you">
           <Async state={details}>{(d) => (

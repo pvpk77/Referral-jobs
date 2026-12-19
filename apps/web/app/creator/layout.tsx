@@ -1,12 +1,18 @@
 import type { ReactNode } from 'react';
-import { Shell } from '@/components/Shell';
+import { Shell, type NavGroup } from '@/components/Shell';
 
-const nav = [
-  { href: '/creator', label: 'My tasks', icon: 'tasks' },
-  { href: '/creator/leaderboard', label: 'Leaderboard', icon: 'trophy' },
-  { href: '/creator/payouts', label: 'Earnings and payouts', icon: 'wallet' },
-  { href: '/creator/profile', label: 'Profile', icon: 'users' },
-  { href: '/creator/support', label: 'Support', icon: 'help' },
+const nav: NavGroup[] = [
+  { label: 'Work', items: [
+    { href: '/creator', label: 'My tasks', icon: 'tasks' },
+    { href: '/creator/leaderboard', label: 'Leaderboard', icon: 'trophy' },
+  ] },
+  { label: 'Money', items: [
+    { href: '/creator/payouts', label: 'Earnings and payouts', icon: 'wallet' },
+  ] },
+  { label: 'Account', items: [
+    { href: '/creator/profile', label: 'Profile', icon: 'person' },
+    { href: '/creator/support', label: 'Support', icon: 'help' },
+  ] },
 ];
 export default function CreatorLayout({ children }: { children: ReactNode }) {
   return <Shell role="creator" nav={nav}>{children}</Shell>;

@@ -13,7 +13,7 @@ export function SupportPage({ admin = false }: { admin?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   return (
-    <Page title="Support" sub={admin ? 'Questions from creators and brands.' : 'Ask us anything. Replies appear here.'}
+    <Page title="Support" icon="help" sub={admin ? 'Questions from creators and brands.' : 'Ask us anything. Replies appear here.'}
       actions={!admin && <button className="btn" onClick={() => setCreating(true)}>New ticket</button>}>
       <Card className="pad0">
         <Async state={list}>{(rows) => rows.length === 0

@@ -26,7 +26,7 @@ export default function PlansPage() {
   };
 
   return (
-    <Page title="Plan and wallet" sub="A plan gives you wallet credit equal to its price. Spend it on campaigns.">
+    <Page title="Plan and wallet" icon="wallet" tone="brand" sub="A plan gives you wallet credit equal to its price. Spend it on campaigns.">
       <Async state={wallet}>{(w) => (
         <div className="card hero row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div><span className="mut">Wallet credit</span><div style={{ fontSize: 34, fontWeight: 800 }}>{inr(w.balancePaise)}</div></div>

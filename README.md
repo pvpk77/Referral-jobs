@@ -52,3 +52,15 @@ Outgoing email: some providers block SMTP ports on new servers (Linode does unti
 ### Server that already runs nginx
 
 If nginx already holds ports 80 and 443, leave it running and start the stack with `-f docker-compose.prod.yml -f docker-compose.nginx.yml`. Caddy is switched off, web and tracker listen on `127.0.0.1:3100` and `:4100`, and `deploy/nginx-staging.conf` forwards the two staging names to them. Get certificates with certbot.
+
+### Updating a running server
+
+Always rebuild the migration image together with the app images, so new database migrations ship with the code that needs them:
+
+```
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod build migrate api web
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+Building only `api` and `web` leaves the database without the new columns, and registration and other writes fail with a 500.

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Modal, Page } from '@/components/ui';
+import { Async, Avatar, Card, Empty, Field, Modal, Page, RoleBadge } from '@/components/ui';
 
 interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; website: string | null; plan: string; createdAt: string; minBudgetPaise: number }
 
@@ -16,11 +16,11 @@ export default function AdminCampaigns() {
   const open = (c: Camp, mode: 'approve' | 'reject') => { setSel({ c, mode }); setReward(paiseToRupees(Math.floor(c.budgetPaise * 0.75))); setReason(''); };
   const rp = reward ? rupeesToPaise(reward) : 0;
   return (
-    <Page title="Campaigns to review" sub="Approve with the reward you want creators to earn, or reject with a reason. Rejecting returns the brand's budget.">
+    <Page title="Campaign requests" icon="megaphone" tone="work" sub="Approve with the reward you want creators to earn, or reject with a reason. Rejecting returns the brand's budget.">
       <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="Nothing to review" hint="Campaigns that brands send for review appear here." /></Card> : (
         <div className="col">{rows.map((c) => (
           <Card key={c.id}><div className="row wrap" style={{ alignItems: 'flex-start' }}>
-            <div style={{ flex: 1, minWidth: 260 }}><h2>{c.title}</h2><div className="mut">{c.businessName ?? 'Brand'} · {c.plan} plan · {date(c.createdAt)}</div>
+            <div style={{ flex: 1, minWidth: 260 }}><div className="row" style={{ gap: 10, marginBottom: 8 }}><Avatar role="brand" name={c.businessName ?? 'Brand'} size={34} /><span className="strong">{c.businessName ?? 'Brand'}</span><RoleBadge role="brand" /></div><h2>{c.title}</h2><div className="mut">{c.plan} plan · sent {date(c.createdAt)}</div>
               <a href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{c.targetUrl}</a></div>
             <div className="col" style={{ gap: 2 }}><b>{num(c.viewsTarget)} views</b><span>Budget {inr(c.budgetPaise)}</span><small className="mut">Minimum {inr(c.minBudgetPaise)}</small></div>
             <div className="row"><button className="btn" onClick={() => open(c, 'approve')}>Approve</button><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button></div>

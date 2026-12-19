@@ -1,10 +1,9 @@
 'use client';
-import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Page, Stat } from '@/components/ui';
+import { Async, Card, Icon, Page, Stat, Tile } from '@/components/ui';
 
 interface Overview {
   waiting: Record<string, number>;
@@ -13,34 +12,45 @@ interface Overview {
 }
 interface Report { traffic: { clicks: number; views: number; eligible: number }; campaignsSubmitted: number; claims: { approved: number; rejected: number; rewardsCreditedPaise: number }; payouts: { count: number; totalPaise: number }; paymentsReceived: { count: number; totalPaise: number }; newRegistrations: { creators: number; brands: number } }
 
-const TODO: [string, string, string][] = [
-  ['registrations', 'New registrations to check', '/admin/registrations'], ['campaigns', 'Campaigns to review', '/admin/campaigns'],
-  ['unassignedTasks', 'Tasks waiting for a creator', '/admin/tasks'], ['claims', 'Claims to verify', '/admin/claims'],
-  ['redemptions', 'Payout requests to decide', '/admin/redemptions'], ['toPay', 'Approved payouts to send', '/admin/redemptions'], ['tickets', 'Open support tickets', '/admin/support'],
-];
+interface Role { role: string }
+const split = (rows: Role[] | null, role: string) => (rows ?? []).filter((r) => r.role === role).length;
 
 export default function AdminHome() {
   const o = useApi<Overview>('/admin/overview');
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
   const r = useApi<Report>(`/admin/reports/${period}`);
+  const pending = useApi<Role[]>('/admin/users/pending');
+  const toDecide = useApi<Role[]>('/admin/redemptions?status=open');
   const { run, busy } = useAction();
   return (
-    <Page title="Overview" sub="What needs you today, and where the money is." actions={<button className="btn sec" disabled={busy} onClick={() => run(() => api('/admin/jobs/run', { body: {} }), 'Housekeeping done').then(o.reload)}>Run daily checks now</button>}>
+    <Page title="Overview" icon="chart" sub="What needs you today, and where the money is." actions={<button className="btn sec" disabled={busy} onClick={() => run(() => api('/admin/jobs/run', { body: {} }), 'Housekeeping done').then(o.reload)}>Run daily checks now</button>}>
       <Async state={o}>{(d) => (
         <>
-          <Card title="Needs attention">
-            <div className="grid g4">{TODO.map(([k, label, href]) => (
-              <Link key={k} href={href} className="card flat stat" style={{ borderColor: d.waiting[k] ? '#FCD34D' : undefined }}><b>{d.waiting[k]}</b><small>{label}</small></Link>))}</div>
-          </Card>
+          <div className="band t-plain"><Icon n="users" />People waiting for your decision</div>
           <div className="grid g4">
-            <Stat label="Brand credit held for brands" value={inr(d.money.brandCreditPaise)} note="what brands can still spend" />
-            <Stat label="Set aside for campaigns" value={inr(d.money.heldForCampaignsPaise)} />
-            <Stat label="Owed to creators" value={inr(d.money.owedToCreatorsPaise)} note="approved, not yet paid out" />
-            <Stat label="Platform revenue" value={inr(d.money.platformRevenuePaise)} />
+            <Tile href="/admin/registrations?kind=creator" label="Creators to check" count={split(pending.data, 'creator')} icon="person" tone="creator" />
+            <Tile href="/admin/registrations?kind=brand" label="Brands to check" count={split(pending.data, 'brand')} icon="building" tone="brand" />
+            <Tile href="/admin/redemptions?kind=creator" label="Creator payout requests" count={split(toDecide.data, 'creator')} icon="wallet" tone="creator" />
+            <Tile href="/admin/redemptions?kind=brand" label="Brand refund requests" count={split(toDecide.data, 'brand')} icon="refund" tone="brand" />
           </div>
+          <div className="band t-work"><Icon n="tasks" />Work to move forward</div>
           <div className="grid g4">
-            <Stat label="Live campaigns" value={num(d.activity.liveCampaigns)} /><Stat label="Approved creators" value={num(d.activity.creators)} />
-            <Stat label="Approved brands" value={num(d.activity.brands)} /><Stat label="Counted views, last 24 hours" value={num(d.activity.eligibleViewsToday)} />
+            <Tile href="/admin/campaigns" label="Campaigns to review" count={d.waiting.campaigns} icon="megaphone" tone="work" />
+            <Tile href="/admin/tasks?status=posted" label="Tasks waiting for a creator" count={d.waiting.unassignedTasks} icon="tasks" tone="work" />
+            <Tile href="/admin/claims" label="Claims to verify" count={d.waiting.claims} icon="shield" tone="work" />
+            <Tile href="/admin/support" label="Open support tickets" count={d.waiting.tickets} icon="help" tone="work" />
+          </div>
+          <div className="band t-money"><Icon n="bank" />Money</div>
+          <div className="grid g4">
+            <Tile href="/admin/redemptions?kind=all" label="Approved payouts to send" count={d.waiting.toPay} icon="bank" tone="money" />
+            <Stat tone="brand" icon="wallet" label="Credit brands can still spend" value={inr(d.money.brandCreditPaise)} />
+            <Stat tone="creator" icon="person" label="Owed to creators" value={inr(d.money.owedToCreatorsPaise)} note="approved, not yet paid out" />
+            <Stat tone="money" icon="bank" label="Platform revenue" value={inr(d.money.platformRevenuePaise)} />
+          </div>
+          <div className="band t-plain"><Icon n="chart" />Activity</div>
+          <div className="grid g4">
+            <Stat tone="work" icon="megaphone" label="Live campaigns" value={num(d.activity.liveCampaigns)} note={`${inr(d.money.heldForCampaignsPaise)} set aside`} /><Stat tone="creator" icon="person" label="Approved creators" value={num(d.activity.creators)} />
+            <Stat tone="brand" icon="building" label="Approved brands" value={num(d.activity.brands)} /><Stat tone="money" icon="eye" label="Counted views, last 24 hours" value={num(d.activity.eligibleViewsToday)} />
           </div>
         </>)}
       </Async>

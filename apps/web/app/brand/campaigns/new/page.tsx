@@ -37,7 +37,7 @@ export default function NewCampaign() {
   const noPlan = wallet.data && !wallet.data.subscription;
 
   return (
-    <Page title="New campaign" sub="Tell us what to promote and what you are willing to spend. We review it and match it with a creator.">
+    <Page title="New campaign" icon="plus" tone="brand" sub="Tell us what to promote and what you are willing to spend. We review it and match it with a creator.">
       <div className="grid g21" style={{ alignItems: 'start' }}>
         <Card>
           <form className="col" style={{ gap: 18 }} onSubmit={async (e) => {

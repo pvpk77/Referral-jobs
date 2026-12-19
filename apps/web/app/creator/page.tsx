@@ -23,13 +23,13 @@ export default function CreatorHome() {
   const active = (s: string) => ['assigned', 'in_progress', 'target_reached', 'claim_requested'].includes(s);
 
   return (
-    <Page title="My tasks" sub="Share your link. Views fill the bar. When it reaches the target, ask for your reward.">
+    <Page title="My tasks" icon="tasks" tone="creator" sub="Share your link. Views fill the bar. When it reaches the target, ask for your reward.">
       <Async state={earn}>{(e) => (
         <div className="grid g4">
-          <Stat label="Being earned" value={inr(e.pendingPaise)} note="on tasks in progress" />
-          <Stat label="Available" value={inr(e.availablePaise)} note="approved, ready to withdraw" />
-          <Stat label="With payments team" value={inr(e.inPayoutPaise)} note="payout requested" />
-          <Stat label="Paid to you" value={inr(e.paidPaise)} note="all time" />
+          <Stat tone="work" icon="clock" label="Being earned" value={inr(e.pendingPaise)} note="on tasks in progress" />
+          <Stat tone="money" icon="wallet" label="Available" value={inr(e.availablePaise)} note="approved, ready to withdraw" />
+          <Stat tone="creator" icon="bank" label="With payments team" value={inr(e.inPayoutPaise)} note="payout requested" />
+          <Stat tone="money" icon="check" label="Paid to you" value={inr(e.paidPaise)} note="all time" />
         </div>)}
       </Async>
       <Async state={tasks}>{(rows) => rows.length === 0

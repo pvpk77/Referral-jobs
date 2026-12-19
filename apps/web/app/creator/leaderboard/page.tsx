@@ -14,7 +14,7 @@ export default function Leaderboard() {
   const [out, setOut] = useState<boolean | null>(null);
   const hidden = out ?? earn.data?.leaderboardOptOut ?? false;
   return (
-    <Page title="Leaderboard" sub="Top creators by approved earnings this month.">
+    <Page title="Leaderboard" icon="trophy" tone="creator" sub="Top creators by approved earnings this month.">
       <Card className="pad0">
         <Async state={b}>{(d) => d.top.length === 0 ? <Empty title="No earnings yet this month" hint="Finish a task and get it approved to appear here." /> : (
           <div className="col" style={{ gap: 4, padding: 12 }}>

@@ -9,7 +9,7 @@ interface Row { id: string; invoiceNo: string; issuedAt: string; description: st
 export default function Invoices() {
   const l = useApi<Row[]>('/brand/invoices');
   return (
-    <Page title="Invoices" sub="A tax invoice for every payment you make. Open one to print or save as PDF.">
+    <Page title="Invoices" icon="receipt" tone="brand" sub="A tax invoice for every payment you make. Open one to print or save as PDF.">
       <Async state={l}>{(rows) => rows.length === 0
         ? <Empty title="No invoices yet" hint="Your first invoice appears here as soon as you buy a plan or top up your wallet." />
         : <Card className="pad0"><div className="tw"><table className="tbl">

@@ -52,7 +52,7 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const run = useCallback(async (fn: () => Promise<unknown>, done?: string): Promise<boolean> => {
     setBusy(true);
-    try { await fn(); if (done) toast(done); return true; }
+    try { await fn(); if (done) toast(done); if (typeof window !== 'undefined') window.dispatchEvent(new Event('rj:changed')); return true; }
     catch (e) { toast(errorText(e), true); return false; }
     finally { setBusy(false); }
   }, [toast]);

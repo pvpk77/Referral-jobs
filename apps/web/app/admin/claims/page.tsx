@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { dateTime, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Modal, Page, Pill, Progress } from '@/components/ui';
+import { Async, Avatar, Card, Empty, Field, Modal, Page, Pill, Progress, RoleBadge } from '@/components/ui';
 
 interface Claim { id: string; taskId: string; title: string; creator: string; systemCreated: boolean; deliveredViews: number; targetViews: number; requestedAt: string; quote: { deliveryPct: number; rewardPaise: number; chargePaise: number; refundPaise: number; marginPaise: number; belowMinimum: boolean } }
 interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
@@ -31,11 +31,11 @@ export default function Claims() {
   const [reason, setReason] = useState(''); const [invalid, setInvalid] = useState(false);
   const { run, busy } = useAction();
   return (
-    <Page title="Claims" sub="Check the traffic, then approve or reject. Approving pays out by delivery: creator reward and brand charge scale with views delivered.">
+    <Page title="Claims to verify" icon="shield" tone="work" sub="Check the traffic, then approve or reject. Approving pays out by delivery: creator reward and brand charge scale with views delivered.">
       <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="No claims waiting" hint="Claims appear here when a creator reaches the target or a task passes its deadline." /></Card> : (
         <div className="col">{rows.map((c) => (
           <Card key={c.id}><div className="col">
-            <div className="row wrap"><div style={{ flex: 1 }}><h2>{c.title}</h2><span className="mut">{c.creator} · requested {dateTime(c.requestedAt)}</span></div>{c.systemCreated && <Pill s="Deadline passed" tone="warn" />}</div>
+            <div className="row wrap"><Avatar role="creator" name={c.creator} size={42} /><div style={{ flex: 1 }}><h2>{c.title}</h2><span className="row" style={{ gap: 8 }}><span className="strong">{c.creator}</span><RoleBadge role="creator" /><span className="mut">requested {dateTime(c.requestedAt)}</span></span></div>{c.systemCreated && <Pill s="Deadline passed" tone="warn" />}</div>
             <div style={{ maxWidth: 420 }}><div className="row" style={{ marginBottom: 6 }}><b>{num(c.deliveredViews)}</b><span className="mut">of {num(c.targetViews)} views</span><div className="sp" /><b>{c.quote.deliveryPct}%</b></div><Progress pct={c.quote.deliveryPct} /></div>
             <Traffic taskId={c.taskId} />
             <div className="grid g4">
