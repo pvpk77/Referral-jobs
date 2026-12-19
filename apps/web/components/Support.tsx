@@ -51,11 +51,11 @@ function Thread({ id, admin, onClose }: { id: string; admin: boolean; onClose: (
     <Modal title={t.data?.subject ?? 'Ticket'} onClose={onClose}>
       <Async state={t}>{(d) => (
         <>
-          <div className="col" style={{ maxHeight: 320, overflow: 'auto' }}>
-            {d.messages.map((m) => (
-              <div key={m.id} className="card flat" style={{ background: m.role === 'admin' ? '#EEF2FF' : '#fff' }}>
-                <small className="mut">{m.role === 'admin' ? 'Support team' : m.author} · {dateTime(m.at)}</small><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p>
-              </div>))}
+          <div className="col" style={{ maxHeight: 360, overflow: 'auto', gap: 10 }}>
+            {d.messages.map((m) => { const team = m.role === 'admin'; const mine = admin ? team : !team; return (
+              <div key={m.id} className={`msg${mine ? ' me' : team ? ' team' : ''}`}>
+                <div className="bub"><small>{team ? 'Support team' : m.author} · {dateTime(m.at)}</small><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{m.body}</p></div>
+              </div>); })}
           </div>
           {d.status !== 'closed' ? (
             <>

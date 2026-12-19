@@ -4,10 +4,10 @@ import { api } from '@/lib/api';
 import { payOrder } from '@/lib/checkout';
 import { date, inr, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, type Me } from '@/lib/hooks';
-import { Async, Card, Field, Page, Pill } from '@/components/ui';
+import { Async, Card, Field, Icon, Page } from '@/components/ui';
 
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[]; topupPacks: number[]; minTopupPaise: number }
-interface Wallet { balancePaise: number; subscription: null | { plan: string; expiresAt: string; campaignsLeft: number | null } }
+interface Wallet { balancePaise: number; heldPaise?: number; subscription: null | { plan: string; expiresAt: string; campaignsLeft: number | null } }
 interface Order { gatewayOrderId: string; amountPaise: number }
 
 export default function PlansPage() {
@@ -28,45 +28,50 @@ export default function PlansPage() {
   return (
     <Page title="Plan and wallet" icon="wallet" tone="brand" sub="A plan gives you wallet credit equal to its price. Spend it on campaigns.">
       <Async state={wallet}>{(w) => (
-        <div className="card hero row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <div><span className="mut">Wallet credit</span><div style={{ fontSize: 34, fontWeight: 800 }}>{inr(w.balancePaise)}</div></div>
-          <div className="right">{w.subscription ? <><b>{w.subscription.plan} plan</b><div className="mut">Valid until {date(w.subscription.expiresAt)}</div></> : <span className="mut">No active plan</span>}</div>
-        </div>)}
+        <section className="card hero t-brand" aria-label="Wallet">
+          <div className="hero-top">
+            <div><span className="lbl">Wallet credit</span><div className="big">{inr(w.balancePaise)}</div></div>
+            <div style={{ textAlign: 'right' }}>{w.subscription ? <><span className="chipnote"><Icon n="check" />{w.subscription.plan} plan</span><div className="lbl" style={{ marginTop: 6 }}>Valid until {date(w.subscription.expiresAt)}</div></> : <span className="chipnote">No active plan</span>}</div>
+          </div>
+        </section>)}
       </Async>
       <Async state={plans}>{(p) => (
         <Async state={wallet}>{(w) => {
           const cur = w.subscription ? p.plans.find((x) => x.name === w.subscription!.plan) : null;
+          const sorted = [...p.plans].sort((a, b) => a.pricePaise - b.pricePaise);
+          const rec = sorted.length > 1 ? sorted[1].id : sorted[0]?.id;
           return (
             <>
-              <div className="grid g3">
-                {p.plans.map((pl) => {
-                  const isCur = cur?.id === pl.id; const lower = cur ? pl.pricePaise <= cur.pricePaise : false;
+              <div className="sec-n"><span className="n">1</span><h2>{cur ? 'Your plan, and upgrades' : 'Choose a plan'}</h2></div>
+              <div className="grid g3" style={{ marginTop: -4 }}>
+                {sorted.map((pl) => {
+                  const isCur = cur?.id === pl.id; const lower = cur ? pl.pricePaise <= cur.pricePaise && !isCur : false;
                   const diff = cur ? pl.pricePaise - cur.pricePaise : pl.pricePaise;
                   return (
-                    <Card key={pl.id} className={isCur ? '' : ''}>
-                      <div className="col" style={{ height: '100%' }}>
-                        <div className="row"><h2 style={{ fontSize: 20 }}>{pl.name}</h2><div className="sp" />{isCur && <Pill s="active" />}</div>
-                        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-.02em' }}>{inr(pl.pricePaise)}</div>
-                        <ul className="mut" style={{ paddingLeft: 18, margin: 0, display: 'grid', gap: 4 }}>
-                          <li>{inr(pl.pricePaise)} of wallet credit</li>
-                          <li>{pl.campaignLimit ? `${pl.campaignLimit} campaigns` : 'Unlimited campaigns'}</li>
-                          <li>Valid for {pl.validityMonths} months</li>
-                        </ul>
-                        <div style={{ marginTop: 'auto' }}>
-                          {isCur ? <button className="btn sec" disabled>Your plan</button>
-                            : lower ? <button className="btn sec" disabled>Lower than your plan</button>
-                            : <button className="btn" disabled={busy} onClick={() => pay(cur ? '/brand/plan/upgrade' : '/brand/plan/purchase', { planId: pl.id }, cur ? 'Plan upgraded' : 'Plan activated')}>{cur ? `Upgrade for ${inr(diff)}` : `Buy for ${inr(pl.pricePaise)}`}</button>}
-                        </div>
+                    <article key={pl.id} className={`card plan${isCur ? ' cur' : ''}`}>
+                      {isCur ? <span className="ribbon">Your plan</span> : !cur && pl.id === rec ? <span className="ribbon">Most popular</span> : null}
+                      <h2 style={{ fontSize: 20 }}>{pl.name}</h2>
+                      <div><div className="price">{inr(pl.pricePaise)}</div><small className="mut">one time, becomes wallet credit</small></div>
+                      <ul className="feat">
+                        <li><Icon n="check" /><span><b>{inr(pl.pricePaise)}</b> of wallet credit</span></li>
+                        <li><Icon n="check" /><span><b>{pl.campaignLimit ?? 'Unlimited'}</b> {pl.campaignLimit === 1 ? 'campaign' : 'campaigns'}</span></li>
+                        <li><Icon n="check" /><span>Valid for <b>{pl.validityMonths} months</b></span></li>
+                      </ul>
+                      <div style={{ marginTop: 'auto' }}>
+                        {isCur ? <button className="btn sec" style={{ width: '100%' }} disabled>You are on this plan</button>
+                          : lower ? <button className="btn sec" style={{ width: '100%' }} disabled>Lower than your plan</button>
+                          : <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={() => pay(cur ? '/brand/plan/upgrade' : '/brand/plan/purchase', { planId: pl.id }, cur ? 'Plan upgraded' : 'Plan activated')}>{cur ? `Upgrade, pay ${inr(diff)} more` : `Buy for ${inr(pl.pricePaise)}`}</button>}
                       </div>
-                    </Card>);
+                    </article>);
                 })}
               </div>
-              <Card title="Top up your wallet">
+              <div className="sec-n" style={{ marginTop: 8 }}><span className="n">2</span><h2>Add credit when you need more</h2></div>
+              <Card>
                 {!w.subscription ? <div className="note">Buy a plan first. Top-ups do not extend your plan&apos;s validity.</div> : (
                   <div className="col">
-                    <div className="row wrap">{p.topupPacks.map((a) => <button key={a} className="btn sec" disabled={busy} onClick={() => pay('/brand/topup', { amountPaise: a }, `${inr(a)} added`)}>Add {inr(a)}</button>)}</div>
+                    <div className="packs">{p.topupPacks.map((a) => <button key={a} className="pack" disabled={busy} onClick={() => pay('/brand/topup', { amountPaise: a }, `${inr(a)} added`)}><b>{inr(a)}</b><small>Add credit</small></button>)}</div>
                     <div className="row" style={{ alignItems: 'flex-end' }}>
-                      <Field label="Other amount in ₹" hint={`Minimum ${inr(p.minTopupPaise)}`}><input className="in" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} /></Field>
+                      <Field label="Or enter another amount in ₹" hint={`Minimum ${inr(p.minTopupPaise)}. Top-ups do not extend your plan's validity.`}><input className="in" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} /></Field>
                       <button className="btn" disabled={busy || !custom} onClick={() => pay('/brand/topup', { amountPaise: rupeesToPaise(custom) }, 'Wallet topped up')}>Add credit</button>
                     </div>
                   </div>)}

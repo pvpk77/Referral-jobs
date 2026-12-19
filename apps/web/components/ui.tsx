@@ -137,6 +137,17 @@ export function Ring({ pct, label }: { pct: number; label?: string }) {
   );
 }
 
+export interface StepItem { label: string; note?: string; state: 'done' | 'now' | 'todo' }
+/** A real sequence, so it is numbered. Done steps show a tick, the current step is highlighted. */
+export const Steps = ({ items, tone, small }: { items: StepItem[]; tone?: 'creator' | 'brand'; small?: boolean }) => (
+  <ol className={`steps${tone ? ` t-${tone}` : ''}${small ? ' sm' : ''}${items.length >= 5 ? ' wrap5' : ''}`}>
+    {items.map((s, i) => (
+      <li key={i} className={`step ${s.state}`} aria-current={s.state === 'now' ? 'step' : undefined}>
+        <span className="dotc">{s.state === 'done' ? <Icon n="check" /> : i + 1}</span>{s.label}{s.note && <small>{s.note}</small>}
+      </li>))}
+  </ol>
+);
+
 export const Empty = ({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) => (
   <div className="empty"><b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
 );

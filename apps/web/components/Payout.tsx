@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { date, inr, paiseToRupees, rupeesToPaise } from '@/lib/format';
+import { date, inr, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Page, Pill } from './ui';
+import { Async, Card, Empty, Field, Icon, Page, Pill, Steps } from './ui';
 
 interface Masked { method: 'upi'; upiId: string } 
 interface MaskedBank { method: 'bank'; accountName: string; accountNumber: string; ifsc: string; bankName?: string }
@@ -19,14 +19,30 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
   const [amount, setAmount] = useState('');
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const [pan, setPan] = useState('');
+  const win = payoutWindow();
+  const d = details.data;
 
   return (
     <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'} sub={role === 'creator' ? 'Withdraw your approved earnings. Payments are made on the 25th.' : 'Take unused wallet credit back to your bank account.'}>
+      <Card>
+        <div className="col" style={{ gap: 16 }}>
+          <div className="row wrap" style={{ gap: 10 }}>
+            <span className={`pill ${win.open ? 'ok' : 'warn'}`}><Icon n="clock" />{win.open ? 'Requests are open today' : `Requests open ${date(win.on)} (in ${win.days} ${win.days === 1 ? 'day' : 'days'})`}</span>
+            <small className="mut">Money moves only on the 24th and 25th of each month.</small>
+          </div>
+          <Steps tone={role} items={[
+            { label: 'Save your details', note: details.data ? 'Done' : 'UPI or bank', state: details.data ? 'done' : 'now' },
+            { label: 'Request on the 24th or 25th', note: win.open ? 'Open now' : 'Wait for the window', state: !details.data ? 'todo' : win.open ? 'now' : 'todo' },
+            { label: 'We check and pay', note: 'On the 25th', state: 'todo' },
+            { label: 'Money in your account', note: 'Status shows below', state: 'todo' },
+          ]} />
+        </div>
+      </Card>
       <div className="grid g2" style={{ alignItems: 'start' }}>
         <Card title="Where we pay you">
-          <Async state={details}>{(d) => (
+          <>{details.loading && !details.data ? <div className="mut">Loading…</div> : (
             <div className="col">
-              {d ? <div className="note info">Saved: {d.method === 'upi' ? `UPI ${d.upiId}` : `${d.accountName}, account ${d.accountNumber}, ${d.ifsc}`}</div> : <div className="note">Add your details so we can pay you.</div>}
+              {d ? <div className="saved"><span className="ic2"><Icon n="check" /></span><div><b>{d.method === 'upi' ? 'UPI' : 'Bank account'} saved</b><div className="mut">{d.method === 'upi' ? d.upiId : `${d.accountName}, ${d.accountNumber}, ${d.ifsc}`}</div><small className="mut">Saving again below replaces it.</small></div></div> : <div className="note warn">Add your details first. We cannot pay you without them.</div>}
               <div className="seg"><button className={method === 'upi' ? 'on' : ''} onClick={() => setMethod('upi')}>UPI</button><button className={method === 'bank' ? 'on' : ''} onClick={() => setMethod('bank')}>Bank account</button></div>
               {method === 'upi' ? (
                 <Field label="UPI ID"><input className="in" placeholder="name@bank" value={f.upiId ?? ''} onChange={set('upiId')} /></Field>
@@ -47,8 +63,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
                   <Field label="PAN (for tax records)"><input className="in" value={pan} onChange={(e) => setPan(e.target.value)} placeholder="ABCDE1234F" /></Field>
                   <button className="btn sec" disabled={busy || !pan} onClick={async () => { if (await run(() => api('/creator/pan', { method: 'PUT', body: { pan } }), 'PAN saved')) setPan(''); }}>Save PAN</button>
                 </div>)}
-            </div>)}
-          </Async>
+            </div>)}</>
         </Card>
         <Card title={role === 'creator' ? 'Request a payout' : 'Request a refund'}>
           <Async state={reds}>{(r) => (
@@ -60,6 +75,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
               <Field label="Amount in ₹"><input className="in" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={paiseToRupees(available)} /></Field>
               <div className="row"><button className="btn" disabled={busy || !r.windowOpen || !amount} onClick={async () => { if (await run(() => api('/me/redemptions', { body: { amountPaise: rupeesToPaise(amount) } }), 'Request sent')) { setAmount(''); reds.reload(); } }}>Send request</button>
                 <button className="btn sec" disabled={!r.windowOpen} onClick={() => setAmount(paiseToRupees(available))}>Use full balance</button></div>
+              {r.windowOpen && available > 0 && <div className="quick" aria-label="Quick amounts">{[25, 50, 75].map((q) => <button key={q} type="button" onClick={() => setAmount(paiseToRupees(Math.floor(available * q / 100)))}>{q}%</button>)}</div>}
             </div>)}
           </Async>
         </Card>

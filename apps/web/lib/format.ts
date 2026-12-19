@@ -14,3 +14,20 @@ export const dateTime = (d: string | Date | null | undefined) =>
 
 export const rupeesToPaise = (v: string) => Math.round(parseFloat(v.replace(/,/g, '')) * 100);
 export const paiseToRupees = (p: number) => String(p / 100);
+
+/** "5 days left", "Due today", "Ended": how long a task or plan has, in words. */
+export function daysLeft(d: string | Date): { text: string; tone: 'neutral' | 'warn' | 'bad' } {
+  const n = Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000);
+  if (n < 0) return { text: 'Ended', tone: 'bad' };
+  if (n === 0) return { text: 'Due today', tone: 'warn' };
+  return { text: n === 1 ? '1 day left' : `${n} days left`, tone: n <= 3 ? 'warn' : 'neutral' };
+}
+
+/** Money-out requests open on the 24th and 25th (India time). Gives the state and the next opening. */
+export function payoutWindow(now = new Date()): { open: boolean; days: number; on: Date } {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  const day = ist.getUTCDate(), y = ist.getUTCFullYear(), m = ist.getUTCMonth();
+  if (day === 24 || day === 25) return { open: true, days: 0, on: new Date(Date.UTC(y, m, 24)) };
+  const target = Date.UTC(y, day > 25 ? m + 1 : m, 24);
+  return { open: false, days: Math.round((target - Date.UTC(y, m, day)) / 86_400_000), on: new Date(target) };
+}
