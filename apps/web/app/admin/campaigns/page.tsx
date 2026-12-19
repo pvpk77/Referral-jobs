@@ -41,18 +41,21 @@ export default function AdminCampaigns() {
               </tr>); })}</tbody></table></div></Card>)}</Async>)}
       {view === 'review' && <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="Nothing to review" hint="Campaigns brands send for review appear here." /></Card> : (
         <div className="cardlist">{rows.map((c) => (
-          <Card key={c.id}>
-            <div className="row wrap" style={{ alignItems: 'flex-start', gap: 20 }}>
-              <div style={{ flex: '2 1 300px', minWidth: 0 }}>
-                <h2 style={{ marginBottom: 6 }}>{c.title}</h2>
+          <Card key={c.id} className="rv-card">
+            <div className="rv-h">
+              <div style={{ minWidth: 0 }}>
+                <h2>{c.title}</h2>
                 <div className="facts"><span><Icon n="link" /> <a href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer">{c.targetUrl}</a></span>{c.category && <span><Icon n="tag" /> {c.category}</span>}<span>Sent {ago(c.createdAt)}</span></div>
-                <div style={{ marginTop: 14 }}><PersonLink id={c.brandId} role="brand" name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} /></div>
               </div>
-              <div className="kv2" style={{ flex: '1 1 220px' }}>
-                <div><small>Views wanted</small><b style={{ fontSize: 20 }}>{num(c.viewsTarget)}</b></div>
-                <div><small>Budget</small><b style={{ fontSize: 20 }}>{inr(c.budgetPaise)}</b><small>{inr(Math.round((c.budgetPaise / c.viewsTarget) * 1000))} per 1,000 views. Minimum {inr(c.minBudgetPaise)}</small></div>
+              <div className="row rv-act"><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button><button className="btn" onClick={() => open(c, 'approve')}><Icon n="check" />Approve</button></div>
+            </div>
+            <div className="rv-b">
+              <PersonLink id={c.brandId} role="brand" name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} />
+              <div className="rv-deal">
+                <div><small>Views wanted</small><b>{num(c.viewsTarget)}</b></div>
+                <div><small>Budget</small><b>{inr(c.budgetPaise)}</b></div>
+                <div><small>{inr(Math.round((c.budgetPaise / c.viewsTarget) * 1000))} per 1,000 views. Minimum {inr(c.minBudgetPaise)}</small></div>
               </div>
-              <div className="row"><button className="btn" onClick={() => open(c, 'approve')}><Icon n="check" />Approve</button><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button></div>
             </div>
           </Card>))}</div>)}
       </Async>}
@@ -66,6 +69,7 @@ export default function AdminCampaigns() {
                   <input className="in" inputMode="decimal" value={reward} onChange={(e) => setReward(e.target.value)} />
                 </div>
               </Field>
+              <div className="split" aria-hidden="true"><i className="sc" style={{ width: `${sel.c.budgetPaise ? Math.min(100, (rp / sel.c.budgetPaise) * 100) : 0}%` }} /><i className="sp2" /></div>
               <div className="grid g3">
                 <div><small className="mut">Creator earns</small><div className="strong">{inr(rp)}</div></div>
                 <div><small className="mut">Platform keeps</small><div className="strong">{inr(Math.max(0, sel.c.budgetPaise - rp))} ({sel.c.budgetPaise ? Math.round(((sel.c.budgetPaise - rp) / sel.c.budgetPaise) * 100) : 0}%)</div></div>

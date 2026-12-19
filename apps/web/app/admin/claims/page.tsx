@@ -4,21 +4,20 @@ import { api } from '@/lib/api';
 import { ago, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 import { Async, Card, Empty, Field, Icon, Modal, Page, Progress } from '@/components/ui';
-import { Confirm, PersonLink } from '@/components/adminbits';
+import { BarChart, Confirm, PersonLink } from '@/components/adminbits';
 
 interface Claim { id: string; taskId: string; title: string; creator: string; creatorId: string; brand: string | null; brandId: string; reliability: number | null; pastApproved: number; pastRejected: number; systemCreated: boolean; deliveredViews: number; targetViews: number; requestedAt: string; quote: { deliveryPct: number; rewardPaise: number; chargePaise: number; refundPaise: number; marginPaise: number; belowMinimum?: boolean } }
 interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
-const WHY: Record<string, string> = { eligible: 'Counted', duplicate: 'Same person again', bot: 'Automated', geo: 'Outside India', target_met: 'After target', closed: 'After deadline' };
+const WHY: Record<string, string> = { eligible: 'Counted', duplicate: 'Same person again', bot: 'Automated', geo: 'Outside allowed countries', target_met: 'After target', closed: 'After deadline' };
 
 function Traffic({ taskId }: { taskId: string }) {
   const s = useApi<Stats>(`/admin/tasks/${taskId}/stats`);
   return (
     <Async state={s}>{(d) => {
-      const max = Math.max(1, ...d.byDay.map((x) => x.clicks));
       const peak = d.byDay.length > 2 && Math.max(...d.byDay.map((x) => x.eligible)) > 0.6 * d.eligibleViews;
       return (
         <div className="col">
-          <div className="spark" aria-label="Counted views per day">{d.byDay.map((x) => <i key={x.day} className={x.clicks === max ? 'hot' : ''} title={`${x.day}: ${x.eligible} counted of ${x.clicks}`} style={{ height: `${Math.max(4, (x.clicks / max) * 100)}%` }} />)}</div>
+          <BarChart data={d.byDay.map((x) => ({ label: x.day, a: x.clicks, b: x.eligible }))} />
           {peak && <div className="note bad">More than 60% of counted views came in one day. Look closer before approving.</div>}
           <div className="chips">{Object.entries(d.reasons).map(([k, n]) => <span key={k} className="chip"><b>{num(n)}</b> {WHY[k] ?? k}</span>)}</div>
         </div>);
@@ -51,7 +50,7 @@ export default function Claims() {
               </div>
             </div>
             <Traffic taskId={c.taskId} />
-            <div className="grid g4">
+            <div className="grid g4 ledger">
               <div><small className="mut">Creator earns</small><div className="strong">{inr(c.quote.rewardPaise)}</div>{c.quote.belowMinimum && <small className="err">Below the minimum, so zero</small>}</div>
               <div><small className="mut">Brand charged</small><div className="strong">{inr(c.quote.chargePaise)}</div></div>
               <div><small className="mut">Returned to brand</small><div className="strong">{inr(c.quote.refundPaise)}</div></div>

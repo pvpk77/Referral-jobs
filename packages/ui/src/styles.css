@@ -827,3 +827,47 @@ h2{letter-spacing:-.01em}
 .strip .ic2{display:none}
 .strip .stat b{font-size:26px}
 .strip>.stat.card{align-items:flex-start;text-align:left}
+
+/* ---- v9b: review cards, claims ledger, calmer role banners ---- */
+.cardlist{display:flex;flex-direction:column;gap:12px}
+.rv-card{padding:0;overflow:hidden}
+.rv-h{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:16px 20px 14px;flex-wrap:wrap}
+.rv-h h2{font-size:16px;font-weight:650;margin-bottom:4px}
+.rv-act{gap:8px;flex:none}
+.rv-b{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 20px;background:var(--s2);border-top:1px solid var(--line-2)}
+.rv-deal{display:flex;align-items:stretch;background:var(--s1);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rv-deal>div{padding:8px 16px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.rv-deal>div+div{border-left:1px solid var(--line-2)}
+.rv-deal small{font-size:12px;color:var(--mut)}
+.rv-deal b{font-size:18px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rv-deal>div:last-child{max-width:190px}
+.facts{color:var(--mut);font-size:13px}
+@media (max-width:700px){.rv-deal{width:100%;flex-wrap:wrap}.rv-deal>div{flex:1 1 40%}.rv-deal>div:last-child{flex-basis:100%;max-width:none;border-left:0;border-top:1px solid var(--line-2)}.rv-act{width:100%}.rv-act .btn{flex:1}}
+
+/* approve modal: how the budget splits */
+.split{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pri-t);margin:4px 0 2px}
+.split .sc{background:var(--cr);transition:width .2s var(--ease)}.split .sp2{flex:1;background:var(--pri)}
+
+/* money outcome row reads as a ledger strip */
+.ledger{gap:0;background:var(--s2);border:1px solid var(--line-2);border-radius:8px}
+.ledger>div{padding:10px 14px}.ledger>div+div{border-left:1px solid var(--line-2)}
+.ledger .strong{font-size:17px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.ledger>div:nth-child(3){border-left:0}.ledger>div:nth-child(n+3){border-top:1px solid var(--line-2)}}
+
+/* role banners: deep, near-ink surfaces with a single tinted light, no decorative circles */
+.hero{border-radius:14px;padding:22px 24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(15,27,38,.12)}
+.hero::before,.hero::after{display:none}
+.hero.t-creator{background:radial-gradient(120% 140% at 100% 0%,rgba(140,104,232,.45),transparent 55%),linear-gradient(160deg,#1C1538,#2A1E55)}
+.hero.t-brand{background:radial-gradient(120% 140% at 100% 0%,rgba(76,132,232,.42),transparent 55%),linear-gradient(160deg,#0F1A30,#152B55)}
+.hero .lbl{font-size:13px;font-weight:500;color:rgba(255,255,255,.72)}
+.hero .big{font-size:clamp(32px,4.4vw,42px);font-weight:650}
+.hero .mini{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.hero .mini small{color:rgba(255,255,255,.66)}
+.hero .chipnote{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.hero .btn.w{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.25)}
+.hero .btn.ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+/* creator/brand task rows: hairline accent instead of a thick stripe */
+.trow{border-left:1px solid var(--line);box-shadow:inset 3px 0 0 var(--cr),var(--sh1)}
+.trow.br{box-shadow:inset 3px 0 0 var(--br),var(--sh1)}
+.trow.ready{border-left-color:var(--line);box-shadow:inset 3px 0 0 var(--gold),0 0 0 3px rgba(230,161,43,.14)}
+.tc-ic{border-radius:8px}
