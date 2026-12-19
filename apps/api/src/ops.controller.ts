@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
+  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
@@ -24,6 +24,7 @@ const profileSchema = z.object({
   website: webUrl(300).nullable().optional(), gstin: z.string().max(20).nullable().optional(), address: z.string().max(400).nullable().optional(),
 }).strict();
 const reasonSchema = z.object({ reason: z.string().max(500).optional() });
+const testToolsOn = () => process.env.ENABLE_TEST_TOOLS === 'true';
 const claimDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional(), invalidTraffic: z.boolean().optional() });
 const redemptionDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional() });
 const ticketSchema = z.object({ subject: z.string().min(1).max(160), body: z.string().min(1).max(4000) });
@@ -120,7 +121,19 @@ export class OpsController {
 
   // ---------- admin ----------
   @Roles('admin') @Get('admin/overview')
-  overview(@Req() req: AuthedRequest) { return adminOverview(this.pool, req.user!); }
+  async overview(@Req() req: AuthedRequest) { return { ...(await adminOverview(this.pool, req.user!)), testTools: testToolsOn() }; }
+
+  @Roles('admin') @Post('admin/tasks/:id/test-views') @HttpCode(200)
+  testViews(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    if (!testToolsOn()) throw new NotFoundException();
+    return simulateViews(this.pool, req.user!, id, z.object({ count: z.number().int().min(1).max(1_000_000) }).parse(body).count);
+  }
+
+  @Roles('admin') @Post('admin/tasks/:id/test-end') @HttpCode(200)
+  async testEnd(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
+    if (!testToolsOn()) throw new NotFoundException();
+    await endTaskNow(this.pool, req.user!, id); return { ok: true };
+  }
 
   @Roles('admin') @Get('admin/reports/:period')
   report(@Req() req: AuthedRequest, @Param('period') period: string) {

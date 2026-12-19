@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: '/admin/brands', label: 'Brands', icon: 'building' },
     ] },
     { label: 'Work', items: [
-      { href: '/admin/campaigns', label: 'Campaign requests', icon: 'megaphone', badge: w?.campaigns },
+      { href: '/admin/campaigns', label: 'Campaigns', icon: 'megaphone', badge: w?.campaigns },
       { href: '/admin/tasks', label: 'Tasks', icon: 'tasks', badge: w?.unassignedTasks },
       { href: '/admin/claims', label: 'Claims', icon: 'shield', badge: w?.claims },
     ] },

@@ -531,3 +531,16 @@ button.plancard .price{font-family:var(--f-d);font-size:28px;font-weight:700;let
 .alert>span{flex:1}
 /* the pill-style tag must not inherit the 40px icon tile of .chip */
 .chips .chip{width:auto;height:auto;display:inline-flex;gap:5px;align-items:center;place-items:unset;flex:0 0 auto;padding:3px 10px;border-radius:99px;background:#EEF2F0;color:var(--ink)}
+/* v6 admin overview */
+.allclear{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.allclear .ic3{background:var(--pri-t);color:var(--pri-d)}.allclear small{display:block;color:var(--mut)}
+.emptyrow{padding:22px;color:var(--mut)}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mcol{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 20px 8px;border-top:4px solid var(--pri)}
+.mcol.mb{border-top-color:var(--br)}.mcol.mc{border-top-color:var(--cr)}.mcol.mp{border-top-color:var(--pri)}
+.mcol header{display:flex;align-items:center;gap:10px;padding:14px 0 6px}.mcol header h3{margin:0;font-size:17px}
+.mcol.mb .ic3{background:var(--br-t);color:var(--br-d)}.mcol.mc .ic3{background:var(--cr-t);color:var(--cr-d)}.mcol.mp .ic3{background:var(--pri-t);color:var(--pri-d)}
+.mrow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 0;border-top:1px solid var(--line-2)}
+.mrow:first-of-type{border-top:0}.mrow>span{font-weight:600;min-width:0}.mrow small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+.mrow>b{font-family:var(--f-d);font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}.mrow.big>b{font-size:28px;color:var(--pri-d)}
+@media (max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}

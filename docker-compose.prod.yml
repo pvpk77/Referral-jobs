@@ -26,6 +26,7 @@ services:
       DATABASE_URL: postgres://rj:${POSTGRES_PASSWORD}@postgres:5432/rj
       NODE_ENV: production
       TRACKER_PUBLIC_URL: https://${TRACKER_DOMAIN}
+      ENABLE_TEST_TOOLS: "${ENABLE_TEST_TOOLS:-false}"
   tracker:
     <<: *app
     build: { context: ., target: tracker }

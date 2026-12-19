@@ -264,7 +264,7 @@ export async function adminTasks(pool: Pool, admin: SessionUser, status = 'poste
   return r.rows.map((x) => ({
     id: x.id, campaignId: x.campaign_id, title: x.title, category: x.category, viewsTarget: x.views_target, rewardPaise: Number(x.reward_paise),
     budgetPaise: Number(x.budget_paise), marginPaise: Number(x.budget_paise) - Number(x.reward_paise), deadlineAt: x.deadline_at, status: x.status, eligibleViews: x.eligible_views,
-    brand: x.business_name ?? null, brandId: x.brand_id, creator: x.creator ?? null, creatorId: x.creator_id ?? null,
+    brand: x.business_name ?? null, brandId: x.brand_id, creator: x.creator ?? null, creatorId: x.creator_id ?? null, minDeliveryPct: x.min_delivery_pct as number,
   }));
 }
 
@@ -282,5 +282,25 @@ export async function creatorTasks(pool: Pool, creator: SessionUser, baseUrl: st
     viewsTarget: x.views_target, eligibleViews: x.eligible_views, progressPct: Math.min(100, Math.floor((x.eligible_views * 100) / x.views_target)),
     rewardPaise: Number(x.reward_paise), minDeliveryPct: x.min_delivery_pct, deadlineAt: x.deadline_at,
     link: x.code ? `${baseUrl.replace(/\/$/, '')}/r/${x.code}` : null,
+  }));
+}
+
+/** Every campaign, grouped the way the admin thinks about them: needs review, running, finished, turned down. */
+export async function adminCampaignList(pool: Pool, admin: SessionUser, filter: string) {
+  requireRole(admin, 'admin');
+  const sets: Record<string, string[]> = { review: ['submitted'], running: ['approved', 'live'], finished: ['completed'], rejected: ['rejected'], all: ['submitted', 'approved', 'live', 'completed', 'rejected'] };
+  const st = sets[filter] ?? sets.running!;
+  const r = await pool.query(
+    `select c.id, c.title, c.status, c.views_target, c.budget_paise, c.created_at, c.category, c.brand_id, bp.business_name,
+            t.id as task_id, t.status as task_status, t.eligible_views, t.reward_paise, t.deadline_at,
+            a.creator_id, cu.display_name as creator
+       from campaigns c left join brand_profiles bp on bp.user_id = c.brand_id
+       left join tasks t on t.campaign_id = c.id
+       left join task_assignments a on a.task_id = t.id and a.status = 'active' left join users cu on cu.id = a.creator_id
+      where c.status::text = any($1) order by c.created_at desc limit 200`, [st]);
+  return r.rows.map((x) => ({
+    id: x.id as string, title: x.title as string, status: x.status as string, category: x.category as string | null, viewsTarget: x.views_target as number,
+    budgetPaise: Number(x.budget_paise), createdAt: x.created_at as string, brand: (x.business_name as string | null) ?? null, brandId: x.brand_id as string,
+    task: x.task_id ? { id: x.task_id as string, status: x.task_status as string, eligibleViews: x.eligible_views as number, rewardPaise: Number(x.reward_paise), deadlineAt: x.deadline_at as string, creator: (x.creator as string | null) ?? null, creatorId: (x.creator_id as string | null) ?? null } : null,
   }));
 }

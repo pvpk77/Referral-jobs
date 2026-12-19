@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { withTransaction } from '@rj/db';
 import { writeAudit } from './audit.js';
+import { adminTasks } from './campaigns.js';
 import { DomainError, forbidden, notFound } from './errors.js';
 import { closeExpiredTasks } from './claims.js';
 import { expireSubscriptions } from './billing.js';
@@ -27,11 +28,15 @@ export async function adminOverview(pool: Pool, admin: SessionUser) {
       unassignedTasks: await q(`select count(*) as n from tasks where status = 'posted'`),
     },
     money: {
-      brandCreditPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind = 'brand_wallet'`),
+      receivedPaise: await q(`select coalesce(sum(amount_paise),0) as n from payment_orders where status in ('paid','review')`),
+      brandWalletsPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind = 'brand_wallet'`),
       heldForCampaignsPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind = 'campaign_hold'`),
-      owedToCreatorsPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind in ('creator_wallet','redemption_hold')`),
+      creatorBalancesPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind in ('creator_wallet','redemption_hold')`),
+      beingEarnedPaise: await q(`select coalesce(sum(reward_paise),0) as n from tasks where status in ('assigned','in_progress','target_reached','claim_requested')`),
+      paidOutPaise: await q(`select coalesce(sum(amount_paise),0) as n from redemption_requests where status = 'paid'`),
       platformRevenuePaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind = 'platform_revenue'`),
     },
+    live: (await adminTasks(pool, admin, 'all')).filter((t) => t.status !== 'posted').slice(0, 6),
     daily: (await pool.query(
       `select to_char(d, 'YYYY-MM-DD') as day, coalesce(v.clicks, 0)::int as clicks, coalesce(v.eligible, 0)::int as eligible
          from generate_series((now() at time zone 'Asia/Kolkata')::date - 13, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d

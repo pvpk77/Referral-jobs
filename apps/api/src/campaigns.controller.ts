@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminCampaigns, adminTasks, assignTask, brandCampaigns, budgetQuote, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
+  adminCampaigns, adminCampaignList, adminTasks, assignTask, brandCampaigns, budgetQuote, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
@@ -42,6 +42,9 @@ export class CampaignsController {
   }
 
   // ----- admin -----
+  @Roles('admin') @Get('admin/campaigns/list')
+  adminAll(@Req() req: AuthedRequest, @Query('filter') filter = 'running') { return adminCampaignList(this.pool, req.user!, filter); }
+
   @Roles('admin') @Get('admin/campaigns')
   adminList(@Req() req: AuthedRequest, @Query('status') status?: string) { return adminCampaigns(this.pool, req.user!, status); }
 
