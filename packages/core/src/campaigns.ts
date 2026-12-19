@@ -156,7 +156,9 @@ export async function brandCampaigns(pool: Pool, brand: SessionUser) {
 export async function adminCampaigns(pool: Pool, admin: SessionUser, status = 'submitted') {
   requireRole(admin, 'admin');
   const r = await pool.query(
-    `select c.*, bp.business_name, bp.website, s.id as sub_id, p.name as plan_name
+    `select c.*, bp.business_name, bp.website, s.id as sub_id, p.name as plan_name,
+            (select coalesce(balance_paise, 0) from accounts k where k.owner_user_id = c.brand_id and k.kind = 'brand_wallet') as wallet,
+            (select count(*) from campaigns o where o.brand_id = c.brand_id and o.status in ('completed','live','approved')) as past
        from campaigns c join users u on u.id = c.brand_id
        left join brand_profiles bp on bp.user_id = c.brand_id
        join subscriptions s on s.id = c.subscription_id join plans p on p.id = s.plan_id
@@ -164,7 +166,7 @@ export async function adminCampaigns(pool: Pool, admin: SessionUser, status = 's
   const min = await getSetting(pool, 'min_paise_per_1000_views', 10000);
   return r.rows.map((x) => ({
     id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
-    businessName: x.business_name, website: x.website, plan: x.plan_name, createdAt: x.created_at,
+    businessName: x.business_name, brandId: x.brand_id, website: x.website, plan: x.plan_name, createdAt: x.created_at, walletPaise: Number(x.wallet ?? 0), pastCampaigns: Number(x.past),
     minBudgetPaise: Math.ceil((x.views_target * min) / 1000),
   }));
 }
@@ -255,10 +257,14 @@ export async function assignTask(
 export async function adminTasks(pool: Pool, admin: SessionUser, status = 'posted') {
   requireRole(admin, 'admin');
   const r = await pool.query(
-    `select t.*, c.title, c.category, c.budget_paise, c.target_url from tasks t join campaigns c on c.id = t.campaign_id where t.status = $1 order by t.deadline_at`, [status]);
+    `select t.*, c.title, c.category, c.budget_paise, c.target_url, c.brand_id, bp.business_name, a.creator_id, cu.display_name as creator
+       from tasks t join campaigns c on c.id = t.campaign_id left join brand_profiles bp on bp.user_id = c.brand_id
+       left join task_assignments a on a.task_id = t.id and a.status = 'active' left join users cu on cu.id = a.creator_id
+      where (($1::text = 'all' and t.status in ('posted','assigned','in_progress','target_reached','claim_requested')) or t.status::text = $1) order by t.deadline_at`, [status]);
   return r.rows.map((x) => ({
     id: x.id, campaignId: x.campaign_id, title: x.title, category: x.category, viewsTarget: x.views_target, rewardPaise: Number(x.reward_paise),
     budgetPaise: Number(x.budget_paise), marginPaise: Number(x.budget_paise) - Number(x.reward_paise), deadlineAt: x.deadline_at, status: x.status, eligibleViews: x.eligible_views,
+    brand: x.business_name ?? null, brandId: x.brand_id, creator: x.creator ?? null, creatorId: x.creator_id ?? null,
   }));
 }
 

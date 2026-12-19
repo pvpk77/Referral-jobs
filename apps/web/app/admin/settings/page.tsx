@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { inr, num } from '@/lib/format';
 import { useAction, useApi, useToast } from '@/lib/hooks';
-import { Async, Card, Field, Modal, Page } from '@/components/ui';
+import { Async, Card, Field, Icon, Modal, Page } from '@/components/ui';
 
 interface S { key: string; value: number | string | string[] }
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[] }
@@ -56,27 +56,31 @@ export default function Settings() {
     return Number(v);
   };
   return (
-    <Page title="Settings" sub="Every change asks for a reason and is saved in the audit log.">
-      <Async state={s}>{(rows) => (
-        <>
-          {GROUPS.map((g) => (
-            <Card key={g} title={g} className="pad0">
-              <div className="tw"><table className="tbl"><tbody>{rows.filter((x) => (META[x.key]?.group ?? 'Invoices and company') === g).sort((a, b) => Object.keys(META).indexOf(a.key) - Object.keys(META).indexOf(b.key)).map((x) => (
-                <tr key={x.key}>
-                  <td style={{ width: '36%' }}><span className="strong">{META[x.key]?.label ?? x.key}</span>{META[x.key]?.hint && <small className="mut" style={{ display: 'block' }}>{META[x.key]?.hint}</small>}</td>
-                  <td className="num">{show(x)}{SAMPLE_KEYS.has(x.key) && <span className="pill warn" style={{ marginLeft: 10 }}>Sample</span>}</td>
-                  <td className="right"><button className="btn sm sec" onClick={() => { setEdit(x); setVal(toInput(x)); setWhy(''); }}>Change</button></td>
-                </tr>))}</tbody></table></div>
-            </Card>))}
-        </>)}
+    <Page title="Settings" icon="gear" tone="work">
+      <Async state={s}>{(rows) => {
+        const sample = rows.some((x) => SAMPLE_KEYS.has(x.key));
+        return (
+          <>
+            {sample && <div className="alert"><Icon n="flag" /><span>Company name, GSTIN, state code and address are sample values. Replace them before real invoices go out.</span></div>}
+            <div className="setgrid">
+              {GROUPS.map((g) => (
+                <Card key={g} title={g} actions={g === 'Invoices and company' ? <a className="btn sm sec" href="/api/admin/invoices.csv" download>Invoices (CSV)</a> : undefined}>
+                  {rows.filter((x) => (META[x.key]?.group ?? 'Invoices and company') === g).sort((a, b) => Object.keys(META).indexOf(a.key) - Object.keys(META).indexOf(b.key)).map((x) => (
+                    <button key={x.key} className="setrow" title={META[x.key]?.hint} onClick={() => { setEdit(x); setVal(toInput(x)); setWhy(''); }}>
+                      <span>{META[x.key]?.label ?? x.key}</span><b>{show(x)}</b><Icon n="chev" />
+                    </button>))}
+                </Card>))}
+            </div>
+          </>); }}
       </Async>
-      <Card title="Invoices" actions={<a className="btn sm sec" href="/api/admin/invoices.csv" download>Download all (CSV)</a>}>
-        <p className="mut" style={{ margin: 0 }}>The company details above appear on every invoice. They are sample values until the client confirms the real ones. Invoices already issued never change.</p>
+      <Card title="Plans" actions={<button className="btn sm" onClick={() => setPlan({ name: '', price: '', months: '12', limit: '' })}>Add plan</button>}>
+        <Async state={p}>{(d) => (
+          <div className="grid g3">{d.plans.map((x) => (
+            <button key={x.id} className="plancard" onClick={() => setPlan({ id: x.id, name: x.name, price: String(x.pricePaise / 100), months: String(x.validityMonths), limit: x.campaignLimit ? String(x.campaignLimit) : '' })}>
+              <b>{x.name}</b><span className="price">{inr(x.pricePaise)}</span>
+              <small>{x.campaignLimit ?? 'Unlimited'} campaigns, {x.validityMonths} months</small>
+            </button>))}</div>)}</Async>
       </Card>
-      <Card title="Plans" actions={<button className="btn sm" onClick={() => setPlan({ name: '', price: '', months: '12', limit: '' })}>Add plan</button>} className="pad0"><Async state={p}>{(d) => (
-        <div className="tw"><table className="tbl"><thead><tr><th>Name</th><th>Price</th><th>Validity</th><th>Campaigns</th><th /></tr></thead><tbody>{d.plans.map((x) => (
-          <tr key={x.id}><td className="strong">{x.name}</td><td>{inr(x.pricePaise)}</td><td>{x.validityMonths} months</td><td>{x.campaignLimit ?? 'Unlimited'}</td>
-            <td className="right"><button className="btn sm sec" onClick={() => setPlan({ id: x.id, name: x.name, price: String(x.pricePaise / 100), months: String(x.validityMonths), limit: x.campaignLimit ? String(x.campaignLimit) : '' })}>Edit</button></td></tr>))}</tbody></table></div>)}</Async></Card>
       {edit && (
         <Modal title={META[edit.key]?.label ?? edit.key} onClose={() => setEdit(null)}>
           <Field label={kindOf(edit.key) === 'paise' ? 'New value in ₹' : 'New value'} hint={META[edit.key]?.hint}><input className="in" value={val} inputMode={kindOf(edit.key) === 'text' || Array.isArray(edit.value) ? undefined : 'decimal'} onChange={(e) => setVal(e.target.value)} /></Field>

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { webUrl } from './validation';
 import {
   adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
-  getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
+  adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
 } from '@rj/core';
@@ -165,6 +165,9 @@ export class OpsController {
   users(@Req() req: AuthedRequest, @Query('role') role?: string, @Query('status') status?: string) {
     return listUsers(this.pool, req.user!, role === 'creator' || role === 'brand' ? role : undefined, status);
   }
+
+  @Roles('admin') @Get('admin/users/:id')
+  userDetail(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return adminUserDetail(this.pool, req.user!, id); }
 
   @Roles('admin') @Post('admin/users/:id/suspend') @HttpCode(204)
   async suspend(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {

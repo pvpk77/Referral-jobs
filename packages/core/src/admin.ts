@@ -9,6 +9,7 @@ import { istMonthRange } from './creators.js';
 import { istParts } from './window.js';
 import type { SessionUser } from './auth.js';
 import { notifyExpiringSubscriptions } from './notify.js';
+import { getPayoutDetails, maskPayout } from './payout.js';
 
 const isAdmin = (u: SessionUser) => { if (u.role !== 'admin') throw forbidden(); };
 
@@ -31,6 +32,13 @@ export async function adminOverview(pool: Pool, admin: SessionUser) {
       owedToCreatorsPaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind in ('creator_wallet','redemption_hold')`),
       platformRevenuePaise: await q(`select coalesce(sum(balance_paise),0) as n from accounts where kind = 'platform_revenue'`),
     },
+    daily: (await pool.query(
+      `select to_char(d, 'YYYY-MM-DD') as day, coalesce(v.clicks, 0)::int as clicks, coalesce(v.eligible, 0)::int as eligible
+         from generate_series((now() at time zone 'Asia/Kolkata')::date - 13, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d
+         left join (select (created_at at time zone 'Asia/Kolkata')::date as day, count(*) as clicks, count(*) filter (where eligible) as eligible
+                      from view_events where created_at >= now() - interval '15 days' group by 1) v on v.day = d::date order by d`)).rows
+      .map((x) => ({ day: x.day as string, clicks: x.clicks as number, eligible: x.eligible as number })),
+    recent: await listAudit(pool, admin, { limit: 6 }),
     activity: {
       liveCampaigns: await q(`select count(*) as n from campaigns where status = 'live'`),
       creators: await q(`select count(*) as n from users where role = 'creator' and status = 'approved'`),
@@ -139,15 +147,95 @@ export async function listAudit(pool: Pool, admin: SessionUser, opts: { entity?:
     `select a.id, a.action, a.entity, a.entity_id, a.reason, a.before, a.after, a.created_at, u.display_name as actor
        from audit_log a left join users u on u.id = a.actor_id where ($1::text is null or a.entity = $1) order by a.id desc limit $2`,
     [opts.entity ?? null, Math.min(opts.limit ?? 100, 500)]);
-  return r.rows.map((x) => ({ id: Number(x.id), action: x.action, entity: x.entity, entityId: x.entity_id, reason: x.reason, before: x.before, after: x.after, at: x.created_at, actor: x.actor }));
+  // Resolve each target to a name people recognise: a person, a campaign title, a setting key.
+  const ids = (e: string[]) => [...new Set(r.rows.filter((x) => e.includes(x.entity) && x.entity_id && /^[0-9a-f-]{36}$/.test(x.entity_id)).map((x) => x.entity_id as string))];
+  const names = new Map<string, { label: string; userId?: string; role?: string }>();
+  const load = async (sql: string, list: string[], fn: (x: { id: string; display_name: string; title: string; uid: string; role: string }) => void) => { if (list.length) (await pool.query(sql, [list])).rows.forEach((row) => fn(row as never)); };
+  await load(`select id, display_name, role from users where id = any($1::uuid[])`, ids(['user', 'creator', 'brand']), (x) => names.set(x.id, { label: x.display_name, userId: x.id, role: x.role }));
+  await load(`select id, title from campaigns where id = any($1::uuid[])`, ids(['campaign']), (x) => names.set(x.id, { label: x.title }));
+  await load(`select t.id, c.title from tasks t join campaigns c on c.id = t.campaign_id where t.id = any($1::uuid[])`, ids(['task']), (x) => names.set(x.id, { label: x.title }));
+  await load(`select cl.id, c.title from claims cl join tasks t on t.id = cl.task_id join campaigns c on c.id = t.campaign_id where cl.id = any($1::uuid[])`, ids(['claim']), (x) => names.set(x.id, { label: x.title }));
+  await load(`select rr.id, u.display_name, u.id as uid, u.role from redemption_requests rr join users u on u.id = rr.user_id where rr.id = any($1::uuid[])`, ids(['redemption']), (x) => names.set(x.id, { label: x.display_name, userId: x.uid, role: x.role }));
+  return r.rows.map((x) => {
+    const n = x.entity_id ? names.get(x.entity_id) : undefined;
+    return { id: Number(x.id), action: x.action as string, entity: x.entity as string, entityId: x.entity_id as string | null, reason: x.reason as string | null, before: x.before, after: x.after, at: x.created_at as string, actor: (x.actor as string | null) ?? null,
+      target: n?.label ?? (x.entity === 'setting' || x.entity === 'plan' ? ((x.entity_id as string | null) ?? null) : null), targetUserId: n?.userId ?? null, targetRole: n?.role ?? null };
+  });
 }
 
 export async function listUsers(pool: Pool, admin: SessionUser, role?: 'creator' | 'brand', status?: string) {
   isAdmin(admin);
   const r = await pool.query(
-    `select id, role, email, display_name, status, created_at from users where role <> 'admin' and ($1::text is null or role = $1::user_role) and ($2::text is null or status = $2::user_status) order by created_at desc limit 500`,
+    `select u.id, u.role, u.email, u.display_name, u.status, u.created_at,
+            cp.city, cp.reliability_score, cp.profile_strength, bp.business_name,
+            (select coalesce(sum(cl.reward_paise), 0) from claims cl where cl.creator_id = u.id and cl.status = 'approved') as earned,
+            (select count(*) from task_assignments a where a.creator_id = u.id and a.status = 'active') as active_tasks,
+            (select balance_paise from accounts k where k.owner_user_id = u.id and k.kind = 'brand_wallet') as wallet,
+            (select count(*) from campaigns c where c.brand_id = u.id) as campaigns,
+            (select p.name from subscriptions s join plans p on p.id = s.plan_id where s.brand_id = u.id and s.status = 'active') as plan
+       from users u left join creator_profiles cp on cp.user_id = u.id left join brand_profiles bp on bp.user_id = u.id
+      where u.role <> 'admin' and ($1::text is null or u.role = $1::user_role) and ($2::text is null or u.status = $2::user_status) order by u.created_at desc`,
     [role ?? null, status ?? null]);
-  return r.rows.map((x) => ({ id: x.id, role: x.role, email: x.email, name: x.display_name, status: x.status, createdAt: x.created_at }));
+  return r.rows.map((x) => ({
+    id: x.id as string, role: x.role as 'creator' | 'brand', email: x.email as string, name: (x.role === 'brand' && x.business_name ? x.business_name : x.display_name) as string, contact: x.display_name as string,
+    status: x.status as string, createdAt: x.created_at as string, city: (x.city as string | null) ?? null, reliability: (x.reliability_score as number | null) ?? null, strength: (x.profile_strength as number | null) ?? null,
+    earnedPaise: Number(x.earned), activeTasks: Number(x.active_tasks), walletPaise: x.wallet === null ? null : Number(x.wallet), campaigns: Number(x.campaigns), plan: (x.plan as string | null) ?? null,
+  }));
+}
+
+/** Everything the admin needs to know about one creator or brand, in one call. */
+export async function adminUserDetail(pool: Pool, admin: SessionUser, id: string) {
+  isAdmin(admin);
+  if (!/^[0-9a-f-]{36}$/.test(id)) throw notFound('user');
+  const u = (await pool.query(
+    `select u.*, (select max(created_at) from sessions s where s.user_id = u.id) as last_login from users u where u.id = $1 and u.role <> 'admin'`, [id])).rows[0];
+  if (!u) throw notFound('user');
+  const bal = async (kind: string) => Number((await pool.query(`select coalesce(sum(balance_paise), 0) as n from accounts where kind = $1 and owner_user_id = $2`, [kind, id])).rows[0].n);
+  const tickets = (await pool.query(`select id, subject, status, updated_at from tickets where user_id = $1 order by updated_at desc limit 8`, [id])).rows
+    .map((x) => ({ id: x.id as string, subject: x.subject as string, status: x.status as string, updatedAt: x.updated_at as string }));
+  const requests = (await pool.query(`select id, amount_paise, status, created_at, paid_at, payout_reference from redemption_requests where user_id = $1 order by created_at desc limit 10`, [id])).rows
+    .map((x) => ({ id: x.id as string, amountPaise: Number(x.amount_paise), status: x.status as string, at: x.created_at as string, paidAt: x.paid_at as string | null, reference: x.payout_reference as string | null }));
+  const history = (await pool.query(
+    `select a.id, a.action, a.reason, a.created_at, au.display_name as actor from audit_log a left join users au on au.id = a.actor_id
+      where a.entity in ('user','creator','brand') and a.entity_id = $1 order by a.id desc limit 30`, [id])).rows
+    .map((x) => ({ id: Number(x.id), action: x.action as string, reason: x.reason as string | null, at: x.created_at as string, actor: x.actor as string | null }));
+  const payout = await getPayoutDetails(pool, { id, role: u.role }).catch(() => null);
+  const user = { id: u.id as string, role: u.role as 'creator' | 'brand', status: u.status as string, email: u.email as string, phone: (u.phone as string | null) ?? null, name: u.display_name as string,
+    createdAt: u.created_at as string, lastLogin: (u.last_login as string | null) ?? null, termsAcceptedAt: (u.terms_accepted_at as string | null) ?? null };
+  if (u.role === 'creator') {
+    const p = (await pool.query(`select * from creator_profiles where user_id = $1`, [id])).rows[0] ?? {};
+    const work = (await pool.query(
+      `select t.id, ca.title, t.status, t.views_target, t.eligible_views, t.reward_paise, t.deadline_at, bp.business_name
+         from task_assignments a join tasks t on t.id = a.task_id join campaigns ca on ca.id = t.campaign_id left join brand_profiles bp on bp.user_id = ca.brand_id
+        where a.creator_id = $1 order by a.created_at desc limit 25`, [id])).rows
+      .map((x) => ({ id: x.id as string, title: x.title as string, brand: (x.business_name as string | null) ?? null, status: x.status as string, viewsTarget: Number(x.views_target), eligibleViews: Number(x.eligible_views), rewardPaise: Number(x.reward_paise), deadlineAt: x.deadline_at as string }));
+    const cs = (await pool.query(`select status, count(*)::int as n, coalesce(sum(reward_paise), 0) as rewards from claims where creator_id = $1 group by status`, [id])).rows;
+    const count = (st: string) => (cs.find((x) => x.status === st)?.n as number | undefined) ?? 0;
+    return { user, kind: 'creator' as const,
+      profile: { city: (p.city as string) ?? null, languages: (p.languages as string[]) ?? [], niches: (p.niches as string[]) ?? [], channels: (p.channels as { platform?: string; url: string; followers?: number }[]) ?? [],
+        avgViews: (p.avg_views as number) ?? null, notes: (p.audience_notes as string) ?? null, strength: (p.profile_strength as number) ?? 0, reliability: (p.reliability_score as number) ?? 70, hasPan: !!p.pan_encrypted },
+      payout: payout ? maskPayout(payout) : null,
+      money: { walletPaise: await bal('creator_wallet'), inPayoutPaise: await bal('redemption_hold'), earnedPaise: Number(cs.find((x) => x.status === 'approved')?.rewards ?? 0),
+        paidPaise: requests.filter((r) => r.status === 'paid').reduce((a, r) => a + r.amountPaise, 0) },
+      claims: { approved: count('approved'), rejected: count('rejected'), pending: count('pending') }, work, requests, tickets, history };
+  }
+  const bp = (await pool.query(`select * from brand_profiles where user_id = $1`, [id])).rows[0] ?? {};
+  const sub = (await pool.query(`select p.name, s.expires_at, s.campaigns_used, p.campaign_limit from subscriptions s join plans p on p.id = s.plan_id where s.brand_id = $1 and s.status = 'active'`, [id])).rows[0];
+  const work = (await pool.query(
+    `select ca.id, ca.title, ca.status, ca.budget_paise, ca.views_target, ca.created_at, t.status as task_status, t.eligible_views, cu.display_name as creator
+       from campaigns ca left join tasks t on t.campaign_id = ca.id
+       left join task_assignments a on a.task_id = t.id and a.status = 'active' left join users cu on cu.id = a.creator_id
+      where ca.brand_id = $1 order by ca.created_at desc limit 25`, [id])).rows
+    .map((x) => ({ id: x.id as string, title: x.title as string, status: x.status as string, budgetPaise: Number(x.budget_paise), viewsTarget: Number(x.views_target), eligibleViews: Number(x.eligible_views ?? 0), taskStatus: (x.task_status as string | null) ?? null, creator: (x.creator as string | null) ?? null, createdAt: x.created_at as string }));
+  const held = Number((await pool.query(`select coalesce(sum(k.balance_paise), 0) as n from accounts k join campaigns c on c.id = k.campaign_id where k.kind = 'campaign_hold' and c.brand_id = $1`, [id])).rows[0].n);
+  const spent = Number((await pool.query(`select coalesce(sum(cl.charge_paise), 0) as n from claims cl join tasks t on t.id = cl.task_id join campaigns c on c.id = t.campaign_id where c.brand_id = $1 and cl.status = 'approved'`, [id])).rows[0].n);
+  return { user, kind: 'brand' as const,
+    profile: { businessName: (bp.business_name as string) ?? (u.display_name as string), businessType: (bp.business_type as string) ?? null, contact: (bp.contact_name as string) ?? (u.display_name as string), website: (bp.website as string) ?? null,
+      gstin: (bp.gstin as string) ?? null, address: (bp.address as string) ?? null },
+    payout: payout ? maskPayout(payout) : null,
+    plan: sub ? { name: sub.name as string, expiresAt: sub.expires_at as string, used: Number(sub.campaigns_used), limit: sub.campaign_limit === null ? null : Number(sub.campaign_limit) } : null,
+    money: { walletPaise: await bal('brand_wallet'), heldPaise: held, spentPaise: spent },
+    work, requests, tickets, history };
 }
 
 /** Suspend or restore an account. Sessions are revoked on suspension. */

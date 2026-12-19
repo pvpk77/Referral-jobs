@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { dateTime } from '@/lib/format';
+import { ago, dateTime } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Modal, Page, Pill } from './ui';
+import { Async, Avatar, Card, Empty, Field, Modal, Page, Pill, RoleBadge } from './ui';
 
 interface Ticket { id: string; subject: string; status: string; updatedAt: string; from: string; role: string }
 interface Detail { id: string; subject: string; status: string; messages: { id: number; body: string; at: string; author: string; role: string }[] }
@@ -13,14 +13,14 @@ export function SupportPage({ admin = false }: { admin?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   return (
-    <Page title="Support" icon="help" sub={admin ? 'Questions from creators and brands.' : 'Ask us anything. Replies appear here.'}
+    <Page title="Support" icon="help" tone={admin ? 'work' : undefined}
       actions={!admin && <button className="btn" onClick={() => setCreating(true)}>New ticket</button>}>
       <Card className="pad0">
         <Async state={list}>{(rows) => rows.length === 0
           ? <Empty title="No tickets yet" hint={admin ? 'New questions will show up here.' : 'Open a ticket and our team will answer here.'} />
           : <div className="tw"><table className="tbl"><thead><tr>{admin && <th>From</th>}<th>Subject</th><th>Status</th><th>Updated</th><th /></tr></thead>
             <tbody>{rows.map((t) => (
-              <tr key={t.id}>{admin && <td>{t.from} <span className="mut">({t.role})</span></td>}<td className="strong">{t.subject}</td><td><Pill s={t.status} /></td><td>{dateTime(t.updatedAt)}</td>
+              <tr key={t.id} className="go" onClick={() => setOpen(t.id)}>{admin && <td><div className="ctab"><Avatar role={t.role === 'brand' ? 'brand' : 'creator'} name={t.from} size={34} /><div><b>{t.from}</b><div><RoleBadge role={t.role === 'brand' ? 'brand' : 'creator'} /></div></div></div></td>}<td className="strong">{t.subject}</td><td><Pill s={t.status} /></td><td>{ago(t.updatedAt)}</td>
                 <td className="right"><button className="btn sm sec" onClick={() => setOpen(t.id)}>Open</button></td></tr>))}</tbody></table></div>}
         </Async>
       </Card>

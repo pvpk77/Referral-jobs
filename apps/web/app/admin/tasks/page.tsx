@@ -1,58 +1,75 @@
 'use client';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { api } from '@/lib/api';
-import { date, inr, num } from '@/lib/format';
-import { useAction, useApi } from '@/lib/hooks';
-import { Async, Avatar, Card, Empty, Page, Pill, Progress, Ring, SubTabs, statusLabel } from '@/components/ui';
+import { api, errorText } from '@/lib/api';
+import { daysLeft, inr, num } from '@/lib/format';
+import { useApi, useToast } from '@/lib/hooks';
+import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, Progress, Ring } from '@/components/ui';
+import { PersonLink } from '@/components/adminbits';
 
-interface Task { id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string }
+interface Task { id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string; brand: string | null; brandId: string; creator: string | null; creatorId: string | null }
 interface Sug { taskId: string; creatorId: string; creatorName: string; score: number; breakdown: Record<string, number> }
 interface User { id: string; name: string; email: string }
-const FILTERS = ['posted', 'assigned', 'in_progress', 'target_reached', 'claim_requested', 'approved', 'expired'];
+const FILTERS = ['posted', 'active', 'target_reached', 'claim_requested', 'approved', 'expired'];
+const FILTER_LABEL: Record<string, string> = { posted: 'Waiting for a creator', active: 'Running now', target_reached: 'Target reached', claim_requested: 'Claim sent', approved: 'Approved', expired: 'Expired' };
 
 export default function AdminTasks() {
-  const sp = useSearchParams().get('status');
+  const sp = useSearchParams().get('status'); const router = useRouter();
   const status = sp && FILTERS.includes(sp) ? sp : 'posted';
-  const list = useApi<Task[]>(`/admin/tasks?status=${status}`);
+  // "Running now" shows both assigned and in-progress tasks.
+  const list = useApi<Task[]>(`/admin/tasks?status=${status === 'active' ? 'all' : status}`);
   const sugs = useApi<Sug[]>(status === 'posted' ? '/admin/tasks/suggestions' : null);
   const creators = useApi<User[]>(status === 'posted' ? '/admin/users?role=creator&status=approved' : null);
   const [pick, setPick] = useState<Record<string, string>>({});
-  const { run, busy } = useAction();
-  const assign = async (t: Task, creatorId: string) => {
-    let body: Record<string, unknown> = { creatorId };
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { await api(`/admin/tasks/${t.id}/assign`, { body }); list.reload(); sugs.reload(); return true; }
-      catch (e) {
-        const msg = (e as { code?: string }).code;
-        if (msg === 'settlement_window' && attempt === 0) { const reason = window.prompt('New tasks are paused on the 24th and 25th. Enter a reason to assign anyway:'); if (!reason) throw e; body = { ...body, override: true, reason }; continue; }
-        throw e;
-      }
-    }
+  const [override, setOverride] = useState<{ t: Task; creatorId: string } | null>(null); const [why, setWhy] = useState('');
+  const toast = useToast(); const [busy, setBusy] = useState(false);
+  const go = async (t: Task, creatorId: string, ov?: string) => {
+    setBusy(true);
+    try { await api(`/admin/tasks/${t.id}/assign`, { body: ov ? { creatorId, override: true, reason: ov } : { creatorId } }); toast('Task assigned'); list.reload(); sugs.reload(); window.dispatchEvent(new Event('rj:changed')); return true; }
+    catch (e) { if ((e as { code?: string }).code === 'settlement_window' && !ov) setOverride({ t, creatorId }); else toast(errorText(e), true); return false; }
+    finally { setBusy(false); }
   };
   return (
-    <Page title="Tasks" icon="tasks" tone="work" sub="Each task goes to one creator only. The suggestion scores category fit, reliability, profile strength, capacity and past work.">
-      <SubTabs label="Task stage" items={FILTERS.map((f) => ({ href: `/admin/tasks?status=${f}`, label: f === 'posted' ? 'To assign' : statusLabel(f), on: status === f }))} />
-      <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title={status === 'posted' ? 'Nothing waiting to be assigned' : 'No tasks in this state'} hint={status === 'posted' ? 'When you approve a campaign it becomes a task and appears here, ready to assign to one creator.' : 'Tasks move here as they progress.'} action={status === 'posted' ? <Link className="btn sec sm" href="/admin/campaigns">Review campaigns</Link> : undefined} /></Card> : (
-        <div className="col">{rows.map((t) => {
-          const s = sugs.data?.find((x) => x.taskId === t.id);
-          const chosen = pick[t.id] ?? s?.creatorId ?? '';
-          return (
-            <Card key={t.id}><div className="row wrap" style={{ alignItems: 'flex-start', gap: 20 }}>
-              <div style={{ flex: 1, minWidth: 240 }}><h2>{t.title}</h2><div className="mut">{t.category ?? 'General'} · due {date(t.deadlineAt)}</div>
-                <div className="row" style={{ marginTop: 8 }}><Pill s={t.status} /><span>{num(t.viewsTarget)} views</span></div>
-                {t.status !== 'posted' && <div style={{ marginTop: 10, maxWidth: 260 }}><Progress pct={(t.eligibleViews / t.viewsTarget) * 100} /><small className="mut">{num(t.eligibleViews)} counted</small></div>}</div>
-              <div className="col" style={{ gap: 2 }}><span>Reward <b>{inr(t.rewardPaise)}</b></span><span>Budget {inr(t.budgetPaise)}</span><span className="mut">Margin {inr(t.marginPaise)}</span></div>
-              {t.status === 'posted' && (
-                <div className="col" style={{ minWidth: 280 }}>
-                  {s && <div className="row"><Ring pct={s.score} label={String(Math.round(s.score))} /><Avatar role="creator" name={s.creatorName} size={36} /><div><b>Suggested creator: {s.creatorName}</b><small className="mut" style={{ display: 'block' }}>Fit {s.breakdown.categoryFit} · reliability {s.breakdown.reliability} · profile {s.breakdown.profile} · capacity {s.breakdown.capacity}</small></div></div>}
-                  <select className="in" value={chosen} onChange={(e) => setPick({ ...pick, [t.id]: e.target.value })} aria-label="Creator"><option value="">Choose a creator</option>{creators.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}</select>
-                  <button className="btn" disabled={busy || !chosen} onClick={() => run(() => assign(t, chosen), 'Task assigned')}>Assign</button>
-                </div>)}
-            </div></Card>);
-        })}</div>)}
+    <Page title="Tasks" icon="tasks" tone="work" actions={
+      <select className="in sel" aria-label="Show tasks" value={status} onChange={(e) => router.push(`/admin/tasks?status=${e.target.value}`)}>{FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}</select>}>
+      <Async state={list}>{(all) => {
+        const rows = status === 'active' ? all.filter((t) => t.status === 'assigned' || t.status === 'in_progress') : all;
+        return rows.length === 0 ? <Card><Empty title={status === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={status === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></Card> : (
+          <div className="cardlist">{rows.map((t) => {
+            const s = sugs.data?.find((x) => x.taskId === t.id);
+            const chosen = pick[t.id] ?? s?.creatorId ?? '';
+            const dl = daysLeft(t.deadlineAt);
+            return (
+              <Card key={t.id}><div className="row wrap" style={{ alignItems: 'flex-start', gap: 20 }}>
+                <div style={{ flex: '2 1 260px', minWidth: 0 }}>
+                  <div className="row" style={{ gap: 8 }}><h2>{t.title}</h2><Pill s={t.status} /></div>
+                  <div className="facts" style={{ marginTop: 6 }}>{t.category && <span><Icon n="tag" /> {t.category}</span>}<span><Icon n="clock" /> <b>{dl.text}</b></span><span>{num(t.viewsTarget)} views</span></div>
+                  <div className="row wrap" style={{ gap: 20, marginTop: 12 }}>
+                    {t.brand && <PersonLink id={t.brandId} role="brand" name={t.brand} sub="Brand" size={32} />}
+                    {t.creator && t.creatorId && <PersonLink id={t.creatorId} role="creator" name={t.creator} sub="Creator" size={32} />}
+                  </div>
+                  {t.status !== 'posted' && <div style={{ marginTop: 12, maxWidth: 300 }}><Progress pct={(t.eligibleViews / t.viewsTarget) * 100} /><small className="mut">{num(t.eligibleViews)} of {num(t.viewsTarget)} counted</small></div>}
+                </div>
+                <div className="kv2" style={{ flex: '1 1 150px' }}>
+                  <div><small>Creator reward</small><b>{inr(t.rewardPaise)}</b></div>
+                  <div><small>Brand budget</small><b>{inr(t.budgetPaise)}</b><small>Platform keeps {inr(t.marginPaise)}</small></div>
+                </div>
+                {t.status === 'posted' && (
+                  <div className="col" style={{ flex: '1 1 280px', minWidth: 260 }}>
+                    {s && <div className="row" style={{ gap: 10 }}><Ring pct={s.score} label={String(Math.round(s.score))} /><div><b>Best match: {s.creatorName}</b><small className="mut" title={Object.entries(s.breakdown).map(([k, v]) => `${k} ${Number(v).toFixed(0)}`).join(', ')} style={{ display: 'block' }}>Score {Math.round(s.score)} of 100</small></div></div>}
+                    <select className="in" value={chosen} onChange={(e) => setPick({ ...pick, [t.id]: e.target.value })} aria-label="Creator"><option value="">Choose a creator</option>{creators.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}</select>
+                    <button className="btn" disabled={busy || !chosen} onClick={() => go(t, chosen)}>Assign to this creator</button>
+                  </div>)}
+              </div></Card>);
+          })}</div>); }}
       </Async>
+      {override && (
+        <Modal title="Assign during the payout window" onClose={() => setOverride(null)}>
+          <p style={{ margin: 0 }}>New tasks are paused on the 24th and 25th. Give a reason to assign <b>{override.t.title}</b> anyway.</p>
+          <Field label="Reason" hint="Saved in the audit log."><input className="in" autoFocus value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+          <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setOverride(null)}>Cancel</button>
+            <button className="btn" disabled={busy || !why.trim()} onClick={async () => { if (await go(override.t, override.creatorId, why)) { setOverride(null); setWhy(''); } }}>Assign anyway</button></div>
+        </Modal>)}
     </Page>
   );
 }

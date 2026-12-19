@@ -31,3 +31,13 @@ export function payoutWindow(now = new Date()): { open: boolean; days: number; o
   const target = Date.UTC(y, day > 25 ? m + 1 : m, 24);
   return { open: false, days: Math.round((target - Date.UTC(y, m, day)) / 86_400_000), on: new Date(target) };
 }
+
+/** "just now", "5 min ago", "3 h ago", "yesterday", "12 Dec": for feeds. */
+export function ago(d: string | Date): string {
+  const s = Math.round((Date.now() - new Date(d).getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}

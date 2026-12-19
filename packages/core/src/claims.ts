@@ -95,12 +95,16 @@ export function quoteClaim(t: { delivered: number; target: number; rewardPaise: 
 export async function pendingClaims(pool: Pool, admin: SessionUser) {
   if (admin.role !== 'admin') throw forbidden();
   const r = await pool.query(
-    `select cl.*, u.display_name, t.reward_paise as task_reward, t.min_delivery_pct, ca.title, ca.budget_paise
+    `select cl.*, u.display_name, t.reward_paise as task_reward, t.min_delivery_pct, ca.title, ca.budget_paise, ca.brand_id, bp.business_name, cp.reliability_score,
+            (select count(*) from claims o where o.creator_id = cl.creator_id and o.status = 'approved') as past_ok,
+            (select count(*) from claims o where o.creator_id = cl.creator_id and o.status = 'rejected') as past_bad
        from claims cl join users u on u.id = cl.creator_id join tasks t on t.id = cl.task_id join campaigns ca on ca.id = t.campaign_id
+       left join brand_profiles bp on bp.user_id = ca.brand_id left join creator_profiles cp on cp.user_id = cl.creator_id
       where cl.status = 'pending' order by cl.requested_at`);
   return r.rows.map((x) => ({
     id: x.id, taskId: x.task_id, title: x.title, creator: x.display_name, creatorId: x.creator_id, systemCreated: x.system_created,
     deliveredViews: x.delivered_views, targetViews: x.target_views, requestedAt: x.requested_at,
+    brand: x.business_name ?? null, brandId: x.brand_id, reliability: x.reliability_score ?? null, pastApproved: Number(x.past_ok), pastRejected: Number(x.past_bad),
     quote: quoteClaim({ delivered: x.delivered_views, target: x.target_views, rewardPaise: Number(x.task_reward), budgetPaise: Number(x.budget_paise), minDeliveryPct: x.min_delivery_pct }),
   }));
 }
