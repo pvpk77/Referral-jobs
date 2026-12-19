@@ -4,10 +4,12 @@ import { api } from '@/lib/api';
 import { payOrder } from '@/lib/checkout';
 import { date, inr, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, type Me } from '@/lib/hooks';
-import { Async, Card, Field, Icon, Page } from '@/components/ui';
+import { Async, Card, Empty, Field, Icon, Page, Progress } from '@/components/ui';
+import { dateTime } from '@/lib/format';
 
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[]; topupPacks: number[]; minTopupPaise: number }
-interface Wallet { balancePaise: number; heldPaise?: number; subscription: null | { plan: string; expiresAt: string; campaignsLeft: number | null } }
+interface Wallet { balancePaise: number; heldPaise?: number; subscription: null | { plan: string; expiresAt: string; campaignsLeft: number | null; campaignsUsed: number; campaignLimit: number | null }; transactions: { id: string; kind: string; at: string; amountPaise: number }[] }
+const KIND: Record<string, string> = { plan_purchase: 'Plan purchase', topup: 'Top-up', campaign_hold: 'Budget set aside', hold_release: 'Budget returned', reward_credit: 'Campaign settled', redemption_hold: 'Refund requested', payout: 'Refund paid' };
 interface Order { gatewayOrderId: string; amountPaise: number }
 
 export default function PlansPage() {
@@ -26,12 +28,16 @@ export default function PlansPage() {
   };
 
   return (
-    <Page title="Plan and wallet" icon="wallet" tone="brand" sub="A plan gives you wallet credit equal to its price. Spend it on campaigns.">
+    <Page title="Plan and wallet" icon="wallet" tone="brand">
       <Async state={wallet}>{(w) => (
         <section className="card hero t-brand" aria-label="Wallet">
           <div className="hero-top">
             <div><span className="lbl">Wallet credit</span><div className="big">{inr(w.balancePaise)}</div></div>
             <div style={{ textAlign: 'right' }}>{w.subscription ? <><span className="chipnote"><Icon n="check" />{w.subscription.plan} plan</span><div className="lbl" style={{ marginTop: 6 }}>Valid until {date(w.subscription.expiresAt)}</div></> : <span className="chipnote">No active plan</span>}</div>
+          </div>
+          {w.subscription && w.subscription.campaignLimit !== null && (
+            <div style={{ marginTop: 18 }}><Progress pct={(w.subscription.campaignsUsed / w.subscription.campaignLimit) * 100} /><small className="lbl">{w.subscription.campaignsUsed} of {w.subscription.campaignLimit} campaigns used</small></div>)}
+          <div>
           </div>
         </section>)}
       </Async>
@@ -75,6 +81,11 @@ export default function PlansPage() {
                       <button className="btn" disabled={busy || !custom} onClick={() => pay('/brand/topup', { amountPaise: rupeesToPaise(custom) }, 'Wallet topped up')}>Add credit</button>
                     </div>
                   </div>)}
+              </Card>
+              <Card title="Wallet history" className="pad0"><div id="history" />
+                {w.transactions.length === 0 ? <Empty title="Nothing yet" hint="Plan purchases, top-ups and campaign budgets appear here." /> : (
+                  <div className="tw"><table className="tbl"><thead><tr><th>Date</th><th>What</th><th className="right">Amount</th></tr></thead>
+                    <tbody>{w.transactions.map((t) => { const inn = t.amountPaise >= 0; return <tr key={t.id}><td>{dateTime(t.at)}</td><td className="strong">{KIND[t.kind] ?? t.kind}</td><td className="right strong" style={{ color: inn ? 'var(--pri)' : undefined }}>{inn ? '+' : '−'}{inr(Math.abs(t.amountPaise))}</td></tr>; })}</tbody></table></div>)}
               </Card>
             </>);
         }}</Async>)}

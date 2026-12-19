@@ -103,7 +103,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
         <div><button className="btn" disabled={busy || anyBad} onClick={save}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </div>
       <div className="col">
-        {d.role === 'creator' && <Completeness f={f} />}
+        {d.role === 'creator' ? <Completeness f={f} /> : <BrandChecklist f={f} />}
         <Card title="Account">
           <div className="col">
             <div><small className="mut">Status</small><div><b>{d.status === 'approved' ? 'Approved' : d.status}</b></div></div>
@@ -143,7 +143,7 @@ function Completeness({ f }: { f: P }) {
   const checks = profileChecks({ displayName: f.displayName, phone: f.phone, city: f.city, niches: f.niches, channels: f.channels, audienceNotes: f.audienceNotes, avgViews: f.avgViews }, !!pay.data);
   return (
     <Card title="Profile checklist">
-      <div className="col">
+      <div className="col" style={{ '--ckc': 'var(--br)' } as React.CSSProperties}>
         <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set.' : 'A full profile gets matched to tasks sooner.'}</div></div></div>
         <ChecklistView checks={checks} />
       </div>
@@ -182,6 +182,24 @@ function AccountTools({ d, reload }: { d: P; reload: () => void }) {
               <button className="btn danger" disabled={busy} onClick={async () => { if (await run(() => api('/support/tickets', { body: { subject: 'Account deletion request', body: `Please delete my account (${d.email}). I understand any balance is paid out first.` } }), 'Request sent. We will reply in Support.')) setAsk(false); }}>Send request</button></div>
           </div>
         </Modal>)}
+    </Card>
+  );
+}
+
+function BrandChecklist({ f }: { f: P }) {
+  const checks = [
+    { key: 'name', label: 'Add your business name', ok: 'Business name added', done: !!f.businessName?.trim(), href: '/brand/profile' },
+    { key: 'gst', label: 'Add your GSTIN so invoices carry it', ok: 'GSTIN added', done: !!f.gstin?.trim(), href: '/brand/profile' },
+    { key: 'addr', label: 'Add your billing address', ok: 'Billing address added', done: !!f.address?.trim(), href: '/brand/profile' },
+    { key: 'contact', label: 'Add a contact person and phone', ok: 'Contact added', done: !!f.contactName?.trim() && !!f.phone?.trim(), href: '/brand/profile' },
+    { key: 'site', label: 'Add your website', ok: 'Website added', done: !!f.website?.trim(), href: '/brand/profile' },
+  ];
+  return (
+    <Card title="Profile checklist">
+      <div className="col">
+        <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set. Invoices will carry your GSTIN and address.' : 'GSTIN and address appear on every invoice and cannot be added to old ones.'}</div></div></div>
+        <ChecklistView checks={checks} />
+      </div>
     </Card>
   );
 }

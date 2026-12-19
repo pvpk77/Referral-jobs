@@ -581,8 +581,8 @@ a.bp-i:hover{background:var(--paper)}
 .checks li{display:flex;gap:10px;align-items:center}
 .checks .ck{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--line);color:var(--mut)}
 .checks .ck .i{width:13px;height:13px}
-.checks li.done{color:var(--mut)}.checks li.done .ck{border:0;background:var(--cr);color:#fff}
-.checks a{color:var(--cr);font-weight:700}
+.checks li.done{color:var(--mut)}.checks li.done .ck{border:0;background:var(--ckc,var(--cr));color:#fff}
+.checks a{color:var(--ckc,var(--cr));font-weight:700}
 .firstcheck{display:grid;gap:14px;padding:16px;border-radius:14px;background:var(--cr-t)}
 .statuscard{display:flex;gap:12px;padding:14px 16px;border-radius:14px;align-items:flex-start}
 .statuscard .i{width:22px;height:22px;flex:none;margin-top:2px}.statuscard p{margin:4px 0 0;font-size:14px}
@@ -601,3 +601,9 @@ a.bp-i:hover{background:var(--paper)}
   .tr-side>.row{display:grid!important;grid-template-columns:1fr 1fr}
   .tbl .hm{display:none}
 }
+
+/* ---- v7 brand space ---- */
+.trow.br{border-left-color:var(--br)}
+.tc-ic.br{background:var(--br-t);color:var(--br)}
+.tbl .btn,.hero-act .btn{white-space:nowrap}
+@media (max-width:560px){.tbl td,.tbl th{padding-left:10px;padding-right:10px}.hero-act{width:100%}}

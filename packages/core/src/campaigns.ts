@@ -142,14 +142,17 @@ export async function decideCampaign(
 export async function brandCampaigns(pool: Pool, brand: SessionUser) {
   requireRole(brand, 'brand');
   const r = await pool.query(
-    `select c.id, c.title, c.target_url, c.category, c.views_target, c.budget_paise, c.status, c.rejection_reason, c.created_at,
-            t.id as task_id, t.status as task_status, t.eligible_views, t.deadline_at
+    `select c.id, c.title, c.target_url, c.category, c.description, c.views_target, c.budget_paise, c.status, c.rejection_reason, c.created_at,
+            t.id as task_id, t.status as task_status, t.eligible_views, t.deadline_at,
+            cl.delivery_pct, cl.charge_paise
        from campaigns c left join tasks t on t.campaign_id = c.id
+       left join lateral (select delivery_pct, charge_paise from claims where task_id = t.id and status = 'approved' order by decided_at desc limit 1) cl on true
       where c.brand_id = $1 order by c.created_at desc`, [brand.id]);
   return r.rows.map((x) => ({
-    id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
+    id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, description: x.description as string | null, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
     status: x.status, rejectionReason: x.rejection_reason, createdAt: x.created_at,
     task: x.task_id && { id: x.task_id, status: x.task_status, eligibleViews: x.eligible_views, deadlineAt: x.deadline_at },
+    result: x.charge_paise === null || x.charge_paise === undefined ? null : { deliveryPct: x.delivery_pct as number, chargePaise: Number(x.charge_paise), returnedPaise: Math.max(0, Number(x.budget_paise) - Number(x.charge_paise)) },
   }));
 }
 
