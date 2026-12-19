@@ -32,6 +32,8 @@ export const TEMPLATES: Record<string, Render> = {
   'redemption.paid': (d, n) => ({ subject: `Payout sent: ${inr(d.amountPaise)}`, text: `Hi ${n},\n\nWe sent ${inr(d.amountPaise)} to your saved bank or UPI details. Reference: ${d.reference}.\n` }),
   'redemption.failed': (d, n) => ({ subject: 'Payout could not be sent', text: `Hi ${n},\n\nThe transfer of ${inr(d.amountPaise)} did not go through. The money is back in your wallet. Check your payout details and request again when the next window opens.\n${why(d)}` }),
   'ticket.reply': (d, n) => ({ subject: `Reply to your ticket: ${d.subject}`, text: `Hi ${n},\n\nOur team replied to "${d.subject}". Open Support to read it: ${app()}/${d.role}/support\n` }),
+  'auth.reset': (d, n) => ({ subject: 'Reset your ReferralJobs password', text: `Hi ${n},\n\nSomeone asked to reset the password for this account. If it was you, open this link within 1 hour and choose a new password:\n${app()}/reset-password?token=${d.token}\n\nIf it was not you, ignore this email. Your password stays the same.\n` }),
+  'auth.password_changed': (_d, n) => ({ subject: 'Your password was changed', text: `Hi ${n},\n\nThe password for your ReferralJobs account was just changed, and you were signed out everywhere else.\nIf this was not you, reply to this email right away.\n` }),
   'subscription.expiring': (d, n) => ({ subject: 'Your plan ends soon', text: `Hi ${n},\n\nYour ${d.plan} plan ends on ${date(d.expiresAt)}. Campaigns already running will finish. New ones are blocked after that date.\n` }),
 };
 
@@ -72,7 +74,7 @@ export async function flushNotifications(pool: Pool, mailer: Mailer | null, limi
         if (!render) throw new Error(`unknown template ${n.template}`);
         const m = render({ ...n.data, role: n.role }, String(n.display_name).split(' ')[0] ?? '');
         await mailer.send({ to: n.email, subject: m.subject, text: m.text });
-        await c.query(`update notifications set status = 'sent', sent_at = now(), attempts = attempts + 1, last_error = null where id = $1`, [n.id]);
+        await c.query(`update notifications set status = 'sent', sent_at = now(), attempts = attempts + 1, last_error = null, data = case when template = 'auth.reset' then '{}'::jsonb else data end where id = $1`, [n.id]);
         res.sent++;
       } catch (e) {
         const attempts = n.attempts + 1;

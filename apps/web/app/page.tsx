@@ -180,7 +180,7 @@ export default function Home() {
         <div className="hm-wrap">
           <span className="hm-brand"><LogoMark size={24} />ReferralJobs</span>
           <span className="mut">All amounts are in Indian rupees. Payments by UPI and bank transfer.</span>
-          <Link href="/login" className="hm-link">Sign in</Link>
+          <span className="row" style={{ gap: 16 }}><Link href="/terms" className="hm-link">Terms</Link><Link href="/privacy" className="hm-link">Privacy</Link><Link href="/login" className="hm-link">Sign in</Link></span>
         </div>
       </footer>
     </div>

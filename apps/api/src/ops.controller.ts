@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { z } from 'zod';
+import { webUrl } from './validation';
 import {
   adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
@@ -17,10 +18,10 @@ const payoutSchema = z.discriminatedUnion('method', [
 const profileSchema = z.object({
   displayName: z.string().min(1).max(120).optional(), phone: z.string().max(25).nullable().optional(),
   city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), niches: z.array(z.string().max(40)).max(10).optional(),
-  channels: z.array(z.object({ platform: z.string().min(1).max(40), url: z.string().url().max(300), followers: z.number().int().min(0).max(1_000_000_000).optional() })).max(8).optional(),
+  channels: z.array(z.object({ platform: z.string().min(1).max(40), url: webUrl(300), followers: z.number().int().min(0).max(1_000_000_000).optional() })).max(8).optional(),
   audienceNotes: z.string().max(1000).nullable().optional(),
   businessName: z.string().min(1).max(160).optional(), businessType: z.string().max(80).nullable().optional(), contactName: z.string().max(120).nullable().optional(),
-  website: z.string().url().max(300).nullable().optional(), gstin: z.string().max(20).nullable().optional(), address: z.string().max(400).nullable().optional(),
+  website: webUrl(300).nullable().optional(), gstin: z.string().max(20).nullable().optional(), address: z.string().max(400).nullable().optional(),
 }).strict();
 const reasonSchema = z.object({ reason: z.string().max(500).optional() });
 const claimDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional(), invalidTraffic: z.boolean().optional() });

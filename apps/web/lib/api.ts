@@ -36,6 +36,9 @@ const FRIENDLY: Record<string, string> = {
   request_open: 'You already have an open request. Wait for it to be decided.',
   below_minimum: 'That amount is below the minimum.',
   budget_too_low: 'The budget is too low for that many views.',
+  invalid_reset_link: 'This reset link has expired or was already used.',
+  weak_password: 'Use at least 10 characters, with letters and a number.',
+  too_many_requests: 'Too many attempts. Wait a few minutes and try again.',
   target_not_reached: 'This task has not reached its view target yet.',
 };
 function friendly(e: ApiError) { return FRIENDLY[e.code] ?? e.message; }

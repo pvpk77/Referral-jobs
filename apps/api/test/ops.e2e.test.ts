@@ -17,7 +17,7 @@ const get = (url: string, cookie: string) => app.inject({ url, headers: { cookie
 const post = (url: string, cookie: string, payload: unknown = {}) => app.inject({ method: 'POST', url, headers: { cookie }, payload: payload as object });
 
 async function signup(kind: 'brand' | 'creator', email: string, extra = {}) {
-  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { email, password: pw, displayName: kind === 'creator' ? 'Asha Kumar' : 'Acme', ...extra } });
+  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { acceptTerms: true, email, password: pw, displayName: kind === 'creator' ? 'Asha Kumar' : 'Acme', ...extra } });
   await post(`/admin/users/${reg.json().id}/decision`, admin, { decision: 'approve' });
   return cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: pw } }));
 }

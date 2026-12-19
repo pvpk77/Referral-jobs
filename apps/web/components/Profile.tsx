@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Field, Page } from './ui';
+import { Async, Card, Field, Page, PasswordInput } from './ui';
 
 const NICHES = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'education', 'gaming', 'lifestyle', 'business'];
 interface Channel { platform: string; url: string; followers?: number }
@@ -98,6 +98,25 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
           </>}
         </div>
       </Card>
+      <ChangePassword />
     </div>
+  );
+}
+
+function ChangePassword() {
+  const { run, busy } = useAction();
+  const [cur, setCur] = useState(''); const [next, setNext] = useState('');
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await run(() => api('/auth/password', { method: 'POST', body: { currentPassword: cur, newPassword: next } }), 'Password changed. Other devices were signed out.')) { setCur(''); setNext(''); }
+  };
+  return (
+    <Card title="Password">
+      <form className="col" onSubmit={submit}>
+        <Field label="Current password"><PasswordInput autoComplete="current-password" value={cur} onChange={setCur} /></Field>
+        <Field label="New password" hint="At least 10 characters, with letters and a number."><PasswordInput autoComplete="new-password" minLength={10} value={next} onChange={setNext} /></Field>
+        <div><button className="btn sec" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button></div>
+      </form>
+    </Card>
   );
 }

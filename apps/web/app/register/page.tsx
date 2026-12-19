@@ -16,13 +16,14 @@ function RegisterForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [agree, setAgree] = useState(false);
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const base = { email: f.email, password: f.password, displayName: f.displayName, phone: f.phone || undefined };
+      const base = { acceptTerms: true, email: f.email, password: f.password, displayName: f.displayName, phone: f.phone || undefined };
       if (kind === 'creator') {
         await api('/auth/register/creator', { body: {
           ...base, city: f.city || undefined, niches,
@@ -82,8 +83,12 @@ function RegisterForm() {
           </div>
         </>
       )}
+      <label className="row" style={{ gap: 10, alignItems: 'flex-start', fontSize: 14.5 }}>
+        <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
+        <span>I agree to the <Link href="/terms" target="_blank" className="strong" style={{ color: 'var(--pri)' }}>terms of service</Link> and <Link href="/privacy" target="_blank" className="strong" style={{ color: 'var(--pri)' }}>privacy policy</Link>.</span>
+      </label>
       {error && <div className="err" role="alert">{error}</div>}
-      <button className="btn" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+      <button className="btn" disabled={busy || !agree}>{busy ? 'Creating account…' : 'Create account'}</button>
       <p className="mut" style={{ fontSize: 13.5 }}>{kind === 'creator' ? 'We check your channels and followers.' : 'We check your business identity and website.'} You can sign in as soon as you are approved.</p>
       <p className="mut">Already registered? <Link href="/login" className="strong" style={{ color: 'var(--pri)' }}>Sign in</Link></p>
     </form>

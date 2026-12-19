@@ -1,4 +1,5 @@
 'use client';
+import { safeHref } from '@/lib/safe';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
@@ -20,7 +21,7 @@ export default function AdminCampaigns() {
         <div className="col">{rows.map((c) => (
           <Card key={c.id}><div className="row wrap" style={{ alignItems: 'flex-start' }}>
             <div style={{ flex: 1, minWidth: 260 }}><h2>{c.title}</h2><div className="mut">{c.businessName ?? 'Brand'} · {c.plan} plan · {date(c.createdAt)}</div>
-              <a href={c.targetUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{c.targetUrl}</a></div>
+              <a href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{c.targetUrl}</a></div>
             <div className="col" style={{ gap: 2 }}><b>{num(c.viewsTarget)} views</b><span>Budget {inr(c.budgetPaise)}</span><small className="mut">Minimum {inr(c.minBudgetPaise)}</small></div>
             <div className="row"><button className="btn" onClick={() => open(c, 'approve')}>Approve</button><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button></div>
           </div></Card>))}</div>)}

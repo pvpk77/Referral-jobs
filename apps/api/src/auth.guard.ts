@@ -8,7 +8,7 @@ export const COOKIE = 'rj_session';
 export const Public = () => SetMetadata('public', true);
 export const Roles = (...roles: Role[]) => SetMetadata('roles', roles);
 
-export interface AuthedRequest { cookies?: Record<string, string>; user?: SessionUser }
+export interface AuthedRequest { cookies?: Record<string, string>; user?: SessionUser; ip?: string }
 
 @Injectable()
 export class AuthGuard implements CanActivate {

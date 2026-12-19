@@ -10,7 +10,7 @@ const cookieOf = (res: { headers: Record<string, unknown> }) => String(([] as st
 let admin = '', brand = '', creator = '';
 
 async function mk(kind: 'brand' | 'creator', email: string, extra: object) {
-  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { email, password: pw, displayName: 'Test User', ...extra } });
+  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { acceptTerms: true, email, password: pw, displayName: 'Test User', ...extra } });
   await app.inject({ method: 'POST', url: `/admin/users/${reg.json().id}/decision`, headers: { cookie: admin }, payload: { decision: 'approve' } });
   return cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: pw } }));
 }

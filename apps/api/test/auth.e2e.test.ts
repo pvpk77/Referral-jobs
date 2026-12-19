@@ -51,12 +51,22 @@ describe('auth + admin approval over HTTP', () => {
     expect(bad.statusCode).toBe(400);
   });
   it('validates input', async () => {
-    const r = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'nope', password: 'x' } });
+    const r = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { acceptTerms: true, email: 'nope', password: 'x' } });
     expect(r.statusCode).toBe(400);
     expect(r.json().error).toBe('invalid_input');
   });
+  it('registration needs the terms accepted, and records which version', async () => {
+    const body = { email: 'terms@rj.test', password: 'Passw0rd12345', displayName: 'T' };
+    const no = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: body });
+    expect(no.statusCode).toBe(400);
+    const yes = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { ...body, acceptTerms: true } });
+    expect(yes.statusCode).toBe(201);
+    const row = await pool.query(`select terms_accepted_at, terms_version from users where email = 'terms@rj.test'`);
+    expect(row.rows[0].terms_accepted_at).not.toBeNull();
+    expect(row.rows[0].terms_version).toBeTruthy();
+  });
   it('creator registers, cannot log in until approved, then can', async () => {
-    const reg = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'c1@rj.test', password: pw, displayName: 'Creator One', niches: ['tech'] } });
+    const reg = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { acceptTerms: true, email: 'c1@rj.test', password: pw, displayName: 'Creator One', niches: ['tech'] } });
     expect(reg.statusCode).toBe(201);
     const id = reg.json().id as string;
 
@@ -86,7 +96,7 @@ describe('auth + admin approval over HTTP', () => {
     expect((await app.inject({ url: '/auth/me', headers: { cookie } })).statusCode).toBe(401);
   });
   it('rejection needs a reason and blocks login', async () => {
-    const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { email: 'b1@rj.test', password: pw, displayName: 'Brand One', businessName: 'Acme' } });
+    const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { acceptTerms: true, email: 'b1@rj.test', password: pw, displayName: 'Brand One', businessName: 'Acme' } });
     const id = reg.json().id as string;
     const noReason = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'reject' } });
     expect(noReason.statusCode).toBeGreaterThanOrEqual(400);
@@ -96,7 +106,7 @@ describe('auth + admin approval over HTTP', () => {
     expect(login.statusCode).toBe(403);
   });
   it('duplicate email gives 409 and bad login gives 401', async () => {
-    const dup = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { email: 'c1@rj.test', password: pw, displayName: 'X' } });
+    const dup = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { acceptTerms: true, email: 'c1@rj.test', password: pw, displayName: 'X' } });
     expect(dup.statusCode).toBe(409);
     const bad = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'ghost@rj.test', password: pw } });
     expect(bad.statusCode).toBe(401);

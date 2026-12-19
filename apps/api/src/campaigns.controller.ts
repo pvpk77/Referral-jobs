@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { z } from 'zod';
+import { webUrl } from './validation';
 import {
   adminCampaigns, adminTasks, assignTask, brandCampaigns, budgetQuote, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
 } from '@rj/core';
@@ -8,7 +9,7 @@ import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
 
 const campaignSchema = z.object({
-  title: z.string().min(1).max(160), targetUrl: z.string().url(), category: z.string().max(60).optional(), description: z.string().max(2000).optional(),
+  title: z.string().min(1).max(160), targetUrl: webUrl(), category: z.string().max(60).optional(), description: z.string().max(2000).optional(),
   viewsTarget: z.number().int().positive(), budgetPaise: z.number().int().positive(),
 });
 const approveSchema = z.object({

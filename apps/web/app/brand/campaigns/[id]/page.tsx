@@ -1,4 +1,5 @@
 'use client';
+import { safeHref } from '@/lib/safe';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -24,7 +25,7 @@ export default function CampaignDetail() {
         const got = c.task?.eligibleViews ?? 0;
         return (
           <>
-            <Card><div className="row wrap"><div><h2 style={{ fontSize: 20 }}>{c.title}</h2><a className="mut" href={c.targetUrl} target="_blank" rel="noreferrer">{c.targetUrl}</a></div><div className="sp" /><Pill s={c.status} />
+            <Card><div className="row wrap"><div><h2 style={{ fontSize: 20 }}>{c.title}</h2><a className="mut" href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer">{c.targetUrl}</a></div><div className="sp" /><Pill s={c.status} />
               {c.status === 'submitted' && <button className="btn danger sm" disabled={busy} onClick={async () => { if (await run(() => api(`/brand/campaigns/${id}/withdraw`, { body: {} }), 'Campaign withdrawn. Your budget is back in your wallet.')) router.replace('/brand'); }}>Withdraw</button>}</div>
               {c.rejectionReason && <div className="note bad" style={{ marginTop: 12 }}>Rejected: {c.rejectionReason}. Your budget has been returned.</div>}
               {c.status === 'submitted' && <div className="note info" style={{ marginTop: 12 }}>Waiting for our team to review. Your budget is set aside until then.</div>}</Card>

@@ -28,6 +28,7 @@ export default function Login() {
         <div><h1>Sign in</h1><p className="mut">Welcome back. Pick up where you left off.</p></div>
         <Field label="Email"><input className="in" type="email" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Password"><PasswordInput autoComplete="current-password" value={password} onChange={setPassword} /></Field>
+        <p style={{ marginTop: -6 }}><Link href="/forgot-password" className="strong" style={{ color: 'var(--pri)' }}>Forgot your password?</Link></p>
         {error && <div className="err" role="alert">{error}</div>}
         <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="mut">New here? <Link href="/register?as=creator" className="strong" style={{ color: 'var(--pri)' }}>Join as a creator</Link> or <Link href="/register?as=brand" className="strong" style={{ color: 'var(--pri)' }}>register your brand</Link>.</p>

@@ -24,7 +24,7 @@ beforeAll(async () => {
   await app.getHttpAdapter().getInstance().ready();
   await db.pool.query(`insert into users (email, password_hash, role, status, display_name) values ('admin@rj.test', $1, 'admin', 'approved', 'Admin')`, [await hashPassword(pw)]);
   const admin = cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'admin@rj.test', password: pw } }));
-  const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { email: 'b@rj.test', password: pw, displayName: 'B', businessName: 'B Co' } });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { acceptTerms: true, email: 'b@rj.test', password: pw, displayName: 'B', businessName: 'B Co' } });
   await app.inject({ method: 'POST', url: `/admin/users/${reg.json().id}/decision`, headers: { cookie: admin }, payload: { decision: 'approve' } });
   cookie = cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'b@rj.test', password: pw } }));
 }, 60_000);

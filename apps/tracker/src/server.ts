@@ -16,6 +16,7 @@ export function buildTracker(pool: pg.Pool) {
       });
       if (!res) return reply.code(404).type('text/plain').send('Link not found');
       reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer');
+      if (!/^https?:\/\//i.test(res.targetUrl)) return reply.code(404).type('text/plain').send('Link not found');
       return reply.redirect(res.targetUrl, 302);
     } catch (err) {
       req.log.error(err);

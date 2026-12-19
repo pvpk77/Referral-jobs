@@ -1,4 +1,5 @@
 'use client';
+import { safeHref } from '@/lib/safe';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date } from '@/lib/format';
@@ -23,11 +24,11 @@ export default function Registrations() {
             {u.role === 'creator' ? (
               <div className="col" style={{ gap: 4 }}>
                 <span>City: {String(u.profile?.city ?? '—')} · Niches: {((u.profile?.niches as string[]) ?? []).join(', ') || '—'}</span>
-                {channels(u).length === 0 ? <span className="mut">No channel added</span> : channels(u).map((c, i) => <a key={i} href={c.url} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{c.platform || 'Channel'}: {c.url}{c.followers ? ` (${c.followers.toLocaleString('en-IN')} followers)` : ''}</a>)}
+                {channels(u).length === 0 ? <span className="mut">No channel added</span> : channels(u).map((c, i) => <a key={i} href={safeHref(c.url)} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{c.platform || 'Channel'}: {c.url}{c.followers ? ` (${c.followers.toLocaleString('en-IN')} followers)` : ''}</a>)}
               </div>) : (
               <div className="col" style={{ gap: 4 }}>
                 <span>Contact: {u.displayName}</span>
-                {u.profile?.website ? <a href={String(u.profile.website)} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{String(u.profile.website)}</a> : <span className="mut">No website</span>}
+                {u.profile?.website ? <a href={safeHref(u.profile.website)} target="_blank" rel="noreferrer" style={{ color: 'var(--pri)' }}>{String(u.profile.website)}</a> : <span className="mut">No website</span>}
                 <span>GSTIN: {String(u.profile?.gstin ?? '—')}</span>
               </div>)}
             <div className="row"><button className="btn" onClick={() => setSel({ u, mode: 'approve' })}>Approve</button><button className="btn danger" onClick={() => setSel({ u, mode: 'reject' })}>Reject</button></div>

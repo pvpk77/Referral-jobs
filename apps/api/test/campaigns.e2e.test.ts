@@ -14,7 +14,7 @@ const cookieOf = (res: { headers: Record<string, unknown> }) => String(([] as st
 let admin = '', brand = '', creator = '', creatorId = '';
 
 async function signup(kind: 'brand' | 'creator', email: string, extra = {}) {
-  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { email, password: pw, displayName: kind, ...extra } });
+  const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { acceptTerms: true, email, password: pw, displayName: kind, ...extra } });
   await app.inject({ method: 'POST', url: `/admin/users/${reg.json().id}/decision`, headers: { cookie: admin }, payload: { decision: 'approve' } });
   const c = cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: pw } }));
   return { cookie: c, id: reg.json().id as string };
