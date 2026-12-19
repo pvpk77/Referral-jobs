@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: '/admin/tasks', label: 'Tasks', icon: 'tasks', badge: w?.unassignedTasks },
       { href: '/admin/claims', label: 'Claims', icon: 'shield', badge: w?.claims },
     ] },
-    { label: 'Money', items: [{ href: '/admin/redemptions', label: 'Payouts and refunds', icon: 'bank', badge: w ? w.redemptions + w.toPay : undefined }] },
+    { label: 'Money', items: [{ href: '/admin/redemptions', label: 'Payouts', icon: 'bank', badge: w ? w.redemptions + w.toPay : undefined }] },
     { label: 'System', items: [
       { href: '/admin/support', label: 'Support', icon: 'help', badge: w?.tickets },
       { href: '/admin/settings', label: 'Settings', icon: 'gear' },
