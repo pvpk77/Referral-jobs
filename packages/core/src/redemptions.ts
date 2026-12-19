@@ -152,3 +152,8 @@ export async function payoutBatchCsv(pool: Pool, admin: SessionUser): Promise<st
   await withTransaction(pool, (c) => writeAudit(c, { actorId: admin.id, action: 'payout.export', entity: 'redemption', after: { rows: r.rowCount } }));
   return lines.join('\n') + '\n';
 }
+
+/** The smallest amount this person can ask for. */
+export async function redemptionMinimum(pool: Pool, user: SessionUser): Promise<number> {
+  return Number(user.role === 'creator' ? await getSetting(pool, 'min_creator_redemption_paise', 50000) : await getSetting(pool, 'min_brand_refund_paise', 100000));
+}

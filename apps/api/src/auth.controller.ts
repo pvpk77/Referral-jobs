@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import { rate } from './ratelimit';
-import { changePassword, login, logout, registerBrand, registerCreator, requestPasswordReset, resetPassword, userFromToken } from '@rj/core';
+import { changePassword, login, logout, logoutAll, registerBrand, registerCreator, requestPasswordReset, resetPassword, userFromToken } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { COOKIE, Public, type AuthedRequest } from './auth.guard';
 
@@ -68,6 +68,12 @@ export class AuthController {
   async doLogout(@Req() req: AuthedRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const token = req.cookies?.[COOKIE];
     if (token) await logout(this.pool, token);
+    reply.clearCookie(COOKIE, { path: '/' });
+  }
+
+  @Post('logout-all') @HttpCode(204)
+  async doLogoutAll(@Req() req: AuthedRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    await logoutAll(this.pool, req.user!.id);
     reply.clearCookie(COOKIE, { path: '/' });
   }
 

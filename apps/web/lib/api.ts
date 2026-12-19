@@ -27,7 +27,6 @@ export const errorText = (e: unknown) => (e instanceof ApiError ? friendly(e) : 
 const FRIENDLY: Record<string, string> = {
   bad_credentials: 'Email or password is wrong.',
   pending_approval: 'Your account is waiting for admin approval. We will email you once it is reviewed.',
-  account_blocked: 'This account is not active. Contact support.',
   email_taken: 'That email is already registered. Sign in instead.',
   insufficient_funds: 'Your wallet balance is too low. Top up and try again.',
   campaign_limit: 'Your plan has no campaign slots left. Upgrade to add more.',

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
+  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, creatorTaskDetail, creatorStatement, creatorTasks, listInbox, markInboxRead, redemptionMinimum, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
@@ -16,8 +16,8 @@ const payoutSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('bank'), accountName: z.string().max(120), accountNumber: z.string().max(30), ifsc: z.string().max(15), bankName: z.string().max(80).optional() }),
 ]);
 const profileSchema = z.object({
-  displayName: z.string().min(1).max(120).optional(), phone: z.string().max(25).nullable().optional(),
-  city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), niches: z.array(z.string().max(40)).max(10).optional(),
+  displayName: z.string().min(1).max(120).optional(), phone: z.string().max(25).nullable().optional(), emailNotifications: z.boolean().optional(),
+  city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), avgViews: z.number().int().min(0).max(1_000_000_000).nullable().optional(), niches: z.array(z.string().max(40)).max(10).optional(),
   channels: z.array(z.object({ platform: z.string().min(1).max(40), url: webUrl(300), followers: z.number().int().min(0).max(1_000_000_000).optional() })).max(8).optional(),
   audienceNotes: z.string().max(1000).nullable().optional(),
   businessName: z.string().min(1).max(160).optional(), businessType: z.string().max(80).nullable().optional(), contactName: z.string().max(120).nullable().optional(),
@@ -37,6 +37,18 @@ export class OpsController {
   // ---------- creator ----------
   @Roles('creator') @Get('creator/earnings')
   earnings(@Req() req: AuthedRequest) { return creatorEarnings(this.pool, req.user!); }
+
+  @Roles('creator') @Get('creator/tasks/:id')
+  taskDetail(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return creatorTaskDetail(this.pool, req.user!, id, process.env.TRACKER_PUBLIC_URL ?? 'http://localhost:4100'); }
+
+  @Roles('creator') @Get('creator/statement')
+  statement(@Req() req: AuthedRequest) { return creatorStatement(this.pool, req.user!); }
+
+  @Roles('creator', 'brand') @Get('me/notifications')
+  inbox(@Req() req: AuthedRequest) { return listInbox(this.pool, req.user!); }
+
+  @Roles('creator', 'brand') @Post('me/notifications/read') @HttpCode(204)
+  async inboxRead(@Req() req: AuthedRequest) { await markInboxRead(this.pool, req.user!); }
 
   @Roles('creator') @Post('creator/tasks/:id/claim') @HttpCode(201)
   async claim(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return { id: await requestClaim(this.pool, req.user!, id) }; }
@@ -64,6 +76,13 @@ export class OpsController {
   @Roles('creator', 'brand') @Put('me/profile') @HttpCode(204)
   async setProfile(@Req() req: AuthedRequest, @Body() body: unknown) { await updateMyProfile(this.pool, req.user!, profileSchema.parse(body)); }
 
+  /** Everything we hold about this person that they can see, as one download. */
+  @Roles('creator') @Get('me/export') @Header('content-disposition', 'attachment; filename="my-referraljobs-data.json"')
+  async exportMine(@Req() req: AuthedRequest) {
+    const base = process.env.TRACKER_PUBLIC_URL ?? 'http://localhost:4100';
+    return { exportedAt: new Date().toISOString(), profile: await getMyProfile(this.pool, req.user!), tasks: await creatorTasks(this.pool, req.user!, base), statement: await creatorStatement(this.pool, req.user!), payouts: await myRedemptions(this.pool, req.user!) };
+  }
+
   @Roles('brand') @Get('brand/invoices')
   invoices(@Req() req: AuthedRequest) { return brandInvoices(this.pool, req.user!); }
 
@@ -84,7 +103,7 @@ export class OpsController {
 
   @Roles('creator', 'brand') @Get('me/redemptions')
   async redemptions(@Req() req: AuthedRequest) {
-    return { windowOpen: await redemptionWindowOpen(this.pool), requests: await myRedemptions(this.pool, req.user!) };
+    return { windowOpen: await redemptionWindowOpen(this.pool), minPaise: await redemptionMinimum(this.pool, req.user!), requests: await myRedemptions(this.pool, req.user!) };
   }
 
   @Roles('creator', 'brand') @Post('me/redemptions') @HttpCode(201)

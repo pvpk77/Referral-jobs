@@ -1,6 +1,8 @@
 import type { Pool } from 'pg';
 import { forbidden } from './errors.js';
 import { istParts } from './window.js';
+import { creatorTasks } from './campaigns.js';
+import { taskStats } from './tracking.js';
 import type { SessionUser } from './auth.js';
 
 const shortName = (n: string) => { const p = n.trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1]!.charAt(0)}.` : p[0]; };
@@ -54,4 +56,36 @@ export async function creatorEarnings(pool: Pool, creator: SessionUser) {
     profileStrength: prof.rows[0].profile_strength as number,
     leaderboardOptOut: prof.rows[0].leaderboard_opt_out as boolean,
   };
+}
+
+/** One task as its creator sees it, with the traffic breakdown. */
+export async function creatorTaskDetail(pool: Pool, creator: SessionUser, taskId: string, baseUrl: string) {
+  const all = await creatorTasks(pool, creator, baseUrl);
+  const task = all.find((t) => t.taskId === taskId);
+  if (!task) throw forbidden();
+  return { task, stats: await taskStats(pool, taskId) };
+}
+
+export interface StatementRow { id: string; at: string; kind: 'reward' | 'claim_rejected' | 'payout_requested' | 'payout_paid' | 'payout_failed' | 'payout_rejected'; title: string; amountPaise: number; note: string | null }
+
+/** Every rupee in and out: approved rewards, then payouts and what happened to them. Newest first. */
+export async function creatorStatement(pool: Pool, creator: SessionUser) {
+  if (creator.role !== 'creator') throw forbidden();
+  const claims = await pool.query(
+    `select cl.id, cl.status, cl.reward_paise, cl.delivery_pct, cl.reason, coalesce(cl.decided_at, cl.requested_at) as at, c.title
+       from claims cl join tasks t on t.id = cl.task_id join campaigns c on c.id = t.campaign_id where cl.creator_id = $1 and cl.status in ('approved','rejected')`, [creator.id]);
+  const reds = await pool.query(`select id, amount_paise, status, created_at, paid_at, payout_reference, reason from redemption_requests where user_id = $1`, [creator.id]);
+  const rows: StatementRow[] = [
+    ...claims.rows.map((x): StatementRow => x.status === 'approved'
+      ? { id: `c${x.id}`, at: x.at, kind: 'reward', title: x.title, amountPaise: Number(x.reward_paise), note: `${x.delivery_pct}% of the target delivered` }
+      : { id: `c${x.id}`, at: x.at, kind: 'claim_rejected', title: x.title, amountPaise: 0, note: x.reason }),
+    ...reds.rows.map((x): StatementRow => {
+      const kind = x.status === 'paid' ? 'payout_paid' : x.status === 'failed' ? 'payout_failed' : x.status === 'rejected' ? 'payout_rejected' : 'payout_requested';
+      return { id: `r${x.id}`, at: x.paid_at ?? x.created_at, kind, title: 'Payout', amountPaise: Number(x.amount_paise),
+        note: kind === 'payout_paid' ? `Reference ${x.payout_reference}` : kind === 'payout_failed' ? `Transfer failed, money returned. ${x.reason ?? ''}`.trim() : kind === 'payout_rejected' ? `Not approved, money returned. ${x.reason ?? ''}`.trim() : x.status === 'approved' ? 'Approved, waiting to be paid' : 'Waiting for a decision' };
+    }),
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  const earned = rows.filter((r) => r.kind === 'reward').reduce((s, r) => s + r.amountPaise, 0);
+  const paid = rows.filter((r) => r.kind === 'payout_paid').reduce((s, r) => s + r.amountPaise, 0);
+  return { earnedPaise: earned, paidPaise: paid, rows };
 }

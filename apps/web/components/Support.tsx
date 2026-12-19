@@ -20,7 +20,7 @@ export function SupportPage({ admin = false }: { admin?: boolean }) {
           ? <Empty title="No tickets yet" hint={admin ? 'New questions will show up here.' : 'Open a ticket and our team will answer here.'} />
           : <div className="tw"><table className="tbl"><thead><tr>{admin && <th>From</th>}<th>Subject</th><th>Status</th><th>Updated</th><th /></tr></thead>
             <tbody>{rows.map((t) => (
-              <tr key={t.id} className="go" onClick={() => setOpen(t.id)}>{admin && <td><div className="ctab"><Avatar role={t.role === 'brand' ? 'brand' : 'creator'} name={t.from} size={34} /><div><b>{t.from}</b><div><RoleBadge role={t.role === 'brand' ? 'brand' : 'creator'} /></div></div></div></td>}<td className="strong">{t.subject}</td><td><Pill s={t.status} /></td><td>{ago(t.updatedAt)}</td>
+              <tr key={t.id} className={`go${!admin && t.status === 'answered' ? ' needsyou' : ''}`} onClick={() => setOpen(t.id)}>{admin && <td><div className="ctab"><Avatar role={t.role === 'brand' ? 'brand' : 'creator'} name={t.from} size={34} /><div><b>{t.from}</b><div><RoleBadge role={t.role === 'brand' ? 'brand' : 'creator'} /></div></div></div></td>}<td className="strong">{t.subject}</td><td>{!admin && t.status === 'answered' ? <span className="pill warn">Needs your reply</span> : <Pill s={t.status} />}</td><td>{ago(t.updatedAt)}</td>
                 <td className="right"><button className="btn sm sec" onClick={() => setOpen(t.id)}>Open</button></td></tr>))}</tbody></table></div>}
         </Async>
       </Card>

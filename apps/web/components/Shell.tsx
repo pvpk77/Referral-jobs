@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import type { Me } from '@/lib/hooks';
 import { Avatar, Icon, PageLoading } from './ui';
 import { LogoMark } from './Logo';
+import { Bell } from './Bell';
 
 export interface SubItem { href: string; label: string; badge?: number; tone?: 'creator' | 'brand' }
 export interface NavItem { href: string; label: string; icon: string; badge?: number; children?: SubItem[] }
@@ -104,6 +105,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
             {crumb.map((c, i) => <span className="row" style={{ gap: 8 }} key={i}>{i > 0 && <Icon n="chev" />}{i === crumb.length - 1 ? <b>{c}</b> : <span>{c}</span>}</span>)}
           </div>
           <div className="sp" />
+          {role !== 'admin' && <Bell />}
           <div className="who">
             <Avatar role={role} name={me.displayName} size={38} />
             <div><b>{me.displayName}</b><small>{role === 'admin' ? 'Administrator' : role === 'creator' ? 'Creator account' : 'Brand account'}</small></div>

@@ -4,6 +4,9 @@ import { useEffect, useId, useState, type CSSProperties, type ReactNode } from '
 import { LogoMark } from './Logo';
 
 const ICONS: Record<string, string> = {
+  bell: 'M6 17h12l-1.5-2V10a4.5 4.5 0 00-9 0v5L6 17zM10 20a2 2 0 004 0',
+  whatsapp: 'M4 20l1.3-4.2A8 8 0 1112 20a8 8 0 01-3.8-1L4 20zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 .8c-1-.4-1.8-1.200-2.200-2.200l.8-1-1-2L9 9z',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   wallet: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 0V6a2 2 0 012-2h11M16 14h2',
   megaphone: 'M3 11v3l12 5V6L3 11zm12-3a4 4 0 010 8M7 14v5',

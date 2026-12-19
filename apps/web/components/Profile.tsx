@@ -2,13 +2,16 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Field, Page, PasswordInput } from './ui';
+import { useRouter } from 'next/navigation';
+import { Async, Card, Field, Icon, Modal, Page, PasswordInput, Ring } from './ui';
+import { ChecklistView, completeness, profileChecks } from './Checklist';
 
+const LANGS = ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali', 'Gujarati', 'Punjabi'];
 const NICHES = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'education', 'gaming', 'lifestyle', 'business'];
 interface Channel { platform: string; url: string; followers?: number }
 interface P {
   role: 'creator' | 'brand'; displayName: string; email: string; phone: string | null; status: string;
-  city?: string | null; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null; profileStrength?: number; reliabilityScore?: number;
+  city?: string | null; languages?: string[]; avgViews?: number | null; hasPan?: boolean; emailNotifications?: boolean; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null; profileStrength?: number; reliabilityScore?: number;
   businessName?: string; businessType?: string | null; contactName?: string | null; website?: string | null; gstin?: string | null; address?: string | null;
 }
 
@@ -16,7 +19,7 @@ interface P {
 export function ProfilePage() {
   const p = useApi<P>('/me/profile');
   return (
-    <Page title="Profile" icon={p.data?.role === 'brand' ? 'building' : 'person'} tone={p.data?.role === 'brand' ? 'brand' : 'creator'} sub="Keep this up to date. Our team uses it to verify you and match tasks.">
+    <Page title="Profile" icon={p.data?.role === 'brand' ? 'building' : 'person'} tone={p.data?.role === 'brand' ? 'brand' : 'creator'}>
       <Async state={p}>{(d) => <Form key={d.email} d={d} reload={p.reload} />}</Async>
     </Page>
   );
@@ -29,9 +32,12 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
   const set = <K extends keyof P>(k: K, v: P[K]) => setF((x) => ({ ...x, [k]: v }));
   const chans = f.channels ?? [];
   const setChan = (i: number, c: Partial<Channel>) => set('channels', chans.map((x, j) => (j === i ? { ...x, ...c } : x)));
+  const badLink = (u: string) => { if (!u.trim()) return false; try { const x = new URL(u.trim()); return !/^https?:$/.test(x.protocol) || !x.hostname.includes('.'); } catch { return true; } };
+  const anyBad = chans.some((c) => badLink(c.url));
   const save = async () => {
+    if (anyBad) return;
     const body = d.role === 'creator'
-      ? { displayName: f.displayName, phone: f.phone || null, city: f.city || null, niches: f.niches ?? [], channels: chans.filter((c) => c.url.trim()).map((c) => ({ platform: c.platform || 'Other', url: c.url.trim(), followers: Number(c.followers) || 0 })), audienceNotes: f.audienceNotes || null }
+      ? { displayName: f.displayName, phone: f.phone || null, city: f.city || null, languages: f.languages ?? [], avgViews: f.avgViews ? Number(f.avgViews) : null, niches: f.niches ?? [], channels: chans.filter((c) => c.url.trim()).map((c) => ({ platform: c.platform || 'Other', url: c.url.trim(), followers: Number(c.followers) || 0 })), audienceNotes: f.audienceNotes || null }
       : { displayName: f.displayName, phone: f.phone || null, businessName: f.businessName, businessType: f.businessType || null, contactName: f.contactName || null, website: f.website || null, gstin: f.gstin || null, address: f.address || null };
     if (await run(() => api('/me/profile', { method: 'PUT', body }), 'Profile saved')) reload();
   };
@@ -41,7 +47,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
         <Card title="About you"><div className="col">
           <div className="grid g2">
             <Field label="Your name"><input className="in" value={f.displayName} onChange={(e) => set('displayName', e.target.value)} /></Field>
-            <Field label="Phone"><input className="in" inputMode="tel" value={f.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
+            <Field label="Phone" hint={d.role === 'creator' && !f.phone?.trim() ? 'Our team calls or messages this number to verify you.' : undefined}><input className="in" inputMode="tel" placeholder="+91 98765 43210" value={f.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
           </div>
           <Field label="Email" hint="To change your email, raise a support ticket."><input className="in" value={f.email} disabled /></Field>
         </div></Card>
@@ -53,7 +59,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
                 {chans.map((c, i) => (
                   <div key={i} className="chan">
                     <Field label="Platform"><input className="in" value={c.platform} onChange={(e) => setChan(i, { platform: e.target.value })} /></Field>
-                    <Field label="Link"><input className="in" type="url" placeholder="https://" value={c.url} onChange={(e) => setChan(i, { url: e.target.value })} /></Field>
+                    <Field label="Link" hint={badLink(c.url) ? 'Enter the full address, like https://instagram.com/yourname' : undefined}><input className="in" type="url" placeholder="https://instagram.com/yourname" aria-invalid={badLink(c.url)} value={c.url} onChange={(e) => setChan(i, { url: e.target.value })} /></Field>
                     <Field label="Followers"><input className="in" type="number" min={0} value={c.followers ?? ''} onChange={(e) => setChan(i, { followers: Number(e.target.value) })} /></Field>
                     <button type="button" className="btn sec sm" aria-label={`Remove ${c.platform || 'channel'}`} onClick={() => set('channels', chans.filter((_, j) => j !== i))}>Remove</button>
                   </div>))}
@@ -67,8 +73,16 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
                     <button type="button" key={n} aria-pressed={on} className={`pill ${on ? 'info' : 'neutral'}`} style={{ padding: '6px 12px' }}
                       onClick={() => set('niches', on ? (f.niches ?? []).filter((x) => x !== n) : [...(f.niches ?? []), n])}>{n}</button>); })}
                 </div>
-                <div className="grid g2"><Field label="City"><input className="in" value={f.city ?? ''} onChange={(e) => set('city', e.target.value)} /></Field></div>
-                <Field label="Your audience" hint="Who watches you, and where. Helps us pick the right tasks."><textarea className="in" rows={3} value={f.audienceNotes ?? ''} onChange={(e) => set('audienceNotes', e.target.value)} /></Field>
+                <div role="group" aria-label="Languages" className="row wrap" style={{ gap: 8 }}>
+                  {LANGS.map((n) => { const on = (f.languages ?? []).includes(n); return (
+                    <button type="button" key={n} aria-pressed={on} className={`pill ${on ? 'info' : 'neutral'}`} style={{ padding: '6px 12px' }}
+                      onClick={() => set('languages', on ? (f.languages ?? []).filter((x) => x !== n) : [...(f.languages ?? []), n])}>{n}</button>); })}
+                </div>
+                <div className="grid g2">
+                  <Field label="City"><input className="in" value={f.city ?? ''} onChange={(e) => set('city', e.target.value)} /></Field>
+                  <Field label="Average views per post"><input className="in" type="number" min={0} inputMode="numeric" value={f.avgViews ?? ''} onChange={(e) => set('avgViews', e.target.value === '' ? null : Number(e.target.value))} /></Field>
+                </div>
+                <Field label="Your audience"><textarea className="in" rows={3} placeholder="Example: Mostly 18 to 25, students and freshers in Hyderabad and Bengaluru, who follow me for job alerts." value={f.audienceNotes ?? ''} onChange={(e) => set('audienceNotes', e.target.value)} /></Field>
               </div>
             </Card>
           </>
@@ -86,19 +100,22 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
             </div>
           </Card>
         )}
-        <div><button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+        <div><button className="btn" disabled={busy || anyBad} onClick={save}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </div>
-      <Card title="Account">
-        <div className="col">
-          <div><small className="mut">Status</small><div><b>{d.status === 'approved' ? 'Approved' : d.status}</b></div></div>
-          {d.role === 'creator' && <>
-            <div><small className="mut">Profile strength</small><div><b>{d.profileStrength}%</b> <span className="mut">set by our team after checking your channels</span></div></div>
-            <div><small className="mut">Reliability</small><div><b>{d.reliabilityScore}%</b> <span className="mut">higher scores get better tasks first</span></div></div>
-            <div className="note">Changes to your channels are visible to our team.</div>
-          </>}
-        </div>
-      </Card>
+      <div className="col">
+        {d.role === 'creator' && <Completeness f={f} />}
+        <Card title="Account">
+          <div className="col">
+            <div><small className="mut">Status</small><div><b>{d.status === 'approved' ? 'Approved' : d.status}</b></div></div>
+            {d.role === 'creator' && <>
+              <div><small className="mut">Profile strength</small><div><b>{d.profileStrength}%</b> <span className="mut">set by our team after checking your channels</span></div></div>
+              <div><small className="mut">Reliability</small><div><b>{d.reliabilityScore}%</b></div></div>
+            </>}
+          </div>
+        </Card>
+      </div>
       <ChangePassword />
+      <AccountTools d={d} reload={reload} />
     </div>
   );
 }
@@ -117,6 +134,54 @@ function ChangePassword() {
         <Field label="New password" hint="At least 10 characters, with letters and a number."><PasswordInput autoComplete="new-password" minLength={10} value={next} onChange={setNext} /></Field>
         <div><button className="btn sec" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button></div>
       </form>
+    </Card>
+  );
+}
+
+function Completeness({ f }: { f: P }) {
+  const pay = useApi<unknown>('/me/payout-details');
+  const checks = profileChecks({ displayName: f.displayName, phone: f.phone, city: f.city, niches: f.niches, channels: f.channels, audienceNotes: f.audienceNotes, avgViews: f.avgViews }, !!pay.data);
+  return (
+    <Card title="Profile checklist">
+      <div className="col">
+        <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set.' : 'A full profile gets matched to tasks sooner.'}</div></div></div>
+        <ChecklistView checks={checks} />
+      </div>
+    </Card>
+  );
+}
+
+function AccountTools({ d, reload }: { d: P; reload: () => void }) {
+  const router = useRouter();
+  const { run, busy } = useAction();
+  const [ask, setAsk] = useState(false);
+  const exportData = async () => {
+    const res = await fetch('/api/me/export', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = 'my-referraljobs-data.json'; a.click(); URL.revokeObjectURL(url);
+  };
+  return (
+    <Card title="Notifications and data">
+      <div className="col">
+        <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={d.emailNotifications !== false} onChange={async (e) => { if (await run(() => api('/me/profile', { method: 'PUT', body: { emailNotifications: e.target.checked } }), e.target.checked ? 'Emails are on' : 'Emails are off')) reload(); }} />
+          <span><b>Email me about updates</b><div className="mut">Tasks, approvals and payouts. The bell always shows them, and password emails are always sent.</div></span>
+        </label>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <button className="btn sec sm" disabled={busy} onClick={async () => { if (await run(() => api('/auth/logout-all', { method: 'POST', body: {} }), 'Signed out everywhere')) router.replace('/login'); }}><Icon n="out" />Sign out everywhere</button>
+          {d.role === 'creator' && <button className="btn sec sm" onClick={exportData}><Icon n="download" />Download my data</button>}
+          <button className="btn sec sm" onClick={() => setAsk(true)}>Delete my account</button>
+        </div>
+      </div>
+      {ask && (
+        <Modal title="Ask us to delete your account" onClose={() => setAsk(false)}>
+          <div className="col">
+            <p style={{ margin: 0 }}>This sends a request to our team. Any balance is paid out first, then your account and personal details are removed. Records we must keep for tax stay.</p>
+            <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setAsk(false)}>Keep my account</button>
+              <button className="btn danger" disabled={busy} onClick={async () => { if (await run(() => api('/support/tickets', { body: { subject: 'Account deletion request', body: `Please delete my account (${d.email}). I understand any balance is paid out first.` } }), 'Request sent. We will reply in Support.')) setAsk(false); }}>Send request</button></div>
+          </div>
+        </Modal>)}
     </Card>
   );
 }

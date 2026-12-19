@@ -25,7 +25,7 @@ export default function Leaderboard() {
   const [out, setOut] = useState<boolean | null>(null);
   const hidden = out ?? earn.data?.leaderboardOptOut ?? false;
   return (
-    <Page title="Leaderboard" icon="trophy" tone="creator" sub="Top creators by approved earnings this month. A friendly race, and a way to see what is possible.">
+    <Page title="Leaderboard" icon="trophy" tone="creator">
       <Async state={b}>{(d) => {
         if (d.top.length === 0) return <Card><Empty title="No earnings yet this month" hint="Finish a task and get it approved to appear here. The first approved reward puts you on the board." /></Card>;
         const meRow = d.top.find((r) => r.isMe);
@@ -42,16 +42,17 @@ export default function Leaderboard() {
                 <div style={{ flex: 1, minWidth: 200 }}><b>You are #{myRank} this month with {inr(myEarned)}</b>
                   <div className="mut">{ahead ? `${inr(ahead.earnedPaise - myEarned)} more passes ${ahead.name}.` : myRank === 1 ? 'You are in front. Keep it up.' : 'Keep finishing tasks to climb.'}</div></div>
               </div></Card>)}
-            <Card>
-              <div className="podium">
-                {p2 ? <Pod r={p2} place={2} /> : <span />}
-                <Pod r={p1} place={1} />
-                {p3 ? <Pod r={p3} place={3} /> : <span />}
-              </div>
-            </Card>
-            {d.top.length > 3 && (
+            {d.top.length >= 3 && (
+              <Card>
+                <div className="podium">
+                  <Pod r={p2!} place={2} />
+                  <Pod r={p1!} place={1} />
+                  <Pod r={p3!} place={3} />
+                </div>
+              </Card>)}
+            {(d.top.length < 3 || d.top.length > 3) && (
               <Card className="pad0"><div className="col" style={{ gap: 2, padding: 10 }}>
-                {d.top.slice(3).map((r) => (
+                {(d.top.length < 3 ? d.top : d.top.slice(3)).map((r) => (
                   <div key={r.rank} className={`lbrow${r.isMe ? ' me' : ''}`}>
                     <span className="rank">{r.rank}</span><Avatar role="creator" name={r.name} size={36} /><b>{r.name}{r.isMe ? ' (you)' : ''}</b><span className="mut">{r.tasks} {r.tasks === 1 ? 'task' : 'tasks'}</span><div className="sp" /><b>{inr(r.earnedPaise)}</b>
                   </div>))}

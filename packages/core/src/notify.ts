@@ -64,11 +64,15 @@ export async function flushNotifications(pool: Pool, mailer: Mailer | null, limi
   if (!mailer) return res;
   await withTransaction(pool, async (c) => {
     const rows = (await c.query(
-      `select n.id, n.template, n.data, n.attempts, u.email, u.display_name, u.role::text as role
+      `select n.id, n.template, n.data, n.attempts, u.email, u.display_name, u.role::text as role, u.email_notifications as wants
          from notifications n join users u on u.id = n.user_id
         where n.status = 'queued' and n.next_try_at <= now()
         order by n.id limit $1 for update of n skip locked`, [limit])).rows;
     for (const n of rows) {
+      if (!n.wants && !String(n.template).startsWith('auth.')) {
+        await c.query(`update notifications set status = 'skipped' where id = $1`, [n.id]);
+        continue;
+      }
       try {
         const render = TEMPLATES[n.template];
         if (!render) throw new Error(`unknown template ${n.template}`);

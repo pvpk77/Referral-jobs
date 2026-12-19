@@ -7,6 +7,7 @@ const nav: NavGroup[] = [
     { href: '/creator/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   ] },
   { label: 'Money', items: [
+    { href: '/creator/earnings', label: 'Earnings', icon: 'receipt' },
     { href: '/creator/payouts', label: 'Payouts', icon: 'wallet' },
   ] },
   { label: 'Account', items: [

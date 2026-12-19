@@ -273,16 +273,24 @@ export async function creatorTasks(pool: Pool, creator: SessionUser, baseUrl: st
   requireRole(creator, 'creator');
   const r = await pool.query(
     `select a.id as assignment_id, a.status as assignment_status, t.id, t.status, t.views_target, t.eligible_views, t.reward_paise, t.min_delivery_pct, t.deadline_at,
-            c.title, c.category, l.code
+            c.title, c.category, c.description, c.target_url, bp.business_name, l.code,
+            cl.status as claim_status, cl.reward_paise as claim_reward, cl.delivery_pct, cl.reason as claim_reason, cl.decided_at
        from task_assignments a join tasks t on t.id = a.task_id join campaigns c on c.id = t.campaign_id
+       left join brand_profiles bp on bp.user_id = c.brand_id
        left join tracking_links l on l.assignment_id = a.id
+       left join lateral (select * from claims where task_id = t.id and creator_id = a.creator_id order by requested_at desc limit 1) cl on true
       where a.creator_id = $1 order by a.created_at desc`, [creator.id]);
-  return r.rows.map((x) => ({
-    taskId: x.id, assignmentId: x.assignment_id, title: x.title, category: x.category, status: x.status,
-    viewsTarget: x.views_target, eligibleViews: x.eligible_views, progressPct: Math.min(100, Math.floor((x.eligible_views * 100) / x.views_target)),
-    rewardPaise: Number(x.reward_paise), minDeliveryPct: x.min_delivery_pct, deadlineAt: x.deadline_at,
-    link: x.code ? `${baseUrl.replace(/\/$/, '')}/r/${x.code}` : null,
-  }));
+  return r.rows.map((x) => {
+    let host: string | null = null; try { host = new URL(x.target_url).hostname.replace(/^www\./, ''); } catch { /* keep null */ }
+    return {
+      taskId: x.id as string, assignmentId: x.assignment_id as string, title: x.title as string, category: x.category as string | null, status: x.status as string,
+      brand: (x.business_name as string | null) ?? null, brief: (x.description as string | null) ?? null, destination: host,
+      viewsTarget: x.views_target as number, eligibleViews: x.eligible_views as number, progressPct: Math.min(100, Math.floor((x.eligible_views * 100) / x.views_target)),
+      rewardPaise: Number(x.reward_paise), minDeliveryPct: x.min_delivery_pct as number, deadlineAt: x.deadline_at as string,
+      link: x.code ? `${baseUrl.replace(/\/$/, '')}/r/${x.code}` : null,
+      claim: x.claim_status ? { status: x.claim_status as string, rewardPaise: x.claim_reward === null ? null : Number(x.claim_reward), deliveryPct: x.delivery_pct as number | null, reason: x.claim_reason as string | null, decidedAt: x.decided_at as string | null } : null,
+    };
+  });
 }
 
 /** Every campaign, grouped the way the admin thinks about them: needs review, running, finished, turned down. */

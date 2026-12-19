@@ -85,7 +85,11 @@ export async function login(pool: Pool, emailIn: string, password: string): Prom
   const ok = row ? await checkPassword(row.password_hash, password) : (await hashPassword('x'), false);
   if (!row || !ok) throw new DomainError('bad_credentials', 'wrong email or password', 401);
   if (row.status === 'pending') throw new DomainError('pending_approval', 'your account is waiting for admin approval', 403);
-  if (row.status !== 'approved') throw new DomainError('account_blocked', `account ${row.status}`, 403);
+  if (row.status !== 'approved') {
+    const why = (await pool.query(`select reason from audit_log where entity = 'user' and entity_id::text = $1 and action in ('user.reject','user.suspend') and reason is not null order by id desc limit 1`, [row.id])).rows[0]?.reason as string | undefined;
+    const head = row.status === 'rejected' ? 'Your registration was not approved.' : 'Your account is suspended.';
+    throw new DomainError('account_blocked', `${head}${why ? ` Reason: ${why}` : ''} If you think this is a mistake, reply to the email we sent you.`, 403);
+  }
   const token = randomBytes(32).toString('base64url');
   await pool.query(
     `insert into sessions (user_id, token_hash, expires_at) values ($1, $2, now() + make_interval(days => $3))`,
@@ -157,4 +161,9 @@ export async function changePassword(pool: Pool, userId: string, currentToken: s
     await writeAudit(c, { actorId: userId, action: 'auth.password_change', entity: 'user', entityId: userId });
     await enqueue(c, userId, 'auth.password_changed');
   });
+}
+
+/** Signs the person out on every device. */
+export async function logoutAll(pool: Pool, userId: string): Promise<void> {
+  await pool.query('update sessions set revoked_at = now() where user_id = $1 and revoked_at is null', [userId]);
 }
