@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoMark } from '@/components/Logo';
+import { Icon } from '@/components/ui';
 import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
 import { HeroBlock } from '@/components/home/HeroBlock';
@@ -63,7 +64,7 @@ export default function Home() {
                 <Link className="btn lg" href="/register?as=creator">Join as a creator</Link>
                 <Link className="btn lg sec" href="/register?as=brand">Promote my brand</Link>
               </div>
-              <p className="hm-note">Every creator and brand is reviewed by a person before they start.</p>
+              <p className="hm-note">Every creator and brand is reviewed by a person before they start. Already registered? <Link href="/login" className="hm-link">Sign in</Link></p>
             </div>
             <HeroBlock />
           </div>
@@ -105,7 +106,8 @@ export default function Home() {
 
         <section className="hm-sec">
           <div className="hm-wrap hm-two">
-            <article className="hm-aud">
+            <article className="hm-aud hm-cr">
+              <span className="rc-ic cr big"><Icon n="person" /></span>
               <h2 className="hm-h2 sm">For creators</h2>
               <p className="hm-sub">You already have an audience. Get paid when it shows up.</p>
               <ul className="hm-list">
@@ -114,9 +116,10 @@ export default function Home() {
                 <li><Tick />Compare your earnings on the monthly leaderboard</li>
                 <li><Tick />Wallet shows pending and approved earnings and every payout</li>
               </ul>
-              <Link className="btn" href="/register?as=creator">Join as a creator</Link>
+              <Link className="btn cr" href="/register?as=creator">Join as a creator</Link>
             </article>
-            <article className="hm-aud">
+            <article className="hm-aud hm-br">
+              <span className="rc-ic br big"><Icon n="building" /></span>
               <h2 className="hm-h2 sm">For brands</h2>
               <p className="hm-sub">Traffic you can trust, and a budget that only pays for what arrives.</p>
               <ul className="hm-list">
@@ -125,7 +128,7 @@ export default function Home() {
                 <li><Tick />Unused budget returns to your wallet</li>
                 <li><Tick />GST invoices for every plan and top-up</li>
               </ul>
-              <Link className="btn" href="/register?as=brand">Promote my brand</Link>
+              <Link className="btn br" href="/register?as=brand">Promote my brand</Link>
             </article>
           </div>
         </section>

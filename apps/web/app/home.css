@@ -132,3 +132,12 @@
 .hm-block-who code{margin-left:auto;font-family:inherit;font-size:13px;font-weight:700;color:var(--pri-d);background:var(--pri-t);padding:3px 9px;border-radius:7px;white-space:nowrap}
 .hm-block-who span.ava{color:#fff;font-size:11px}
 
+
+/* v4: role identity and a little depth */
+.hm-hero{background:radial-gradient(900px 420px at 85% -10%,rgba(15,107,82,.10),transparent 60%),radial-gradient(700px 360px at -5% 110%,rgba(242,167,27,.10),transparent 60%)}
+.hm-block{box-shadow:0 24px 60px -24px rgba(11,27,43,.28),0 2px 0 var(--line)}
+.hm-aud .rc-ic{margin-bottom:14px}
+.hm-aud.hm-cr .hm-list .i{color:var(--cr)}.hm-aud.hm-br .hm-list .i{color:var(--br)}
+.btn.cr{background:var(--cr)}.btn.cr:hover{background:var(--cr-d)}.btn.br{background:var(--br)}.btn.br:hover{background:var(--br-d)}
+.hm-facts li{transition:background .15s}
+.hm-plan:nth-child(2){background:linear-gradient(180deg,var(--pri-t),transparent 70%)}

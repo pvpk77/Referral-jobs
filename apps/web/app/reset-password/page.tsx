@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AuthFrame } from '@/components/AuthFrame';
-import { Field, PasswordInput } from '@/components/ui';
+import { Field, Icon, PasswordInput } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 
 function Form() {
@@ -25,6 +25,7 @@ function Form() {
   );
   if (done) return (
     <div className="col" style={{ width: 'min(440px,100%)', gap: 16 }} role="status">
+      <span className="rc-ic big" style={{ background: 'var(--pri-t)', color: 'var(--pri)' }}><Icon n="check" /></span>
       <h1 style={{ fontSize: 30 }}>Password changed</h1>
       <p className="mut">You were signed out everywhere else. Sign in with your new password.</p>
       <Link className="btn" href="/login">Sign in</Link>
@@ -33,9 +34,10 @@ function Form() {
   return (
     <form onSubmit={submit}>
       <h1>Choose a new password</h1>
-      {error && <p className="err" role="alert">{error} <Link href="/forgot-password" className="hm-link">Send a new link</Link></p>}
+      <p className="mut">Pick something you have not used elsewhere. You will be signed out on other devices.</p>
+      {error && <div className="note bad" role="alert">{error} <Link href="/forgot-password" className="hm-link">Send a new link</Link></div>}
       <Field label="New password" hint="At least 10 characters, with letters and a number."><PasswordInput autoComplete="new-password" minLength={10} autoFocus value={password} onChange={setPassword} /></Field>
-      <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
+      <button className="btn lg" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
     </form>
   );
 }

@@ -429,3 +429,45 @@ body{background:var(--paper)}
 @media (max-width:560px){
   .tc-h{flex-wrap:wrap}.tc-h>div:nth-child(2){flex-basis:calc(100% - 56px)}.tc-pills{justify-content:flex-start;width:100%}
 }
+
+/* ===== v4: public and auth pages ===== */
+.rc-ic{width:44px;height:44px;display:grid;place-items:center;flex:none;color:#fff}
+.rc-ic .i{width:22px;height:22px}
+.rc-ic.cr{background:linear-gradient(135deg,#8A5FE8,var(--cr));border-radius:50%}
+.rc-ic.br{background:linear-gradient(135deg,#4A8BF0,var(--br));border-radius:12px}
+.rc-ic.big{width:56px;height:56px;border-radius:16px}.rc-ic.cr.big{border-radius:50%}
+.auth .art{position:relative;overflow:hidden;background:radial-gradient(900px 500px at 10% -10%,#17405F 0%,transparent 60%),var(--ink)}
+.auth.a-creator .art{background:radial-gradient(800px 500px at 0% -10%,#7C4FE0 0%,transparent 60%),linear-gradient(160deg,#2A1263,#3E1F94)}
+.auth.a-brand .art{background:radial-gradient(800px 500px at 0% -10%,#3D86F2 0%,transparent 60%),linear-gradient(160deg,#0A2F6E,#124BA8)}
+.auth .art::after{content:'';position:absolute;width:420px;height:420px;border-radius:50%;right:-160px;bottom:-140px;background:rgba(255,255,255,.05);pointer-events:none}
+.auth .art>*{position:relative;z-index:1}
+.auth .art h1{font-size:clamp(30px,3.2vw,42px);max-width:14em}
+.art-pts{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:12px;color:#E4ECF2}
+.art-pts li{display:flex;gap:12px;align-items:flex-start}.art-pts .i{width:18px;height:18px;color:var(--gold);margin-top:3px;flex:none;stroke-width:2.6}
+.art-card{max-width:380px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:10px}
+.art-card small{color:#C5D2DC}.art-pill{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+.auth .formside{position:relative;align-content:start;justify-items:center;padding:28px 32px 48px;grid-template-rows:auto 1fr}
+.auth .formside>form,.auth .formside>.col{align-self:center;margin-top:12px}
+.auth-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.auth-top .hm-brand{display:none;align-items:center;gap:10px;font-family:var(--f-d);font-weight:700;font-size:18px}
+.auth-top .hm-link{margin-left:auto;font-weight:700;color:var(--pri-d);text-decoration:underline;text-underline-offset:4px}
+.auth form h1{font-size:32px}
+.fs{font-size:15px;font-weight:800;padding-top:10px;margin-top:4px;border-top:1px solid var(--line);color:var(--ink)}
+.divider{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13.5px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
+.rolelink,.rolecard{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.rolelink b,.rolecard b{display:block;font-size:15px}.rolelink small,.rolecard small{display:block;color:var(--mut);font-weight:500;line-height:1.3}
+.rolelink.cr:hover{border-color:var(--cr)}.rolelink.br:hover{border-color:var(--br)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rolecard{cursor:pointer}.rolecard.cr[aria-pressed=true]{border-color:var(--cr);box-shadow:0 0 0 4px var(--cr-t);background:var(--cr-t)}
+.rolecard.br[aria-pressed=true]{border-color:var(--br);box-shadow:0 0 0 4px var(--br-t);background:var(--br-t)}
+.pwm{display:flex;align-items:center;gap:10px;margin-top:-8px}.pwm .meter{flex:1}
+.meter.s0 .a,.meter.s1 .a{background:var(--bad)}.meter.s2 .a{background:var(--gold)}.meter.s3 .a,.meter.s4 .a{background:var(--pri)}
+.auth.a-creator .btn:not(.sec):not(.ghost):not(.w){background:var(--cr)}.auth.a-creator .btn:not(.sec):not(.ghost):not(.w):hover:not(:disabled){background:var(--cr-d)}
+.auth.a-brand .btn:not(.sec):not(.ghost):not(.w){background:var(--br)}.auth.a-brand .btn:not(.sec):not(.ghost):not(.w):hover:not(:disabled){background:var(--br-d)}
+.auth.a-creator .btn:disabled,.auth.a-brand .btn:disabled{opacity:.55}
+@media (max-width:900px){
+  .auth-top .hm-brand{display:inline-flex}.auth .formside{padding:20px 18px 40px}
+  .auth form{width:100%}
+}
+@media (max-width:560px){.roles{grid-template-columns:1fr}.auth form h1{font-size:28px}}
