@@ -91,7 +91,7 @@ export default function AdminHome() {
               <Card title="Recent activity" actions={<Link href="/admin/audit" className="strong" style={{ color: 'var(--pri)' }}>See all</Link>}>
                 {d.recent.length === 0 ? <p className="mut" style={{ margin: 0 }}>Nothing yet.</p> : (
                   <div className="feed">{d.recent.map((e) => { const a = describeAction(e.action); return (
-                    <div key={e.id} className="fi"><span className="ic2"><Icon n={a.icon} /></span>
+                    <div key={e.id} className="fi"><span className={`ic2 ac-${a.icon}`}><Icon n={a.icon} /></span>
                       <div><div><b>{e.actor ?? 'System'}</b> {a.verb} {e.target && (e.targetUserId && e.targetRole ? <Link href={profileHref(e.targetRole, e.targetUserId)} className="strong" style={{ color: 'var(--pri)' }}>{e.target}</Link> : <b>{e.target}</b>)}</div><small>{ago(e.at)}</small></div>
                     </div>); })}</div>)}
               </Card>

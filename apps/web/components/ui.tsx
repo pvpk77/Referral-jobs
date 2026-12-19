@@ -134,10 +134,16 @@ export function Progress({ pct, mark }: { pct: number; mark?: number }) {
   );
 }
 
+/** A thin horizontal gauge for a 0–100 score, coloured by health like the rings. */
+export const Meter = ({ pct }: { pct: number }) => {
+  const v = Math.max(0, Math.min(100, pct));
+  return <span className="meter" aria-hidden="true"><i className={v >= 70 ? 'hi' : v >= 40 ? 'mid' : 'lo'} style={{ width: `${v}%` }} /></span>;
+};
+
 export function Ring({ pct, label }: { pct: number; label?: string }) {
   const c = 2 * Math.PI * 22;
   return (
-    <div className="rw"><svg className="ring" viewBox="0 0 56 56" aria-hidden="true"><circle className="rt" cx="28" cy="28" r="22" /><circle className="rv" cx="28" cy="28" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} /></svg><span>{label ?? `${Math.round(pct)}%`}</span></div>
+    <div className="rw"><svg className="ring" viewBox="0 0 56 56" aria-hidden="true"><circle className="rt" cx="28" cy="28" r="22" /><circle className={`rv ${pct >= 70 ? "hi" : pct >= 40 ? "mid" : "lo"}`} cx="28" cy="28" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} /></svg><span>{label ?? `${Math.round(pct)}%`}</span></div>
   );
 }
 

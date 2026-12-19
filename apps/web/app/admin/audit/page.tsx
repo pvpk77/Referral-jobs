@@ -24,7 +24,7 @@ export default function Audit() {
         return days.map(([d, items]) => (
           <section key={d}><h3 className="day">{d}</h3>
             <Card className="pad0"><div className="feed" style={{ padding: '0 18px' }}>{items.map((r) => { const x = describeAction(r.action); const isSetting = r.entity === 'setting'; return (
-              <div key={r.id} className="fi"><span className="ic2"><Icon n={x.icon} /></span>
+              <div key={r.id} className="fi"><span className={`ic2 ac-${x.icon}`}><Icon n={x.icon} /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="row wrap" style={{ gap: 8 }}><b>{r.actor ?? 'System'}</b><span>{x.verb}</span>
                     {r.targetUserId && r.targetRole ? <PersonLink id={r.targetUserId} role={r.targetRole} name={r.target ?? 'Account'} size={24} /> : r.target ? <b>{r.target}</b> : null}</div>

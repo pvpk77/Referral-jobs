@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { ago, date, dateTime, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 import { safeHref } from '@/lib/safe';
-import { Async, Avatar, Card, Empty, Field, Icon, Pill, Progress, RoleBadge, Stat } from './ui';
+import { Async, Avatar, Card, Empty, Field, Icon, Pill, Progress, RoleBadge, Stat, Meter } from './ui';
 import { Back, DecisionModal, describeAction, Kv, SuspendModal } from './adminbits';
 
 type Channel = { platform?: string; url: string; followers?: number };
@@ -33,7 +33,7 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
         const u = x.user; const who = { id: u.id, role: u.role, name: x.kind === 'brand' ? x.profile.businessName : u.name };
         return (
           <>
-            <section className="card hero" style={{ background: 'linear-gradient(135deg,#fff,' + (x.kind === 'creator' ? 'var(--cr-t)' : 'var(--br-t)') + ')', color: 'var(--ink)' }}>
+            <section className="card hero" style={{ background: 'linear-gradient(100deg,#fff 40%,' + (x.kind === 'creator' ? 'var(--cr-t)' : 'var(--br-t)') + ')', color: 'var(--ink)' }}>
               <div className="prof">
                 <Avatar role={u.role} name={who.name} size={72} />
                 <div style={{ flex: 1, minWidth: 220 }}>
@@ -53,14 +53,14 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
             </section>
 
             {x.kind === 'creator' ? (
-              <div className="grid g4">
+              <div className="grid g4 strip">
                 <Stat tone="creator" icon="wallet" label="In wallet" value={inr(x.money.walletPaise)} note={`${inr(x.money.inPayoutPaise)} in a payout request`} />
                 <Stat tone="money" icon="bank" label="Paid out so far" value={inr(x.money.paidPaise)} note={`${inr(x.money.earnedPaise)} earned in total`} />
                 <Stat tone="work" icon="shield" label="Claims" value={`${x.claims.approved} approved`} note={`${x.claims.rejected} rejected, ${x.claims.pending} waiting`} />
-                <Stat tone="creator" icon="star" label="Reliability" value={`${x.profile.reliability}/100`} note={`Profile strength ${x.profile.strength}/100`} />
+                <Stat tone="creator" icon="star" label="Reliability" value={<>{x.profile.reliability}<span className="of">/100</span></>} note={<span className="meters"><Meter pct={x.profile.reliability} /><span>Profile strength {x.profile.strength}/100</span><Meter pct={x.profile.strength} /></span>} />
               </div>
             ) : (
-              <div className="grid g4">
+              <div className="grid g4 strip">
                 <Stat tone="brand" icon="wallet" label="Wallet credit" value={inr(x.money.walletPaise)} note={`${inr(x.money.heldPaise)} set aside for campaigns`} />
                 <Stat tone="money" icon="bank" label="Spent on delivered views" value={inr(x.money.spentPaise)} />
                 <Stat tone="work" icon="layers" label="Plan" value={x.plan?.name ?? 'None'} note={x.plan ? `Valid until ${date(x.plan.expiresAt)}. ${x.plan.used} of ${x.plan.limit ?? 'unlimited'} campaigns used` : 'Has not bought a plan'} />
@@ -126,7 +126,7 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
                 </Card>
                 <Card title="History">
                   {x.history.length === 0 ? <p className="mut" style={{ margin: 0 }}>Nothing recorded.</p> : <div className="feed">{x.history.map((h) => { const a = describeAction(h.action); return (
-                    <div key={h.id} className="fi"><span className="ic2"><Icon n={a.icon} /></span><div><div><b>{h.actor ?? 'System'}</b> {a.verb}</div>{h.reason && <q>{h.reason}</q>}<small>{dateTime(h.at)}</small></div></div>); })}</div>}
+                    <div key={h.id} className="fi"><span className={`ic2 ac-${a.icon}`}><Icon n={a.icon} /></span><div><div><b>{h.actor ?? 'System'}</b> {a.verb}</div>{h.reason && <q>{h.reason}</q>}<small>{dateTime(h.at)}</small></div></div>); })}</div>}
                 </Card>
               </div>
             </div>

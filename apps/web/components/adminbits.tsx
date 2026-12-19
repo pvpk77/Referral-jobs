@@ -69,18 +69,57 @@ export function SuspendModal({ who, restore, onClose, onDone }: { who: PersonRef
 }
 
 /** Two bars per day (all visits, counted views). No library: plain boxes sized by percentage. */
-export function BarChart({ data }: { data: { label: string; a: number; b: number }[] }) {
-  const max = Math.max(1, ...data.map((d) => d.a));
+/** Rounds an axis maximum up to 1, 2, 2.5 or 5 times a power of ten, so gridlines land on clean numbers. */
+function niceStep(max: number) {
+  const raw = Math.max(1, max) / 4; const p = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 2.5, 5, 10].find((m) => m * p >= raw) ?? 10) * p;
+}
+const DAY = 86400_000;
+const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
+const short = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Visits per day: counted views stacked inside all visits. Missing days are filled in as zero so the
+ *  time axis is honest, and hovering or focusing a day shows its exact numbers. */
+export function BarChart({ data, days = 14 }: { data: { label: string; a: number; b: number }[]; days?: number }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const byKey = new Map(data.map((d) => [d.label.slice(0, 10), d]));
+  const dated = data.every((d) => /^\d{4}-\d{2}-\d{2}/.test(d.label));
+  const end = dated && data.length ? Math.max(Date.now(), ...data.map((d) => Date.parse(d.label.slice(0, 10)))) : Date.now();
+  const rows = dated
+    ? Array.from({ length: days }, (_, i) => { const k = dayKey(end - (days - 1 - i) * DAY); const d = byKey.get(k); return { k, a: d?.a ?? 0, b: d?.b ?? 0 }; })
+    : data.map((d) => ({ k: d.label, a: d.a, b: d.b }));
+  const step = niceStep(Math.max(...rows.map((r) => r.a), 0));
+  const top = step * 4; const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
+  const tb = rows.reduce((s, r) => s + r.b, 0); const ta = rows.reduce((s, r) => s + r.a, 0);
+  const empty = ta === 0; const every = rows.length > 10 ? 3 : 1;
+  const h = hover === null ? null : rows[hover]!;
   return (
-    <div>
-      <div className="bars" role="img" aria-label="Visits and counted views for the last 14 days">
-        {data.map((d) => (
-          <div key={d.label} className="bar-c" title={`${d.label}: ${d.b} counted of ${d.a} visits`}>
-            <div className="bar-a" style={{ height: `${(d.a / max) * 100}%` }}><i style={{ height: d.a ? `${(d.b / d.a) * 100}%` : 0 }} /></div>
-            <small>{d.label.slice(8)}</small>
-          </div>))}
+    <div className="vc">
+      <div className="vc-legend">
+        <span className="key k-b">Counted views<b>{tb.toLocaleString('en-IN')}</b></span>
+        <span className="key k-a">Other visits<b>{(ta - tb).toLocaleString('en-IN')}</b></span>
       </div>
-      <div className="row" style={{ gap: 16, marginTop: 8 }}><span className="key k-b">Counted views</span><span className="key k-a">Other visits</span></div>
+      <div className="vc-plot">
+        <div className="vc-y" aria-hidden="true">{ticks.map((t) => <span key={t} style={{ bottom: `${(t / top) * 100}%` }}>{t >= 1000 ? `${+(t / 1000).toFixed(1)}k` : t}</span>)}</div>
+        <div className="vc-area" onMouseLeave={() => setHover(null)}>
+          {ticks.map((t) => <i key={t} className={`vc-g${t === 0 ? ' z' : ''}`} style={{ bottom: `${(t / top) * 100}%` }} />)}
+          <div className="vc-bars" role="list" aria-label={`Visits per day, last ${rows.length} days`}>
+            {rows.map((r, i) => (
+              <button key={r.k} role="listitem" className={`vc-c${hover === i ? ' on' : ''}${hover !== null && hover !== i ? ' dim' : ''}`}
+                aria-label={`${short(r.k)}: ${r.b} counted of ${r.a} visits`} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
+                <span className="vc-a" style={{ height: `${(r.a / top) * 100}%` }}><span className="vc-b" style={{ height: r.a ? `${(r.b / r.a) * 100}%` : 0 }} /></span>
+              </button>))}
+          </div>
+          {h && (
+            <div className={`vc-tip${hover! > rows.length / 2 ? ' l' : ''}`} style={{ left: `${((hover! + 0.5) / rows.length) * 100}%` }}>
+              <b>{dated ? short(h.k) : h.k}</b>
+              <span><i className="d b" />Counted<em>{h.b.toLocaleString('en-IN')}</em></span>
+              <span><i className="d a" />Other<em>{(h.a - h.b).toLocaleString('en-IN')}</em></span>
+            </div>)}
+          {empty && <div className="vc-empty">No visits in this period yet</div>}
+        </div>
+      </div>
+      <div className="vc-x" aria-hidden="true">{rows.map((r, i) => <span key={r.k}>{i % every === (rows.length - 1) % every ? (dated ? short(r.k) : r.k) : ''}</span>)}</div>
     </div>
   );
 }
