@@ -1,4 +1,4 @@
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/outfit';
 import '@fontsource-variable/hanken-grotesk';
 import '@rj/ui/styles.css';
 import type { Metadata } from 'next';

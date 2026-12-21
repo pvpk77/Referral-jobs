@@ -17,7 +17,7 @@ const payoutSchema = z.discriminatedUnion('method', [
 ]);
 const profileSchema = z.object({
   displayName: z.string().min(1).max(120).optional(), phone: z.string().max(25).nullable().optional(), emailNotifications: z.boolean().optional(),
-  city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), avgViews: z.number().int().min(0).max(1_000_000_000).nullable().optional(), niches: z.array(z.string().max(40)).max(10).optional(),
+  city: z.string().max(80).nullable().optional(), languages: z.array(z.string().max(40)).max(10).optional(), avgViews: z.number().int().min(0).max(1_000_000_000).nullable().optional(), listed: z.boolean().optional(), niches: z.array(z.string().max(40)).max(10).optional(),
   channels: z.array(z.object({ platform: z.string().min(1).max(40), url: webUrl(300), followers: z.number().int().min(0).max(1_000_000_000).optional() })).max(8).optional(),
   audienceNotes: z.string().max(1000).nullable().optional(),
   businessName: z.string().min(1).max(160).optional(), businessType: z.string().max(80).nullable().optional(), contactName: z.string().max(120).nullable().optional(),

@@ -9,7 +9,7 @@ export interface Channel { platform: string; url: string; followers?: number }
 export interface ProfileInput {
   displayName?: string; phone?: string | null; emailNotifications?: boolean;
   // creator
-  city?: string | null; languages?: string[]; avgViews?: number | null; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null;
+  city?: string | null; languages?: string[]; avgViews?: number | null; listed?: boolean; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null;
   // brand
   businessName?: string; businessType?: string | null; contactName?: string | null; website?: string | null; gstin?: string | null; address?: string | null;
 }
@@ -19,7 +19,7 @@ export async function getMyProfile(pool: Pool, user: SessionUser) {
   const u = (await pool.query('select display_name as "displayName", email, phone, status::text as status, email_notifications as "emailNotifications" from users where id = $1', [user.id])).rows[0];
   if (user.role === 'creator') {
     const p = (await pool.query(
-      `select city, languages, niches, channels, audience_notes as "audienceNotes", avg_views as "avgViews", (pan_encrypted is not null) as "hasPan", profile_strength as "profileStrength", reliability_score as "reliabilityScore" from creator_profiles where user_id = $1`, [user.id])).rows[0];
+      `select city, languages, niches, channels, audience_notes as "audienceNotes", avg_views as "avgViews", listed, (pan_encrypted is not null) as "hasPan", profile_strength as "profileStrength", reliability_score as "reliabilityScore" from creator_profiles where user_id = $1`, [user.id])).rows[0];
     return { ...u, role: 'creator' as const, ...p };
   }
   const p = (await pool.query(
@@ -54,6 +54,7 @@ export async function updateMyProfile(pool: Pool, user: SessionUser, input: Prof
       if (input.channels !== undefined) p.push(['channels', JSON.stringify(input.channels)]);
       if (input.audienceNotes !== undefined) p.push(['audience_notes', input.audienceNotes || null]);
       if (input.avgViews !== undefined) p.push(['avg_views', input.avgViews]);
+      if (input.listed !== undefined) p.push(['listed', input.listed]);
       if (p.length) await c.query(`update creator_profiles set ${p.map(([k], i) => `${k} = $${i + 2}`).join(', ')} where user_id = $1`, [user.id, ...p.map(([, v]) => v)]);
     } else {
       const map: [keyof ProfileInput, string][] = [['businessName', 'business_name'], ['businessType', 'business_type'], ['contactName', 'contact_name'], ['website', 'website'], ['gstin', 'gstin'], ['address', 'address']];

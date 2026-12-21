@@ -41,3 +41,12 @@ export function ago(d: string | Date): string {
   if (s < 172800) return 'yesterday';
   return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
+
+/** 1,240 -> 1.2K, 3,40,000 -> 3.4L, 1,20,00,000 -> 1.2Cr. Indian short forms for follower counts. */
+export const compact = (n: number | null | undefined) => {
+  const v = n ?? 0;
+  if (v >= 1e7) return `${+(v / 1e7).toFixed(1)}Cr`;
+  if (v >= 1e5) return `${+(v / 1e5).toFixed(1)}L`;
+  if (v >= 1e3) return `${+(v / 1e3).toFixed(1)}K`;
+  return String(v);
+};

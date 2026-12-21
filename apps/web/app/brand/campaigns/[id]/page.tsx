@@ -5,11 +5,11 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { date, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
+import { Avatar, Async, Card, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
 import { BarChart } from '@/components/adminbits';
 import type { BrandCampaign } from '@/lib/brand';
 
-type Campaign = BrandCampaign;
+type Campaign = BrandCampaign & { preferred?: { id: string; name: string; avatarUrl: string | null }[] };
 interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
 function timeline(c: Campaign): StepItem[] {
   const t = c.task?.status;
@@ -43,6 +43,7 @@ export default function CampaignDetail() {
                   {['completed', 'rejected', 'cancelled'].includes(c.status) && <Link className="btn sm" href={`/brand/campaigns/new?from=${c.id}`}>{c.status === 'completed' ? 'Run again' : 'Edit and resubmit'}</Link>}
                 </div>
                 {c.task && <div><div className="tc-views"><b>{num(got)}</b><span className="mut">of {num(c.viewsTarget)} views delivered</span><span className="pct">{Math.min(100, Math.round((got / c.viewsTarget) * 100))}%</span></div><div style={{ marginTop: 10 }}><Progress pct={(got / c.viewsTarget) * 100} /></div></div>}
+                {(c.preferred?.length ?? 0) > 0 && <div className="asked"><small className="mut">Creators you requested</small><div className="avs">{c.preferred!.map((p) => <Link key={p.id} href={`/brand/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={32} src={p.avatarUrl} /></Link>)}</div></div>}
                 {c.rejectionReason && <div className="note bad">Rejected: {c.rejectionReason}. Nothing was charged.</div>}
                 {c.status === 'submitted' && <div className="note info">Waiting for our team to review. Your offer stays reserved in your wallet until then.</div>}
                 {(c.description || c.imageUrl) && <div className="brief">{c.imageUrl && <img src={c.imageUrl} alt="Campaign picture" />}{c.description && <div className="caption"><small className="mut">Your note to creators</small><p>{c.description}</p></div>}</div>}

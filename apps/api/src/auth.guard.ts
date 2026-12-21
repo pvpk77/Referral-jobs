@@ -14,7 +14,7 @@ export interface AuthedRequest { cookies?: Record<string, string>; user?: Sessio
  *  Anything that moves money or work (tasks, campaigns, payments, payouts) waits for approval. */
 const OPEN_WHILE_UNVERIFIED = [
   /^\/auth\//, /^\/me\/profile$/, /^\/me\/verification$/, /^\/me\/uploads$/, /^\/me\/notifications\/read$/,
-  /^\/me\/payout-details$/, /^\/creator\/pan$/, /^\/support\/tickets(\/[^/]+\/(reply|close))?$/,
+  /^\/me\/payout-details$/, /^\/creator\/pan$/, /^\/brand\/saved-creators\/[^/]+$/, /^\/support\/tickets(\/[^/]+\/(reply|close))?$/,
 ];
 
 @Injectable()

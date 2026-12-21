@@ -6,13 +6,13 @@ import { useAction, useApi } from '@/lib/hooks';
 import { safeHref } from '@/lib/safe';
 import Link from 'next/link';
 import { daysLeft } from '@/lib/format';
-import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, Progress } from '@/components/ui';
+import { Async, Avatar, Card, Empty, Field, Icon, Modal, Page, Pill, Progress } from '@/components/ui';
 import { PersonLink } from '@/components/adminbits';
 
 interface Row { id: string; title: string; status: string; viewsTarget: number; budgetPaise: number; createdAt: string; brand: string | null; brandId: string; category: string | null;
   task: null | { id: string; status: string; eligibleViews: number; rewardPaise: number; deadlineAt: string; creator: string | null; creatorId: string | null } }
 const VIEWS: [string, string][] = [['review', 'Needs review'], ['running', 'Running'], ['finished', 'Finished'], ['rejected', 'Rejected']];
-interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; targetBudgetPaise: number; imageUrl: string | null; brandAvatarUrl: string | null; walletPaise: number; pastCampaigns: number }
+interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; targetBudgetPaise: number; imageUrl: string | null; brandAvatarUrl: string | null; preferred: { id: string; name: string; avatarUrl: string | null }[]; walletPaise: number; pastCampaigns: number }
 
 export default function AdminCampaigns() {
   const list = useApi<Camp[]>('/admin/campaigns?status=submitted');
@@ -52,6 +52,7 @@ export default function AdminCampaigns() {
             <div className="rv-b">
               {c.imageUrl && <a href={c.imageUrl} target="_blank" rel="noreferrer" className="rv-img"><img src={c.imageUrl} alt="Campaign picture" /></a>}
               <PersonLink id={c.brandId} role="brand" src={c.brandAvatarUrl} name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} />
+              {c.preferred.length > 0 && <div className="asked"><small className="mut">Brand asked for</small><div className="avs">{c.preferred.map((p) => <Link key={p.id} href={`/admin/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={30} src={p.avatarUrl} /></Link>)}</div></div>}
               <div className="rv-deal">
                 <div><small>Views wanted</small><b>{num(c.viewsTarget)}</b></div>
                 <div><small>Budget</small><b>{inr(c.budgetPaise)}</b></div>

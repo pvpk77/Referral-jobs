@@ -9,6 +9,7 @@ import { isSettlementWindow } from './window.js';
 import type { SessionUser } from './auth.js';
 import { enqueue } from './notify.js';
 import { checkCampaignImage, mediaUrl } from './uploads.js';
+import { preferredFor, setPreferredCreators } from './directory.js';
 
 const requireRole = (u: SessionUser, role: 'brand' | 'admin' | 'creator') => { if (u.role !== role) throw forbidden(`${role}s only`); };
 
@@ -29,7 +30,7 @@ export async function offerCheck(pool: Pool, viewsTarget: number, budgetPaise: n
   return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews, offerOk: viewsTarget > 0 && budgetPaise >= q.minBudgetPaise };
 }
 
-export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number; imageKey?: string | null }
+export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number; imageKey?: string | null; preferredCreatorIds?: string[] }
 
 function checkUrl(u: string) {
   try {
@@ -65,6 +66,7 @@ export async function submitCampaign(pool: Pool, brand: SessionUser, input: Camp
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
       [brand.id, sub.id, input.title.trim(), input.targetUrl, input.category ?? null, input.description ?? null, input.viewsTarget, input.budgetPaise, image]);
     const id: string = ins.rows[0].id;
+    if (input.preferredCreatorIds?.length) await setPreferredCreators(c, brand, id, input.preferredCreatorIds);
     const hold = await c.query(`insert into accounts (kind, campaign_id) values ('campaign_hold', $1) returning id`, [id]);
     try {
       await postTransaction(c, {
@@ -156,7 +158,9 @@ export async function brandCampaigns(pool: Pool, brand: SessionUser) {
        from campaigns c left join tasks t on t.campaign_id = c.id
        left join lateral (select delivery_pct, charge_paise from claims where task_id = t.id and status = 'approved' order by decided_at desc limit 1) cl on true
       where c.brand_id = $1 order by c.created_at desc`, [brand.id]);
+  const pref = await preferredFor(pool, r.rows.map((x) => x.id));
   return r.rows.map((x) => ({
+    preferred: pref.get(x.id) ?? [],
     id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, description: x.description as string | null, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
     status: x.status, rejectionReason: x.rejection_reason, createdAt: x.created_at, imageUrl: mediaUrl(x.image_key),
     task: x.task_id && { id: x.task_id, status: x.task_status, eligibleViews: x.eligible_views, deadlineAt: x.deadline_at },
@@ -176,7 +180,9 @@ export async function adminCampaigns(pool: Pool, admin: SessionUser, status = 's
       where c.status = $1 order by c.created_at`, [status]);
   const min = await getSetting(pool, 'min_paise_per_1000_views', 10000);
   const target = await getSetting(pool, 'suggested_paise_per_1000_views', 15000);
+  const pref = await preferredFor(pool, r.rows.map((x) => x.id));
   return r.rows.map((x) => ({
+    preferred: pref.get(x.id) ?? [],
     id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
     businessName: x.business_name, brandId: x.brand_id, website: x.website, plan: x.plan_name, createdAt: x.created_at, walletPaise: Number(x.wallet ?? 0), pastCampaigns: Number(x.past),
     minBudgetPaise: Math.ceil((x.views_target * min) / 1000),
@@ -196,7 +202,8 @@ export async function suggestAssignments(pool: Pool, admin: SessionUser): Promis
   requireRole(admin, 'admin');
   const cap = await getSetting(pool, MAX_LABEL, 3);
   const tasks = await pool.query(
-    `select t.id, c.title, c.category from tasks t join campaigns c on c.id = t.campaign_id where t.status = 'posted' order by t.deadline_at`);
+    `select t.id, c.title, c.category, coalesce((select array_agg(p.creator_id::text) from campaign_preferred_creators p where p.campaign_id = c.id), '{}') as wanted
+       from tasks t join campaigns c on c.id = t.campaign_id where t.status = 'posted' order by t.deadline_at`);
   const creators = await pool.query(
     `select u.id, u.display_name, cp.niches, cp.profile_strength, cp.reliability_score,
             (select count(*)::int from task_assignments a where a.creator_id = u.id and a.status = 'active') as active,
@@ -214,10 +221,11 @@ export async function suggestAssignments(pool: Pool, admin: SessionUser): Promis
       const profile = 20 * (cr.profile_strength / 100);
       const capacity = 15 * (1 - active / cap);
       const past = 10 * Math.min(1, cr.done / 5);
-      const score = Math.round((fit + reliability + profile + capacity + past) * 10) / 10;
+      const asked = (t.wanted as string[]).includes(cr.id) ? 100 : 0; // the brand picked this creator: they come first when free
+      const score = Math.round((fit + reliability + profile + capacity + past + asked) * 10) / 10;
       if (!best || score > best.score) {
         best = { taskId: t.id, campaignTitle: t.title, creatorId: cr.id, creatorName: cr.display_name, score,
-          breakdown: { categoryFit: fit, reliability: Math.round(reliability * 10) / 10, profile: Math.round(profile * 10) / 10, capacity: Math.round(capacity * 10) / 10, pastPerformance: past } };
+          breakdown: { categoryFit: fit, reliability: Math.round(reliability * 10) / 10, profile: Math.round(profile * 10) / 10, capacity: Math.round(capacity * 10) / 10, pastPerformance: past, brandRequest: asked } };
       }
     }
     if (best) { out.push(best); used.set(best.creatorId, used.get(best.creatorId)! + 1); }

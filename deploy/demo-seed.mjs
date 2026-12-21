@@ -35,6 +35,8 @@ async function person(key, kind, o, decision = 'approve', reason) {
   const email = `${key}@demo.rj.test`;
   let r = await call('POST', `/auth/register/${kind}`, { acceptTerms: true, password: PW, email, ...o });
   if (r.status < 300) {
+    // Staging shows sign-up codes on screen (SHOW_EMAIL_CODES=true); use it so waiting accounts appear in Registrations.
+    if (r.j.testCode && !decision) await call('POST', '/auth/verify-email', { email, code: r.j.testCode });
     if (decision) must(await call('POST', `/admin/users/${r.j.id}/decision`, decision === 'reject' ? { decision, reason } : { decision }, admin), `${decision} ${key}`);
   }
   const list = (await call('GET', `/admin/users?role=${kind}`, null, admin)).j;
@@ -55,6 +57,14 @@ await person('northwind', 'brand', { displayName: 'Meera Nair', businessName: 'N
 await person('brightpath', 'brand', { displayName: 'Sam Joseph', businessName: 'BrightPath Academy', website: 'https://brightpath.example', businessType: 'Education' });
 await person('greenleaf', 'brand', { displayName: 'Anil Kapoor', businessName: 'Greenleaf Foods', website: 'https://greenleaf.example', gstin: '27AAACG1234H1ZP', businessType: 'Food and beverage', address: '4 Park Street, Mumbai 400001' });
 await person('urbannest', 'brand', { displayName: 'Pooja Shah', businessName: 'UrbanNest Realty', website: 'https://urbannest.example', businessType: 'Real estate' }, null);
+const about = {
+  asha: [3200, 'Students and freshers in Pune and Mumbai who follow me for job alerts and interview tips.'],
+  ravi: [21000, 'Telugu-speaking college students and young professionals, mostly Hyderabad and Vijayawada.'],
+  kiran: [4100, 'Food lovers in coastal Karnataka, 18 to 34, who watch reels about local places.'],
+  divya: [1600, 'Kerala graduates looking for their first job, many in Kochi and Thiruvananthapuram.'],
+  meena: [900, 'Young women in Chennai interested in everyday fashion.'],
+};
+for (const [k, [avgViews, audienceNotes]] of Object.entries(about)) if (people[k]?.cookie) await call('PUT', '/me/profile', { avgViews, audienceNotes, phone: '9876500000' }, people[k].cookie);
 for (const [k, s] of [['asha', 85], ['ravi', 70], ['kiran', 55], ['divya', 40], ['meena', 30]]) await call('PUT', `/admin/creators/${people[k].id}/profile-strength`, { strength: s }, admin);
 if (people.meena.cookie) await call('POST', `/admin/users/${people.meena.id}/suspend`, { reason: 'Reported for buying fake followers.' }, admin);
 say('people ok');

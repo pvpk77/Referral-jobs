@@ -1,16 +1,16 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminCampaigns, adminCampaignList, adminTasks, assignTask, brandCampaigns, offerCheck, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
+  adminCampaigns, adminCampaignList, adminTasks, assignTask, brandCampaigns, offerCheck, browseCreators, creatorCard, saveCreator, setPreferredCreators, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
 
 const campaignSchema = z.object({
   title: z.string().min(1).max(160), targetUrl: webUrl(), category: z.string().max(60).optional(), description: z.string().max(2000).optional(),
-  viewsTarget: z.number().int().positive(), budgetPaise: z.number().int().positive(), imageKey: z.string().regex(/^[a-z0-9]{24}\.webp$/).nullable().optional(),
+  viewsTarget: z.number().int().positive(), budgetPaise: z.number().int().positive(), imageKey: z.string().regex(/^[a-z0-9]{24}\.webp$/).nullable().optional(), preferredCreatorIds: z.array(z.string().uuid()).max(5).optional(),
 });
 const approveSchema = z.object({
   decision: z.enum(['approve', 'reject']),
@@ -27,6 +27,28 @@ export class CampaignsController {
   // ----- brand -----
   @Roles('brand') @Get('brand/offer-check')
   offer(@Query('views') views: string, @Query('budget') budget: string) { return offerCheck(this.pool, Number(views) || 0, Number(budget) || 0); }
+
+  // ----- creator directory -----
+  @Roles('brand') @Get('brand/creators')
+  directory(@Req() req: AuthedRequest, @Query() q: Record<string, string>) {
+    const sort = ['best', 'followers', 'reliability', 'delivered'].includes(q.sort ?? '') ? q.sort as 'best' : 'best';
+    return browseCreators(this.pool, req.user!, { q: q.q?.slice(0, 80), niche: q.niche?.slice(0, 40), language: q.language?.slice(0, 40), city: q.city?.slice(0, 80), minViews: Number(q.minViews) || undefined, sort, saved: q.saved === '1' });
+  }
+
+  @Roles('brand') @Get('brand/creators/:id')
+  creatorCard(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return creatorCard(this.pool, req.user!, id); }
+
+  @Roles('brand') @Put('brand/saved-creators/:id') @HttpCode(204)
+  async save(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { await saveCreator(this.pool, req.user!, id, true); }
+
+  @Roles('brand') @Delete('brand/saved-creators/:id') @HttpCode(204)
+  async unsave(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { await saveCreator(this.pool, req.user!, id, false); }
+
+  @Roles('brand') @Put('brand/campaigns/:id/preferred-creators') @HttpCode(204)
+  async prefer(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const { creatorIds } = z.object({ creatorIds: z.array(z.string().uuid()).max(5) }).parse(body);
+    await setPreferredCreators(this.pool, req.user!, id, creatorIds);
+  }
 
   @Roles('brand') @Get('brand/campaigns')
   mine(@Req() req: AuthedRequest) { return brandCampaigns(this.pool, req.user!); }

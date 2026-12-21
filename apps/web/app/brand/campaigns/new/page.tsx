@@ -5,9 +5,10 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, useToast } from '@/lib/hooks';
-import { Card, Field, Icon, Modal, Page } from '@/components/ui';
+import { Avatar, Card, Field, Icon, Modal, Page } from '@/components/ui';
 import type { BrandCampaign } from '@/lib/brand';
 import { uploadPicture } from '@/lib/upload';
+import type { CreatorCard } from '@/components/CreatorCards';
 
 interface Offer { minViews: number; viewsOk: boolean; offerOk: boolean }
 interface Wallet { balancePaise: number; heldPaise: number; subscription: null | { campaignsLeft: number | null } }
@@ -17,7 +18,12 @@ export default function NewCampaign() {
   const router = useRouter();
   const wallet = useApi<Wallet>('/brand/wallet');
   const { run, busy } = useAction();
-  const from = useSearchParams().get('from');
+  const sp = useSearchParams();
+  const from = sp.get('from');
+  const want = sp.get('creator');
+  const savedList = useApi<CreatorCard[]>('/brand/creators?saved=1');
+  const wanted = useApi<CreatorCard>(want ? `/brand/creators/${want}` : null);
+  const [pref, setPref] = useState<string[]>(want ? [want] : []);
   const old = useApi<BrandCampaign[]>(from ? '/brand/campaigns' : null);
   const [confirm, setConfirm] = useState(false);
   const [f, setF] = useState({ title: '', targetUrl: '', category: 'jobs', description: '' });
@@ -91,6 +97,20 @@ export default function NewCampaign() {
                 </div>
               </div>
             </div>
+            {(() => {
+              const pool = [...(wanted.data ? [wanted.data] : []), ...(savedList.data ?? []).filter((c) => c.id !== want)];
+              return (
+                <div className="lb"><span>Creators you would like (optional)</span>
+                  {pool.length === 0
+                    ? <small className="mut">Save creators in <Link href="/brand/creators" className="strong">Find creators</Link> to pick them here. Our team picks the best match otherwise.</small>
+                    : <><div className="prefpick">{pool.map((c) => { const on = pref.includes(c.id); return (
+                        <button type="button" key={c.id} aria-pressed={on} className={on ? 'on' : ''} disabled={!on && pref.length >= 5}
+                          onClick={() => setPref(on ? pref.filter((x) => x !== c.id) : [...pref, c.id])}>
+                          <Avatar role="creator" name={c.name} size={36} src={c.avatarUrl} /><span><b>{c.name}</b><small>{c.niches.slice(0, 2).join(', ')}</small></span>{on && <Icon n="check" />}
+                        </button>); })}</div>
+                      <small className="mut">Up to 5. Our team assigns one of them if they are free.</small></>}
+                </div>);
+            })()}
             <Field label="Anything creators should know? (optional)"><textarea className="in" rows={4} placeholder="Example: We are hiring 20 support agents in Pune. Freshers welcome. Mention that walk-in is on Saturday." value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
             <div className="row wrap" style={{ gap: 12 }}><button className="btn" disabled={busy || !!why}>Review and send</button><Link className="btn sec" href="/brand">Cancel</Link>{why && <small className="mut">{why}</small>}</div>
           </form>
@@ -120,7 +140,7 @@ export default function NewCampaign() {
             <div className="grid g2"><div className="stat"><small>Views</small><b>{num(v)}</b></div><div className="stat"><small>Your offer</small><b>{inr(budgetPaise)}</b></div></div>
             <small className="mut">{inr(budgetPaise)} is reserved in your wallet while we review and while it runs. You are charged only for views delivered. If we reject it, nothing is charged.</small>
             <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setConfirm(false)}>Back</button>
-              <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api('/brand/campaigns', { body: { ...f, description: f.description || undefined, viewsTarget: v, budgetPaise, imageKey: img?.key ?? null } }), 'Campaign sent for review')) router.replace('/brand'); }}>Send for review</button></div>
+              <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api('/brand/campaigns', { body: { ...f, description: f.description || undefined, viewsTarget: v, budgetPaise, imageKey: img?.key ?? null, preferredCreatorIds: pref } }), 'Campaign sent for review')) router.replace('/brand'); }}>Send for review</button></div>
           </div>
         </Modal>)}
     </Page>

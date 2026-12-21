@@ -13,7 +13,7 @@ const NICHES = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'educati
 interface Channel { platform: string; url: string; followers?: number }
 interface P {
   role: 'creator' | 'brand'; displayName: string; email: string; phone: string | null; status: string;
-  city?: string | null; languages?: string[]; avgViews?: number | null; hasPan?: boolean; emailNotifications?: boolean; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null; profileStrength?: number; reliabilityScore?: number;
+  city?: string | null; languages?: string[]; avgViews?: number | null; hasPan?: boolean; emailNotifications?: boolean; listed?: boolean; niches?: string[]; channels?: Channel[]; audienceNotes?: string | null; profileStrength?: number; reliabilityScore?: number;
   businessName?: string; businessType?: string | null; contactName?: string | null; website?: string | null; gstin?: string | null; address?: string | null;
 }
 
@@ -167,6 +167,10 @@ function AccountTools({ d, reload }: { d: P; reload: () => void }) {
   return (
     <Card title="Notifications and data">
       <div className="col">
+        {d.role === 'creator' && <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={d.listed !== false} onChange={async (e) => { if (await run(() => api('/me/profile', { method: 'PUT', body: { listed: e.target.checked } }), e.target.checked ? 'Brands can find you' : 'Hidden from brands')) reload(); }} />
+          <span><b>Show my profile to brands</b><div className="mut">Brands see your photo, topics, follower counts and results. Never your links, email or phone.</div></span>
+        </label>}
         <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
           <input type="checkbox" checked={d.emailNotifications !== false} onChange={async (e) => { if (await run(() => api('/me/profile', { method: 'PUT', body: { emailNotifications: e.target.checked } }), e.target.checked ? 'Emails are on' : 'Emails are off')) reload(); }} />
           <span><b>Email me about updates</b><div className="mut">Tasks, approvals and payouts. The bell always shows them, and password emails are always sent.</div></span>

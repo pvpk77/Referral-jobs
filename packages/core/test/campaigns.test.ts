@@ -3,7 +3,7 @@ import { createTestDb, type TestDb } from '@rj/db/testing';
 import {
   DomainError, FakeGateway, adminTasks, assignTask, brandCampaigns, brandWalletView, budgetQuote, confirmCheckout, creatorTasks, decideCampaign,
   decideUser, hashPassword, isSettlementWindow, registerBrand, registerCreator, startPlanPurchase, startTopup, submitCampaign,
-  suggestAssignments, withdrawCampaign, type SessionUser,
+  suggestAssignments, withdrawCampaign, browseCreators, creatorCard, saveCreator, setPreferredCreators, type SessionUser,
 } from '../src/index.js';
 
 let db: TestDb;
@@ -157,5 +157,43 @@ describe('assignment', () => {
     await assignTask(db.pool, admin, tasks[1].id, c.id);
     await assignTask(db.pool, admin, tasks[2].id, c.id);
     expect(await code(assignTask(db.pool, admin, tasks[3].id, c.id))).toBe('creator_at_capacity');
+  });
+});
+
+describe('creator directory', () => {
+  it('shows verified, listed creators without links; saves and filters', async () => {
+    const b = await brandWithPlan();
+    const c1 = await newCreator(['fashion'], 90, 80);
+    await db.pool.query(`update creator_profiles set channels = $2, avg_views = 5000, languages = '{Telugu}' where user_id = $1`, [c1.id, JSON.stringify([{ platform: 'Instagram', url: 'https://instagram.com/secret', followers: 12000 }])]);
+    const hidden = await newCreator(['fashion']);
+    await db.pool.query('update creator_profiles set listed = false where user_id = $1', [hidden.id]);
+    const pending = await registerCreator(db.pool, { email: `p${++n}@example.test`, password: 'Passw0rd12345', displayName: 'Pending', niches: ['fashion'] });
+    const list = await browseCreators(db.pool, b, { niche: 'fashion' });
+    const ids = list.map((c) => c.id);
+    expect(ids).toContain(c1.id);
+    expect(ids).not.toContain(hidden.id);
+    expect(ids).not.toContain(pending);
+    const card = await creatorCard(db.pool, b, c1.id);
+    expect(card).toMatchObject({ followers: 12000, avgViews: 5000, languages: ['Telugu'], saved: false });
+    expect(JSON.stringify(card)).not.toContain('instagram.com/secret');
+    await saveCreator(db.pool, b, c1.id, true);
+    expect((await browseCreators(db.pool, b, { saved: true })).map((c) => c.id)).toEqual([c1.id]);
+    expect((await browseCreators(db.pool, b, { language: 'Hindi', niche: 'fashion' })).map((c) => c.id)).not.toContain(c1.id);
+    expect(await code(browseCreators(db.pool, c1, {}))).toBe('forbidden');
+  });
+
+  it('a brand request makes that creator the suggested match', async () => {
+    const b = await brandWithPlan();
+    const strong = await newCreator(['jobs'], 100, 100);
+    const asked = await newCreator(['travel'], 40, 20);
+    const id = await submitCampaign(db.pool, b, input({ preferredCreatorIds: [asked.id] }));
+    await decideCampaign(db.pool, admin, id, 'approve', { rewardPaise: 30000, deadlineAt: future() });
+    const task = (await adminTasks(db.pool, admin, 'posted')).find((t) => t.campaignId === id)!;
+    const s = (await suggestAssignments(db.pool, admin)).find((x) => x.taskId === task.id)!;
+    expect(s.creatorId).toBe(asked.id);
+    expect(s.breakdown.brandRequest).toBe(100);
+    expect(strong.id).not.toBe(s.creatorId);
+    expect(await code(setPreferredCreators(db.pool, b, id, Array(6).fill(asked.id).map((_, i) => i ? strong.id : asked.id)))).toBe(null);
+    expect(await code(setPreferredCreators(db.pool, { ...b, id: strong.id }, id, []))).toBe('not_found'); // not their campaign
   });
 });

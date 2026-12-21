@@ -9,7 +9,7 @@ import { LogoMark } from './Logo';
 import { Bell } from './Bell';
 
 export interface SubItem { href: string; label: string; badge?: number; tone?: 'creator' | 'brand' }
-export interface NavItem { href: string; label: string; icon: string; badge?: number; children?: SubItem[] }
+export interface NavItem { href: string; label: string; icon: string; badge?: number; children?: SubItem[]; /** shown in the phone tab bar */ tab?: boolean }
 export interface NavGroup { label?: string; items: NavItem[] }
 
 const MeCtx = createContext<{ me: Me | null; reload: () => void }>({ me: null, reload: () => {} });
@@ -46,6 +46,57 @@ function useIsOn() {
   };
 }
 
+/** Phones get four tabs within thumb reach and a More sheet with everything else, including sign out. */
+function MobileNav({ nav, on, onSignOut, me }: { nav: NavGroup[]; on: (h: string) => boolean; onSignOut: () => void; me: Me }) {
+  const [open, setOpen] = useState(false);
+  const path = usePathname();
+  useEffect(() => { setOpen(false); }, [path]);
+  const all = nav.flatMap((g) => g.items);
+  const tabs = (all.some((i) => i.tab) ? all.filter((i) => i.tab) : all).slice(0, 4);
+  const moreBadge = all.filter((i) => !tabs.includes(i)).reduce((s, i) => s + (i.badge ?? 0), 0);
+  const moreOn = !tabs.some((t) => on(t.href)) ;
+  return (
+    <>
+      <nav className="mnav" aria-label="Main">
+        {tabs.map((t) => (
+          <Link key={t.href} href={t.href} className={on(t.href) ? 'on' : ''} aria-current={on(t.href) ? 'page' : undefined}>
+            <span className="ic"><Icon n={t.icon} />{t.badge ? <span className="dot">{t.badge > 9 ? '9+' : t.badge}</span> : null}</span>{t.label}
+          </Link>))}
+        <button type="button" className={moreOn ? 'on' : ''} aria-expanded={open} onClick={() => setOpen(true)}>
+          <span className="ic"><Icon n="menu" />{moreBadge ? <span className="dot">{moreBadge > 9 ? '9+' : moreBadge}</span> : null}</span>More
+        </button>
+      </nav>
+      {open && (
+        <div className="sheet-bg" onClick={() => setOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="All pages" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-h"><Avatar role={me.role} name={me.displayName} size={40} src={me.avatarUrl} /><div><b>{me.displayName}</b><small className="mut">{me.email}</small></div><button className="x" aria-label="Close" onClick={() => setOpen(false)}><Icon n="x" /></button></div>
+            {nav.map((g, gi) => (
+              <div key={gi} className="sheet-g">{g.label && <small>{g.label}</small>}
+                {g.items.map((i) => <Link key={i.href} href={i.href} className={on(i.href) ? 'on' : ''}><Icon n={i.icon} />{i.label}{i.badge ? <span className="badge">{i.badge}</span> : null}</Link>)}
+              </div>))}
+            <button className="btn sec" onClick={onSignOut}><Icon n="out" />Sign out</button>
+          </div>
+        </div>)}
+    </>
+  );
+}
+
+/** Tables become stacked cards on phones. Each cell gets its column name so the stacked view keeps its labels. */
+function useStackedTables(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const label = () => document.querySelectorAll<HTMLTableElement>('.main table.tbl').forEach((t) => {
+      const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+      t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i] && td.getAttribute('data-label') !== heads[i]) td.setAttribute('data-label', heads[i]!); }));
+    });
+    label();
+    const mo = new MutationObserver(() => label());
+    const main = document.getElementById('main');
+    if (main) mo.observe(main, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [ready]);
+}
+
 function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavGroup[]; children: ReactNode; foot?: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -61,6 +112,8 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
       .catch(() => router.replace('/login'));
   }, [role, router]);
   useEffect(() => { load(); }, [load]);
+  useStackedTables(!!me);
+  const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); router.replace('/login'); };
 
   // Where are we? Used for the breadcrumb and the browser tab title.
   let crumb: string[] = [];
@@ -124,12 +177,13 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
             <Avatar role={role} name={me.displayName} size={38} src={me.avatarUrl} />
             <div><b>{me.displayName}</b><small>{role === 'admin' ? 'Administrator' : role === 'creator' ? 'Creator account' : 'Brand account'}</small></div>
           </div>
-          <button className="btn sec sm" onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); router.replace('/login'); }}>
+          <button className="btn sec sm signout" onClick={signOut}>
             <Icon n="out" />Sign out
           </button>
         </header>
         <VerifyBanner me={me} />
         <MeCtx.Provider value={{ me, reload: load }}>{children}</MeCtx.Provider>
+        <MobileNav nav={nav} on={(h) => on(h.split('?')[0]!)} onSignOut={signOut} me={me} />
       </div>
     </div>
   );

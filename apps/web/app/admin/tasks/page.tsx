@@ -64,7 +64,7 @@ export default function AdminTasks() {
                   </div>)}
                 {t.status === 'posted' && (
                   <div className="col" style={{ flex: '1 1 280px', minWidth: 260 }}>
-                    {s && <div className="row" style={{ gap: 10 }}><Ring pct={s.score} label={String(Math.round(s.score))} /><div><b>Best match: {s.creatorName}</b><small className="mut" title={Object.entries(s.breakdown).map(([k, v]) => `${k} ${Number(v).toFixed(0)}`).join(', ')} style={{ display: 'block' }}>Score {Math.round(s.score)} of 100</small></div></div>}
+                    {s && <div className="row" style={{ gap: 10 }}><Ring pct={Math.min(100, s.score)} label={String(Math.round(Math.min(100, s.score)))} /><div><b>Best match: {s.creatorName}</b><small className="mut" title={Object.entries(s.breakdown).map(([k, v]) => `${k} ${Number(v).toFixed(0)}`).join(', ')} style={{ display: 'block' }}>{s.breakdown.brandRequest ? 'Requested by the brand. ' : ''}Score {Math.round(Math.min(100, s.score))} of 100</small></div></div>}
                     <select className="in" value={chosen} onChange={(e) => setPick({ ...pick, [t.id]: e.target.value })} aria-label="Creator"><option value="">Choose a creator</option>{creators.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}</select>
                     <button className="btn" disabled={busy || !chosen} onClick={() => go(t, chosen)}>Assign to this creator</button>
                   </div>)}

@@ -17,18 +17,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, []);
   const w = o.data?.waiting;
   const nav: NavGroup[] = [
-    { items: [{ href: '/admin', label: 'Overview', icon: 'chart' }] },
+    { items: [{ href: '/admin', label: 'Overview', tab: true, icon: 'chart' }] },
     { label: 'People', items: [
-      { href: '/admin/registrations', label: 'Registrations', icon: 'inbox', badge: w?.registrations },
+      { href: '/admin/registrations', label: 'Registrations', tab: true, icon: 'inbox', badge: w?.registrations },
       { href: '/admin/creators', label: 'Creators', icon: 'person' },
       { href: '/admin/brands', label: 'Brands', icon: 'building' },
     ] },
     { label: 'Work', items: [
       { href: '/admin/campaigns', label: 'Campaigns', icon: 'megaphone', badge: w?.campaigns },
-      { href: '/admin/tasks', label: 'Tasks', icon: 'tasks', badge: w?.unassignedTasks },
+      { href: '/admin/tasks', label: 'Tasks', tab: true, icon: 'tasks', badge: w?.unassignedTasks },
       { href: '/admin/claims', label: 'Claims', icon: 'shield', badge: w?.claims },
     ] },
-    { label: 'Money', items: [{ href: '/admin/redemptions', label: 'Payouts', icon: 'bank', badge: w ? w.redemptions + w.toPay : undefined }] },
+    { label: 'Money', items: [{ href: '/admin/redemptions', label: 'Payouts', tab: true, icon: 'bank', badge: w ? w.redemptions + w.toPay : undefined }] },
     { label: 'System', items: [
       { href: '/admin/support', label: 'Support', icon: 'help', badge: w?.tickets },
       { href: '/admin/settings', label: 'Settings', icon: 'gear' },
