@@ -1,7 +1,7 @@
 /** Arjun, who built CreatorPayin and walks visitors through it. 3D character art, one WebP per pose. */
 const POSES = {
-  wave: [221, 492], point: [334, 670], phone: [295, 663], magnify: [258, 641],
-  cheer: [422, 634], thumbs: [239, 674], laptop: [579, 900],
+  wave: [221, 492], point: [588, 1200], phone: [524, 1200], magnify: [469, 1200],
+  cheer: [793, 1200], thumbs: [413, 1200], laptop: [706, 1100],
 } as const;
 export type Pose = keyof typeof POSES;
 const SAYS: Record<Pose, string> = {
