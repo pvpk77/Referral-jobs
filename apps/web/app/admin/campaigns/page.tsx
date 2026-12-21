@@ -12,7 +12,7 @@ import { PersonLink } from '@/components/adminbits';
 interface Row { id: string; title: string; status: string; viewsTarget: number; budgetPaise: number; createdAt: string; brand: string | null; brandId: string; category: string | null;
   task: null | { id: string; status: string; eligibleViews: number; rewardPaise: number; deadlineAt: string; creator: string | null; creatorId: string | null } }
 const VIEWS: [string, string][] = [['review', 'Needs review'], ['running', 'Running'], ['finished', 'Finished'], ['rejected', 'Rejected']];
-interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; walletPaise: number; pastCampaigns: number }
+interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; targetBudgetPaise: number; imageUrl: string | null; brandAvatarUrl: string | null; walletPaise: number; pastCampaigns: number }
 
 export default function AdminCampaigns() {
   const list = useApi<Camp[]>('/admin/campaigns?status=submitted');
@@ -50,11 +50,13 @@ export default function AdminCampaigns() {
               <div className="row rv-act"><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button><button className="btn" onClick={() => open(c, 'approve')}><Icon n="check" />Approve</button></div>
             </div>
             <div className="rv-b">
-              <PersonLink id={c.brandId} role="brand" name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} />
+              {c.imageUrl && <a href={c.imageUrl} target="_blank" rel="noreferrer" className="rv-img"><img src={c.imageUrl} alt="Campaign picture" /></a>}
+              <PersonLink id={c.brandId} role="brand" src={c.brandAvatarUrl} name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} />
               <div className="rv-deal">
                 <div><small>Views wanted</small><b>{num(c.viewsTarget)}</b></div>
                 <div><small>Budget</small><b>{inr(c.budgetPaise)}</b></div>
-                <div><small>{inr(Math.round((c.budgetPaise / c.viewsTarget) * 1000))} per 1,000 views. Minimum {inr(c.minBudgetPaise)}</small></div>
+                <div><small>{inr(Math.round((c.budgetPaise / c.viewsTarget) * 1000))} per 1,000 views</small>
+                  {c.budgetPaise < c.minBudgetPaise * 1.2 ? <span className="pill warn">Close to the floor</span> : c.budgetPaise >= c.targetBudgetPaise ? <span className="pill ok">At or above target</span> : <span className="pill neutral">Below target</span>}</div>
               </div>
             </div>
           </Card>))}</div>)}

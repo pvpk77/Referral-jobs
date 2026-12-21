@@ -1,13 +1,13 @@
 export interface BrandCampaign {
-  id: string; title: string; targetUrl: string; category: string | null; description: string | null; viewsTarget: number; budgetPaise: number; status: string; rejectionReason: string | null; createdAt: string;
+  id: string; title: string; targetUrl: string; category: string | null; description: string | null; viewsTarget: number; budgetPaise: number; status: string; rejectionReason: string | null; createdAt: string; imageUrl?: string | null;
   task: null | { status: string; eligibleViews: number; deadlineAt: string };
   result: null | { deliveryPct: number; chargePaise: number; returnedPaise: number };
 }
 
 /** Where a campaign stands, in words a brand can act on. */
 export function guide(c: BrandCampaign): string {
-  if (c.status === 'rejected') return 'Not approved. Your budget went back to your wallet.';
-  if (c.status === 'cancelled') return 'Withdrawn. Your budget went back to your wallet.';
+  if (c.status === 'rejected') return 'Not approved. Nothing was charged and the reservation is released.';
+  if (c.status === 'cancelled') return 'Withdrawn. Nothing was charged and the reservation is released.';
   if (c.status === 'submitted') return 'Waiting for our team to review it, usually within a day.';
   if (c.status === 'completed') return 'Finished and settled.';
   const t = c.task?.status;

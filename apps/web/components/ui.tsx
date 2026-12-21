@@ -22,6 +22,8 @@ const ICONS: Record<string, string> = {
   check: 'M5 12l5 5L20 7',
   x: 'M6 6l12 12M18 6L6 18',
   copy: 'M9 9h10v10H9zM5 15V5h10',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01',
+  upload: 'M12 16V4M7 9l5-5 5 5M5 20h14',
   out: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
   plus: 'M12 5v14M5 12h14',
   card: 'M3 6h18v12H3zM3 10h18',
@@ -68,10 +70,10 @@ export type Role = 'creator' | 'brand' | 'admin';
 const initialsOf = (name: string) => name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 
 /** A person or business. Creators are violet circles, brands blue rounded squares: colour, shape, glyph and label all say which. */
-export function Avatar({ role, name, size = 40 }: { role: Role; name: string; size?: number }) {
+export function Avatar({ role, name, size = 40, src }: { role: Role; name: string; size?: number; src?: string | null }) {
   return (
-    <span className={`av av-${role}`} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden="true">
-      {initialsOf(name)}
+    <span className={`av av-${role}${src ? ' pic' : ''}`} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden="true">
+      {src ? <img src={src} alt="" loading="lazy" /> : initialsOf(name)}
       {role !== 'admin' && size >= 36 && <span className="g"><Icon n={role === 'creator' ? 'person' : 'building'} /></span>}
     </span>
   );

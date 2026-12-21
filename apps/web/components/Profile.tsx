@@ -5,6 +5,8 @@ import { useAction, useApi } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import { Async, Card, Field, Icon, Modal, Page, PasswordInput, Ring } from './ui';
 import { ChecklistView, completeness, profileChecks } from './Checklist';
+import { PhotoPicker } from './Verify';
+import { useMe } from './Shell';
 
 const LANGS = ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali', 'Gujarati', 'Punjabi'];
 const NICHES = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'education', 'gaming', 'lifestyle', 'business'];
@@ -103,6 +105,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
         <div><button className="btn" disabled={busy || anyBad} onClick={save}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </div>
       <div className="col">
+        <MyPhoto />
         {d.role === 'creator' ? <Completeness f={f} /> : <BrandChecklist f={f} />}
         <Card title="Account">
           <div className="col">
@@ -159,7 +162,7 @@ function AccountTools({ d, reload }: { d: P; reload: () => void }) {
     const res = await fetch('/api/me/export', { credentials: 'same-origin' });
     if (!res.ok) return;
     const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a'); a.href = url; a.download = 'my-referraljobs-data.json'; a.click(); URL.revokeObjectURL(url);
+    const a = document.createElement('a'); a.href = url; a.download = 'my-creatorpayin-data.json'; a.click(); URL.revokeObjectURL(url);
   };
   return (
     <Card title="Notifications and data">
@@ -202,4 +205,10 @@ function BrandChecklist({ f }: { f: P }) {
       </div>
     </Card>
   );
+}
+
+function MyPhoto() {
+  const { me, reload } = useMe();
+  if (!me || me.role === 'admin') return null;
+  return <Card><PhotoPicker me={me} onDone={reload} /></Card>;
 }

@@ -1,4 +1,4 @@
-/** The ReferralJobs mark: a reward block filling up. Three segments earned, one still to go. */
+/** The CreatorPayin mark: a reward block filling up. Three segments earned, one still to go. */
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
@@ -12,5 +12,5 @@ export function LogoMark({ size = 30 }: { size?: number }) {
 }
 
 export const Logo = ({ size }: { size?: number }) => (
-  <span className="logo" style={{ padding: 0 }}><LogoMark size={size} />ReferralJobs</span>
+  <span className="logo" style={{ padding: 0 }}><LogoMark size={size} />CreatorPayin</span>
 );

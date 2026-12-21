@@ -22,7 +22,7 @@ const COPY: Record<'neutral' | 'creator' | 'brand', { h: string; p: string; pts:
     h: 'Pay only for views that really arrive.',
     p: 'Fund a campaign, we match it with one creator, and you are charged for what is delivered.',
     pts: ['Bots, repeats and outside-India traffic are removed', 'Unused budget goes back to your wallet', 'GST invoices for every plan and top-up'],
-    card: ['Your campaign: Hiring, support team', 'Budget set aside', '₹300', 61],
+    card: ['Your campaign: Hiring, support team', 'Reserved in wallet', '₹300', 61],
   },
 };
 
@@ -31,7 +31,7 @@ export function AuthFrame({ children, tone }: { children: ReactNode; tone?: Tone
   return (
     <div className={`auth${tone ? ` a-${tone}` : ''}`}>
       <aside className="art">
-        <Link href="/" className="logo" style={{ padding: 0 }}><LogoMark />ReferralJobs</Link>
+        <Link href="/" className="logo" style={{ padding: 0 }}><LogoMark />CreatorPayin</Link>
         <div className="col" style={{ gap: 18 }}>
           <h1>{c.h}</h1>
           <p>{c.p}</p>
@@ -45,7 +45,7 @@ export function AuthFrame({ children, tone }: { children: ReactNode; tone?: Tone
         </div>
       </aside>
       <main className="formside">
-        <div className="auth-top"><Link href="/" className="hm-brand" aria-label="ReferralJobs home"><LogoMark size={28} />ReferralJobs</Link><Link href="/" className="hm-link">Back to home</Link></div>
+        <div className="auth-top"><Link href="/" className="hm-brand" aria-label="CreatorPayin home"><LogoMark size={28} />CreatorPayin</Link><Link href="/" className="hm-link">Back to home</Link></div>
         {children}
       </main>
     </div>

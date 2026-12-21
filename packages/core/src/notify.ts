@@ -16,8 +16,11 @@ type Render = (d: Record<string, unknown>, name: string) => { subject: string; t
 /** Every message the platform sends. Plain text, short, one job each. */
 export const TEMPLATES: Record<string, Render> = {
   'user.registered': (_d, n) => ({ subject: 'We received your registration', text: `Hi ${n},\n\nThanks for registering. Our team will check your details and email you once your account is approved.\n` }),
-  'user.approved': (_d, n) => ({ subject: 'Your account is approved', text: `Hi ${n},\n\nYour account is approved. You can sign in now: ${app()}/login\n` }),
-  'user.rejected': (d, n) => ({ subject: 'Your registration was not approved', text: `Hi ${n},\n\nWe could not approve your registration.\n${why(d)}\nIf something is wrong, reply to this email or raise a support ticket after signing in.\n` }),
+  'user.approved': (_d, n) => ({ subject: 'Your account is verified', text: `Hi ${n},
+
+Your account is verified and everything is unlocked. Open your dashboard: ${app()}/login
+` }),
+  'user.rejected': (d, n) => ({ subject: 'Your verification needs changes', text: `Hi ${n},\n\nWe could not verify your account yet.${d.reason ? ` Reason: ${d.reason}` : ''}\n\nSign in, fix the details and send the form again: ${app()}/login\n` }),
   'payment.received': (d, n) => ({ subject: `Payment received: ${inr(d.amountPaise)}`, text: `Hi ${n},\n\nWe received ${inr(d.amountPaise)}. It is now in your wallet${d.invoiceNo ? `. Invoice ${d.invoiceNo} is under Plan and wallet` : ''}.\n` }),
   'payment.review': (d, n) => ({ subject: 'Your payment needs a check', text: `Hi ${n},\n\nWe received ${inr(d.amountPaise)} but need to check it before it appears as expected. Our team will sort it out. No action needed from you.\n` }),
   'campaign.approved': (d, n) => ({ subject: `Campaign approved: ${d.title}`, text: `Hi ${n},\n\n"${d.title}" is approved. It will be handed to a creator shortly.\n` }),
@@ -32,8 +35,10 @@ export const TEMPLATES: Record<string, Render> = {
   'redemption.paid': (d, n) => ({ subject: `Payout sent: ${inr(d.amountPaise)}`, text: `Hi ${n},\n\nWe sent ${inr(d.amountPaise)} to your saved bank or UPI details. Reference: ${d.reference}.\n` }),
   'redemption.failed': (d, n) => ({ subject: 'Payout could not be sent', text: `Hi ${n},\n\nThe transfer of ${inr(d.amountPaise)} did not go through. The money is back in your wallet. Check your payout details and request again when the next window opens.\n${why(d)}` }),
   'ticket.reply': (d, n) => ({ subject: `Reply to your ticket: ${d.subject}`, text: `Hi ${n},\n\nOur team replied to "${d.subject}". Open Support to read it: ${app()}/${d.role}/support\n` }),
-  'auth.reset': (d, n) => ({ subject: 'Reset your ReferralJobs password', text: `Hi ${n},\n\nSomeone asked to reset the password for this account. If it was you, open this link within 1 hour and choose a new password:\n${app()}/reset-password?token=${d.token}\n\nIf it was not you, ignore this email. Your password stays the same.\n` }),
-  'auth.password_changed': (_d, n) => ({ subject: 'Your password was changed', text: `Hi ${n},\n\nThe password for your ReferralJobs account was just changed, and you were signed out everywhere else.\nIf this was not you, reply to this email right away.\n` }),
+  'auth.verify_code': (d, n) => ({ subject: `Your CreatorPayin code: ${d.code}`, text: `Hi ${n},\n\nYour code is ${d.code}. Enter it on the sign-up page to confirm your email. It works for ${d.minutes} minutes.\n\nIf you did not sign up for CreatorPayin, ignore this email.` }),
+  'user.verification_received': (_d, n) => ({ subject: 'We received your verification', text: `Hi ${n},\n\nThanks. Our team is checking your details, usually within a day. We will email you when it is done.` }),
+  'auth.reset': (d, n) => ({ subject: 'Reset your CreatorPayin password', text: `Hi ${n},\n\nSomeone asked to reset the password for this account. If it was you, open this link within 1 hour and choose a new password:\n${app()}/reset-password?token=${d.token}\n\nIf it was not you, ignore this email. Your password stays the same.\n` }),
+  'auth.password_changed': (_d, n) => ({ subject: 'Your password was changed', text: `Hi ${n},\n\nThe password for your CreatorPayin account was just changed, and you were signed out everywhere else.\nIf this was not you, reply to this email right away.\n` }),
   'subscription.expiring': (d, n) => ({ subject: 'Your plan ends soon', text: `Hi ${n},\n\nYour ${d.plan} plan ends on ${date(d.expiresAt)}. Campaigns already running will finish. New ones are blocked after that date.\n` }),
 };
 
@@ -52,7 +57,7 @@ export function mailerFromEnv(): Mailer | null {
   const url = process.env.SMTP_URL;
   if (!url) return process.env.NODE_ENV === 'production' ? null : new ConsoleMailer();
   const t = nodemailer.createTransport(url);
-  const from = process.env.MAIL_FROM ?? 'ReferralJobs <no-reply@localhost>';
+  const from = process.env.MAIL_FROM ?? 'CreatorPayin <no-reply@localhost>';
   return { send: async (m) => { await t.sendMail({ from, to: m.to, subject: m.subject, text: m.text }); } };
 }
 

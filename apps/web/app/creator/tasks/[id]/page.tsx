@@ -51,9 +51,10 @@ export default function TaskDetail() {
             </Card>
             <div className="grid g21" style={{ alignItems: 'start' }}>
               <div className="col">
-                {(t.brief || t.destination) && (
+                {(t.brief || t.destination || t.imageUrl) && (
                   <Card title="What to post">
                     <div className="col">
+                      {t.imageUrl && <div className="brief-img"><img src={t.imageUrl} alt="Picture to post" /><a className="btn sec sm" href={t.imageUrl} download={`${t.title.replace(/[^A-Za-z0-9]+/g, '-')}.webp`}><Icon n="download" />Save picture</a></div>}
                       {t.brief && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{t.brief}</p>}
                       {t.destination && <div className="row" style={{ gap: 8 }}><Icon n="globe" /><span>Your link opens <b>{t.destination}</b></span></div>}
                     </div>

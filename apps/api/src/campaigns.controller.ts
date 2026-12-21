@@ -3,14 +3,14 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminCampaigns, adminCampaignList, adminTasks, assignTask, brandCampaigns, budgetQuote, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
+  adminCampaigns, adminCampaignList, adminTasks, assignTask, brandCampaigns, offerCheck, creatorTasks, decideCampaign, submitCampaign, suggestAssignments, withdrawCampaign,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
 
 const campaignSchema = z.object({
   title: z.string().min(1).max(160), targetUrl: webUrl(), category: z.string().max(60).optional(), description: z.string().max(2000).optional(),
-  viewsTarget: z.number().int().positive(), budgetPaise: z.number().int().positive(),
+  viewsTarget: z.number().int().positive(), budgetPaise: z.number().int().positive(), imageKey: z.string().regex(/^[a-z0-9]{24}\.webp$/).nullable().optional(),
 });
 const approveSchema = z.object({
   decision: z.enum(['approve', 'reject']),
@@ -25,8 +25,8 @@ export class CampaignsController {
   constructor(@Inject(PG_POOL) private pool: Pool) {}
 
   // ----- brand -----
-  @Roles('brand') @Get('brand/budget-quote')
-  quote(@Query('views') views: string) { return budgetQuote(this.pool, Number(views) || 0); }
+  @Roles('brand') @Get('brand/offer-check')
+  offer(@Query('views') views: string, @Query('budget') budget: string) { return offerCheck(this.pool, Number(views) || 0, Number(budget) || 0); }
 
   @Roles('brand') @Get('brand/campaigns')
   mine(@Req() req: AuthedRequest) { return brandCampaigns(this.pool, req.user!); }

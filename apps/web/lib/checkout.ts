@@ -24,7 +24,7 @@ export async function payOrder(order: Order, who: { name: string; email: string 
   await loadScript();
   await new Promise<void>((resolve, reject) => {
     const rz = new window.Razorpay!({
-      key, order_id: order.gatewayOrderId, amount: order.amountPaise, currency: 'INR', name: 'ReferralJobs',
+      key, order_id: order.gatewayOrderId, amount: order.amountPaise, currency: 'INR', name: 'CreatorPayin',
       prefill: { name: who.name, email: who.email }, theme: { color: '#4F46E5' },
       handler: (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         api('/brand/payments/confirm', { body: { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature } }).then(() => resolve(), reject);

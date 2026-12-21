@@ -9,10 +9,10 @@ import { Avatar, Field, Icon, Modal, RoleBadge } from './ui';
 export const profileHref = (role: string, id: string) => `/admin/${role === 'brand' ? 'brands' : 'creators'}/${id}`;
 
 /** A person or business, shown the same way everywhere: avatar, name, and a link to the full profile. */
-export function PersonLink({ id, role, name, sub, size = 36, badge }: { id: string | null; role: 'creator' | 'brand'; name: string; sub?: ReactNode; size?: number; badge?: boolean }) {
+export function PersonLink({ id, role, name, sub, size = 36, badge, src }: { id: string | null; role: 'creator' | 'brand'; name: string; sub?: ReactNode; size?: number; badge?: boolean; src?: string | null }) {
   const inner = (
     <>
-      <Avatar role={role} name={name} size={size} />
+      <Avatar role={role} name={name} size={size} src={src} />
       <span style={{ minWidth: 0 }}><b className="pl-n">{name}</b>{badge && <> <RoleBadge role={role} /></>}{sub && <small className="mut" style={{ display: 'block' }}>{sub}</small>}</span>
     </>
   );

@@ -8,6 +8,7 @@ import { getSetting } from './settings.js';
 import { isSettlementWindow } from './window.js';
 import type { SessionUser } from './auth.js';
 import { enqueue } from './notify.js';
+import { checkCampaignImage, mediaUrl } from './uploads.js';
 
 const requireRole = (u: SessionUser, role: 'brand' | 'admin' | 'creator') => { if (u.role !== role) throw forbidden(`${role}s only`); };
 
@@ -22,7 +23,13 @@ export async function budgetQuote(pool: Pool, viewsTarget: number) {
   };
 }
 
-export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number }
+/** What a brand is told about its offer: only whether it is acceptable. The floor itself stays private. */
+export async function offerCheck(pool: Pool, viewsTarget: number, budgetPaise: number) {
+  const q = await budgetQuote(pool, viewsTarget);
+  return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews, offerOk: viewsTarget > 0 && budgetPaise >= q.minBudgetPaise };
+}
+
+export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number; imageKey?: string | null }
 
 function checkUrl(u: string) {
   try {
@@ -41,8 +48,9 @@ export async function submitCampaign(pool: Pool, brand: SessionUser, input: Camp
   if (!input.title.trim()) throw new DomainError('bad_title', 'title is required');
   const q = await budgetQuote(pool, input.viewsTarget);
   if (!Number.isInteger(input.viewsTarget) || input.viewsTarget < q.minViews) throw new DomainError('views_too_low', `minimum is ${q.minViews} views`);
-  if (!Number.isInteger(input.budgetPaise) || input.budgetPaise < q.minBudgetPaise) throw new DomainError('budget_too_low', `minimum budget for this many views is ${q.minBudgetPaise} paise`);
+  if (!Number.isInteger(input.budgetPaise) || input.budgetPaise < q.minBudgetPaise) throw new DomainError('budget_too_low', 'This offer is too low for the number of views you want. Increase your budget or lower the views.');
 
+  const image = await checkCampaignImage(pool, brand.id, input.imageKey);
   return withTransaction(pool, async (c) => {
     // Serialise submissions for this brand so the cap cannot be beaten by parallel requests.
     await c.query('select id from users where id = $1 for update', [brand.id]);
@@ -53,9 +61,9 @@ export async function submitCampaign(pool: Pool, brand: SessionUser, input: Camp
       if (sub.campaigns_used + pending.rows[0].n >= sub.campaign_limit) throw conflict('campaign_limit', 'your plan has no campaign slots left; upgrade to add more');
     }
     const ins = await c.query(
-      `insert into campaigns (brand_id, subscription_id, title, target_url, category, description, views_target, budget_paise)
-       values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
-      [brand.id, sub.id, input.title.trim(), input.targetUrl, input.category ?? null, input.description ?? null, input.viewsTarget, input.budgetPaise]);
+      `insert into campaigns (brand_id, subscription_id, title, target_url, category, description, views_target, budget_paise, image_key)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+      [brand.id, sub.id, input.title.trim(), input.targetUrl, input.category ?? null, input.description ?? null, input.viewsTarget, input.budgetPaise, image]);
     const id: string = ins.rows[0].id;
     const hold = await c.query(`insert into accounts (kind, campaign_id) values ('campaign_hold', $1) returning id`, [id]);
     try {
@@ -142,7 +150,7 @@ export async function decideCampaign(
 export async function brandCampaigns(pool: Pool, brand: SessionUser) {
   requireRole(brand, 'brand');
   const r = await pool.query(
-    `select c.id, c.title, c.target_url, c.category, c.description, c.views_target, c.budget_paise, c.status, c.rejection_reason, c.created_at,
+    `select c.id, c.title, c.target_url, c.category, c.description, c.views_target, c.budget_paise, c.status, c.rejection_reason, c.created_at, c.image_key,
             t.id as task_id, t.status as task_status, t.eligible_views, t.deadline_at,
             cl.delivery_pct, cl.charge_paise
        from campaigns c left join tasks t on t.campaign_id = c.id
@@ -150,7 +158,7 @@ export async function brandCampaigns(pool: Pool, brand: SessionUser) {
       where c.brand_id = $1 order by c.created_at desc`, [brand.id]);
   return r.rows.map((x) => ({
     id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, description: x.description as string | null, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
-    status: x.status, rejectionReason: x.rejection_reason, createdAt: x.created_at,
+    status: x.status, rejectionReason: x.rejection_reason, createdAt: x.created_at, imageUrl: mediaUrl(x.image_key),
     task: x.task_id && { id: x.task_id, status: x.task_status, eligibleViews: x.eligible_views, deadlineAt: x.deadline_at },
     result: x.charge_paise === null || x.charge_paise === undefined ? null : { deliveryPct: x.delivery_pct as number, chargePaise: Number(x.charge_paise), returnedPaise: Math.max(0, Number(x.budget_paise) - Number(x.charge_paise)) },
   }));
@@ -159,7 +167,7 @@ export async function brandCampaigns(pool: Pool, brand: SessionUser) {
 export async function adminCampaigns(pool: Pool, admin: SessionUser, status = 'submitted') {
   requireRole(admin, 'admin');
   const r = await pool.query(
-    `select c.*, bp.business_name, bp.website, s.id as sub_id, p.name as plan_name,
+    `select c.*, bp.business_name, bp.website, s.id as sub_id, p.name as plan_name, u.avatar_key as brand_avatar,
             (select coalesce(balance_paise, 0) from accounts k where k.owner_user_id = c.brand_id and k.kind = 'brand_wallet') as wallet,
             (select count(*) from campaigns o where o.brand_id = c.brand_id and o.status in ('completed','live','approved')) as past
        from campaigns c join users u on u.id = c.brand_id
@@ -167,10 +175,13 @@ export async function adminCampaigns(pool: Pool, admin: SessionUser, status = 's
        join subscriptions s on s.id = c.subscription_id join plans p on p.id = s.plan_id
       where c.status = $1 order by c.created_at`, [status]);
   const min = await getSetting(pool, 'min_paise_per_1000_views', 10000);
+  const target = await getSetting(pool, 'suggested_paise_per_1000_views', 15000);
   return r.rows.map((x) => ({
     id: x.id, title: x.title, targetUrl: x.target_url, category: x.category, viewsTarget: x.views_target, budgetPaise: Number(x.budget_paise),
     businessName: x.business_name, brandId: x.brand_id, website: x.website, plan: x.plan_name, createdAt: x.created_at, walletPaise: Number(x.wallet ?? 0), pastCampaigns: Number(x.past),
     minBudgetPaise: Math.ceil((x.views_target * min) / 1000),
+    targetBudgetPaise: Math.ceil((x.views_target * target) / 1000),
+    imageUrl: mediaUrl(x.image_key), brandAvatarUrl: mediaUrl(x.brand_avatar),
   }));
 }
 
@@ -276,7 +287,7 @@ export async function creatorTasks(pool: Pool, creator: SessionUser, baseUrl: st
   requireRole(creator, 'creator');
   const r = await pool.query(
     `select a.id as assignment_id, a.status as assignment_status, t.id, t.status, t.views_target, t.eligible_views, t.reward_paise, t.min_delivery_pct, t.deadline_at,
-            c.title, c.category, c.description, c.target_url, bp.business_name, l.code,
+            c.title, c.category, c.description, c.target_url, c.image_key, bp.business_name, l.code,
             cl.status as claim_status, cl.reward_paise as claim_reward, cl.delivery_pct, cl.reason as claim_reason, cl.decided_at
        from task_assignments a join tasks t on t.id = a.task_id join campaigns c on c.id = t.campaign_id
        left join brand_profiles bp on bp.user_id = c.brand_id
@@ -287,7 +298,7 @@ export async function creatorTasks(pool: Pool, creator: SessionUser, baseUrl: st
     let host: string | null = null; try { host = new URL(x.target_url).hostname.replace(/^www\./, ''); } catch { /* keep null */ }
     return {
       taskId: x.id as string, assignmentId: x.assignment_id as string, title: x.title as string, category: x.category as string | null, status: x.status as string,
-      brand: (x.business_name as string | null) ?? null, brief: (x.description as string | null) ?? null, destination: host,
+      brand: (x.business_name as string | null) ?? null, imageUrl: mediaUrl(x.image_key), brief: (x.description as string | null) ?? null, destination: host,
       viewsTarget: x.views_target as number, eligibleViews: x.eligible_views as number, progressPct: Math.min(100, Math.floor((x.eligible_views * 100) / x.views_target)),
       rewardPaise: Number(x.reward_paise), minDeliveryPct: x.min_delivery_pct as number, deadlineAt: x.deadline_at as string,
       link: x.code ? `${baseUrl.replace(/\/$/, '')}/r/${x.code}` : null,

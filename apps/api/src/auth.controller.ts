@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import { rate } from './ratelimit';
-import { changePassword, login, logout, logoutAll, registerBrand, registerCreator, requestPasswordReset, resetPassword, userFromToken } from '@rj/core';
+import { changePassword, login, logout, logoutAll, registerBrand, registerCreator, requestPasswordReset, resetPassword, sendEmailCode, userFromToken, verifyEmailCode } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { COOKIE, Public, type AuthedRequest } from './auth.guard';
 
@@ -18,7 +18,7 @@ const creatorSchema = z.object({
 });
 const brandSchema = z.object({
   ...base,
-  businessName: z.string().min(1).max(160), businessType: z.string().max(80).optional(), contactName: z.string().max(120).optional(),
+  businessName: z.string().max(160).optional(), businessType: z.string().max(80).optional(), contactName: z.string().max(120).optional(),
   website: webUrl().optional(), gstin: z.string().max(20).optional(), address: z.string().max(400).optional(),
 });
 type FastifyReply = BaseReply & {
@@ -31,6 +31,10 @@ const forgotSchema = z.object({ email: z.string().email().max(200) });
 const resetSchema = z.object({ token: z.string().min(20).max(200), password: z.string().min(10).max(200) });
 const changeSchema = z.object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(10).max(200) });
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+const codeSchema = z.object({ email: z.string().email().max(200), code: z.string().regex(/^\s*\d{6}\s*$/) });
+/** Staging only: email is not set up there, so the code is shown on screen. Never turn on for real customers. */
+const showCode = () => process.env.SHOW_EMAIL_CODES === 'true';
+const COOKIE_OPTS = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 14 * 24 * 3600 };
 
 @Controller('auth')
 export class AuthController {
@@ -39,15 +43,38 @@ export class AuthController {
   @Public() @Post('register/creator') @HttpCode(201)
   async regCreator(@Body() body: unknown, @Req() req: AuthedRequest) {
     rate.check(`register:${req.ip}`, 10, 60 * MIN); rate.record(`register:${req.ip}`, 60 * MIN);
-    const id = await registerCreator(this.pool, creatorSchema.parse(body));
-    return { id, status: 'pending' };
+    const b = creatorSchema.parse(body);
+    const id = await registerCreator(this.pool, b);
+    const code = await sendEmailCode(this.pool, b.email);
+    return { id, status: 'pending', next: 'verify_email', ...(showCode() ? { testCode: code } : {}) };
   }
 
   @Public() @Post('register/brand') @HttpCode(201)
   async regBrand(@Body() body: unknown, @Req() req: AuthedRequest) {
     rate.check(`register:${req.ip}`, 10, 60 * MIN); rate.record(`register:${req.ip}`, 60 * MIN);
-    const id = await registerBrand(this.pool, brandSchema.parse(body));
-    return { id, status: 'pending' };
+    const b = brandSchema.parse(body);
+    const id = await registerBrand(this.pool, { ...b, businessName: b.businessName?.trim() || b.displayName });
+    const code = await sendEmailCode(this.pool, b.email);
+    return { id, status: 'pending', next: 'verify_email', ...(showCode() ? { testCode: code } : {}) };
+  }
+
+  /** Confirms the email with the 6-digit code and signs the person in. */
+  @Public() @Post('verify-email') @HttpCode(200)
+  async verifyEmail(@Body() body: unknown, @Req() req: AuthedRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    const { email, code } = codeSchema.parse(body);
+    rate.check(`code:ip:${req.ip}`, 30, 15 * MIN); rate.record(`code:ip:${req.ip}`, 15 * MIN);
+    const { token, user } = await verifyEmailCode(this.pool, email, code);
+    reply.setCookie(COOKIE, token, COOKIE_OPTS);
+    return { user };
+  }
+
+  /** Sends a new code. Answers the same whether or not the email exists. */
+  @Public() @Post('resend-code') @HttpCode(200)
+  async resend(@Body() body: unknown, @Req() req: AuthedRequest) {
+    const { email } = forgotSchema.parse(body);
+    rate.check(`resend:ip:${req.ip}`, 10, 15 * MIN); rate.record(`resend:ip:${req.ip}`, 15 * MIN);
+    const code = await sendEmailCode(this.pool, email);
+    return { sent: true, ...(showCode() && code ? { testCode: code } : {}) };
   }
 
   @Public() @Post('login') @HttpCode(200)
@@ -60,7 +87,7 @@ export class AuthController {
     try { session = await login(this.pool, email, password); } catch (e) { rate.record(mailKey, 15 * MIN); throw e; }
     rate.clear(mailKey);
     const { token, user } = session;
-    reply.setCookie(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 14 * 24 * 3600 });
+    reply.setCookie(COOKIE, token, COOKIE_OPTS);
     return { user };
   }
 

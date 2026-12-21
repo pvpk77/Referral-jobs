@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '@rj/db/testing';
 import {
-  DomainError, decideUser, listPendingUsers, login, logout, registerBrand, registerCreator, userFromToken,
+  DomainError, decideUser, listPendingUsers, login, logout, registerBrand, registerCreator, sendEmailCode, userFromToken, verifyEmailCode,
   hashPassword, type SessionUser,
 } from '../src/index.js';
 
@@ -17,14 +17,34 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await db.drop(); });
 
+const confirm = async (email: string) => verifyEmailCode(db.pool, email, (await sendEmailCode(db.pool, email))!);
 const code = async (p: Promise<unknown>) => { try { await p; return null; } catch (e) { return (e as DomainError).code; } };
 
 describe('registration and sign in', () => {
-  it('registers a creator who cannot sign in until approved', async () => {
+  it('confirms the email with a code, then signs in to a read-only account until approved', async () => {
     const id = await registerCreator(db.pool, { email: 'Creator@Example.test', password: 'Passw0rd12345', displayName: 'Cee', city: 'Pune', niches: ['jobs'] });
-    expect(await code(login(db.pool, 'creator@example.test', 'Passw0rd12345'))).toBe('pending_approval');
+    expect(await code(login(db.pool, 'creator@example.test', 'Passw0rd12345'))).toBe('email_unverified');
+    const c = (await sendEmailCode(db.pool, 'creator@example.test'))!;
+    expect(c).toMatch(/^\d{6}$/);
+    const wrong = c === '111111' ? '222222' : '111111';
+    expect(await code(verifyEmailCode(db.pool, 'creator@example.test', wrong))).toBe('bad_code');
+    const s = await verifyEmailCode(db.pool, 'creator@example.test', c);
+    expect(s.user.status).toBe('pending');
+    expect(await code(verifyEmailCode(db.pool, 'creator@example.test', c))).toBe('bad_code'); // single use
+    expect((await login(db.pool, 'creator@example.test', 'Passw0rd12345')).user.status).toBe('pending');
     const pending = await listPendingUsers(db.pool, admin);
-    expect(pending.map((p) => p.id)).toContain(id);
+    expect(pending.find((p) => p.id === id)?.submittedAt).toBeNull();
+    // wallets exist from sign-up
+    const n = (await db.pool.query('select count(*)::int n from accounts where owner_user_id = $1', [id])).rows[0].n;
+    expect(n).toBe(2);
+  });
+
+  it('locks a code after five wrong tries', async () => {
+    await registerCreator(db.pool, { email: 'lock@example.test', password: 'Passw0rd12345', displayName: 'L' });
+    const c = (await sendEmailCode(db.pool, 'lock@example.test'))!;
+    const wrong = c === '111111' ? '222222' : '111111';
+    for (let i = 0; i < 5; i++) await code(verifyEmailCode(db.pool, 'lock@example.test', wrong));
+    expect(await code(verifyEmailCode(db.pool, 'lock@example.test', c))).toBe('bad_code');
   });
 
   it('rejects weak passwords and duplicate emails', async () => {
@@ -35,6 +55,7 @@ describe('registration and sign in', () => {
 
   it('approval creates wallets and lets the user sign in; sessions can be revoked', async () => {
     const id = await registerBrand(db.pool, { email: 'brand@example.test', password: 'Passw0rd12345', displayName: 'Bee', businessName: 'Bee Co' });
+    await confirm('brand@example.test');
     await decideUser(db.pool, admin, id, 'approve');
     const kinds = (await db.pool.query('select kind from accounts where owner_user_id = $1', [id])).rows.map((r) => r.kind);
     expect(kinds).toEqual(['brand_wallet']);
@@ -56,8 +77,10 @@ describe('admin decisions', () => {
     const id = await registerCreator(db.pool, { email: 'rej@example.test', password: 'Passw0rd12345', displayName: 'R' });
     expect(await code(decideUser(db.pool, admin, id, 'reject'))).toBe('reason_required');
     await decideUser(db.pool, admin, id, 'reject', 'followers could not be verified');
-    expect(await code(login(db.pool, 'rej@example.test', 'Passw0rd12345'))).toBe('account_blocked');
-    const a = await db.pool.query(`select action, reason from audit_log where entity_id = $1`, [id]);
+    await confirm('rej@example.test');
+    const s = await login(db.pool, 'rej@example.test', 'Passw0rd12345');
+    expect(s.user).toMatchObject({ status: 'rejected', reason: 'followers could not be verified' });
+    const a = await db.pool.query(`select action, reason from audit_log where entity_id = $1 and action = 'user.reject'`, [id]);
     expect(a.rows[0]).toEqual({ action: 'user.reject', reason: 'followers could not be verified' });
   });
 

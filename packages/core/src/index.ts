@@ -20,3 +20,4 @@ export * from './invoices.js';
 export * from './profile.js';
 export * from './testtools.js';
 export * from './inbox.js';
+export * from './uploads.js';

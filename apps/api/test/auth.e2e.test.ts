@@ -4,6 +4,7 @@ import pg from 'pg';
 import { createTestDb } from '@rj/db/testing';
 import { hashPassword } from '@rj/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+process.env.SHOW_EMAIL_CODES = 'true';
 
 let app: NestFastifyApplication;
 let pool: pg.Pool;
@@ -65,14 +66,29 @@ describe('auth + admin approval over HTTP', () => {
     expect(row.rows[0].terms_accepted_at).not.toBeNull();
     expect(row.rows[0].terms_version).toBeTruthy();
   });
-  it('creator registers, cannot log in until approved, then can', async () => {
+  it('creator registers, confirms the email, browses read-only until approved, then can act', async () => {
     const reg = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { acceptTerms: true, email: 'c1@rj.test', password: pw, displayName: 'Creator One', niches: ['tech'] } });
     expect(reg.statusCode).toBe(201);
     const id = reg.json().id as string;
+    expect(reg.json().testCode).toMatch(/^\d{6}$/);
 
     const early = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'c1@rj.test', password: pw } });
     expect(early.statusCode).toBe(403);
-    expect(early.json().error).toBe('pending_approval');
+    expect(early.json().error).toBe('email_unverified');
+
+    const ver = await app.inject({ method: 'POST', url: '/auth/verify-email', payload: { email: 'c1@rj.test', code: reg.json().testCode } });
+    expect(ver.statusCode).toBe(200);
+    const pc = cookieOf(ver);
+    expect((await app.inject({ url: '/auth/me', headers: { cookie: pc } })).json().user.status).toBe('pending');
+    // read-only: can look and edit the profile, cannot act
+    expect((await app.inject({ url: '/creator/tasks', headers: { cookie: pc } })).statusCode).toBe(200);
+    const act = await app.inject({ method: 'POST', url: '/me/redemptions', headers: { cookie: pc }, payload: { amountPaise: 50000 } });
+    expect(act.statusCode).toBe(403);
+    expect(act.json().error).toBe('not_verified');
+    expect((await app.inject({ method: 'PUT', url: '/me/profile', headers: { cookie: pc }, payload: { phone: '9876543210' } })).statusCode).toBe(204);
+    const gaps = await app.inject({ url: '/me/verification', headers: { cookie: pc } });
+    expect(gaps.json().missing).toContain('profile photo');
+    expect((await app.inject({ method: 'POST', url: '/me/verification', headers: { cookie: pc } })).json().error).toBe('incomplete');
 
     const pending = await app.inject({ url: '/admin/users/pending', headers: { cookie: adminCookie } });
     expect(pending.statusCode).toBe(200);
@@ -95,15 +111,17 @@ describe('auth + admin approval over HTTP', () => {
     expect((await app.inject({ method: 'POST', url: '/auth/logout', headers: { cookie } })).statusCode).toBe(204);
     expect((await app.inject({ url: '/auth/me', headers: { cookie } })).statusCode).toBe(401);
   });
-  it('rejection needs a reason and blocks login', async () => {
+  it('rejection needs a reason; the person still signs in and sees why', async () => {
     const reg = await app.inject({ method: 'POST', url: '/auth/register/brand', payload: { acceptTerms: true, email: 'b1@rj.test', password: pw, displayName: 'Brand One', businessName: 'Acme' } });
+    await app.inject({ method: 'POST', url: '/auth/verify-email', payload: { email: 'b1@rj.test', code: reg.json().testCode } });
     const id = reg.json().id as string;
     const noReason = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'reject' } });
     expect(noReason.statusCode).toBeGreaterThanOrEqual(400);
     const ok = await app.inject({ method: 'POST', url: `/admin/users/${id}/decision`, headers: { cookie: adminCookie }, payload: { decision: 'reject', reason: 'Website not genuine' } });
     expect(ok.statusCode).toBe(204);
     const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'b1@rj.test', password: pw } });
-    expect(login.statusCode).toBe(403);
+    expect(login.statusCode).toBe(200);
+    expect(login.json().user).toMatchObject({ status: 'rejected', reason: 'Website not genuine' });
   });
   it('duplicate email gives 409 and bad login gives 401', async () => {
     const dup = await app.inject({ method: 'POST', url: '/auth/register/creator', payload: { acceptTerms: true, email: 'c1@rj.test', password: pw, displayName: 'X' } });

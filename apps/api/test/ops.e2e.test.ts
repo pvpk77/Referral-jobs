@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '@rj/db/testing';
 import { hashPassword, recordClick } from '@rj/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+process.env.SHOW_EMAIL_CODES = 'true';
 
 let app: NestFastifyApplication;
 let db: TestDb;
@@ -18,6 +19,7 @@ const post = (url: string, cookie: string, payload: unknown = {}) => app.inject(
 
 async function signup(kind: 'brand' | 'creator', email: string, extra = {}) {
   const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { acceptTerms: true, email, password: pw, displayName: kind === 'creator' ? 'Asha Kumar' : 'Acme', ...extra } });
+  await app.inject({ method: 'POST', url: '/auth/verify-email', payload: { email: email, code: reg.json().testCode } });
   await post(`/admin/users/${reg.json().id}/decision`, admin, { decision: 'approve' });
   return cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: pw } }));
 }

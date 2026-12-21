@@ -19,7 +19,7 @@ export async function adminOverview(pool: Pool, admin: SessionUser) {
   const q = async (sql: string) => Number((await pool.query(sql)).rows[0].n);
   return {
     waiting: {
-      registrations: await q(`select count(*) as n from users where status = 'pending' and role <> 'admin'`),
+      registrations: await q(`select count(*) as n from users where status = 'pending' and role <> 'admin' and verification_submitted_at is not null`),
       campaigns: await q(`select count(*) as n from campaigns where status = 'submitted'`),
       claims: await q(`select count(*) as n from claims where status = 'pending'`),
       redemptions: await q(`select count(*) as n from redemption_requests where status = 'open'`),

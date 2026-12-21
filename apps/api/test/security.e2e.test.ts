@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); await cleanup?.(); });
 beforeEach(() => { delete process.env.RATE_LIMIT; rate.reset(); });
 
-const PUBLIC = new Set(['GET /health', 'GET /plans', 'POST /auth/register/creator', 'POST /auth/register/brand', 'POST /auth/login', 'POST /auth/forgot', 'POST /auth/reset', 'GET /auth/session', 'POST /webhooks/razorpay']);
+const PUBLIC = new Set(['GET /health', 'GET /plans', 'POST /auth/register/creator', 'POST /auth/register/brand', 'POST /auth/login', 'POST /auth/forgot', 'POST /auth/reset', 'GET /auth/session', 'POST /auth/verify-email', 'POST /auth/resend-code', 'GET /media/:key', 'POST /webhooks/razorpay']);
 
 const routes = () => table;
 const fill = (p: string) => p.replace(/:[A-Za-z]+/g, '00000000-0000-0000-0000-000000000000');

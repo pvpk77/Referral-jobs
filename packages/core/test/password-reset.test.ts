@@ -9,13 +9,13 @@ const resetToken = async () => (await db.pool.query(`select data->>'token' as t 
 beforeAll(async () => {
   db = await createTestDb();
   userId = (await db.pool.query(`insert into users (email, password_hash, role, status, display_name) values ('a@rj.test', $1, 'creator', 'approved', 'Asha Kumar') returning id`, [await hashPassword(pw)])).rows[0].id;
-  await db.pool.query(`insert into users (email, password_hash, role, status, display_name) values ('p@rj.test', $1, 'creator', 'pending', 'Pending Person')`, [await hashPassword(pw)]);
+  await db.pool.query(`insert into users (email, password_hash, role, status, display_name) values ('p@rj.test', $1, 'creator', 'suspended', 'Suspended Person')`, [await hashPassword(pw)]);
   token = (await login(db.pool, 'a@rj.test', pw)).token;
 });
 afterAll(async () => { await db.drop(); });
 
 describe('password reset', () => {
-  it('does nothing visible for unknown or unapproved emails, so accounts cannot be discovered', async () => {
+  it('does nothing visible for unknown or suspended emails, so accounts cannot be discovered', async () => {
     await requestPasswordReset(db.pool, 'nobody@rj.test');
     await requestPasswordReset(db.pool, 'p@rj.test');
     expect(Number((await db.pool.query(`select count(*) from password_resets`)).rows[0].count)).toBe(0);

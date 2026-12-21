@@ -1,4 +1,4 @@
-# Referral-jobs (ReferralJobs.org)
+# Referral-jobs (CreatorPayin.org)
 
 Managed promotion marketplace connecting Brands, Creators and an Admin. Brands buy plans (credits), admin approves campaigns and prices tasks, creators deliver eligible views and earn rewards that are redeemed monthly.
 

@@ -4,6 +4,7 @@ import type { SessionUser } from './auth.js';
 
 /** Which messages also appear in the bell. Password-reset mail is never shown here: it carries a secret link. */
 const LINKS: Record<string, (role: string) => string | null> = {
+  'user.approved': (r) => `/${r}`, 'user.rejected': (r) => `/${r}/verify`, 'user.verification_received': (r) => `/${r}/verify`,
   'task.assigned': () => '/creator', 'claim.approved': () => '/creator', 'claim.rejected': () => '/creator',
   'redemption.approved': (r) => `/${r}/payouts`, 'redemption.rejected': (r) => `/${r}/payouts`, 'redemption.paid': (r) => `/${r}/payouts`, 'redemption.failed': (r) => `/${r}/payouts`,
   'ticket.reply': (r) => `/${r}/support`,

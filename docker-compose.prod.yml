@@ -27,6 +27,9 @@ services:
       NODE_ENV: production
       TRACKER_PUBLIC_URL: https://${TRACKER_DOMAIN}
       ENABLE_TEST_TOOLS: "${ENABLE_TEST_TOOLS:-false}"
+      SHOW_EMAIL_CODES: "${SHOW_EMAIL_CODES:-false}"
+      UPLOAD_DIR: /data/uploads
+    volumes: ["./uploads:/data/uploads"]
   tracker:
     <<: *app
     build: { context: ., target: tracker }

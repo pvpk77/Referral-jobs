@@ -9,7 +9,7 @@ import { Plans } from '@/components/home/Plans';
 import './home.css';
 
 export const metadata: Metadata = {
-  title: 'ReferralJobs: real views for brands, real pay for creators',
+  title: 'CreatorPayin: real views for brands, real pay for creators',
   description: 'A managed marketplace. Brands fund campaigns, each task goes to one creator, every visit is verified, and creators are paid by UPI or bank transfer on the 25th.',
 };
 
@@ -46,7 +46,7 @@ export default function Home() {
     <div className="hm">
       <header className="hm-nav">
         <div className="hm-wrap hm-nav-in">
-          <Link href="/" className="hm-brand" aria-label="ReferralJobs home"><LogoMark size={32} />ReferralJobs</Link>
+          <Link href="/" className="hm-brand" aria-label="CreatorPayin home"><LogoMark size={32} />CreatorPayin</Link>
           <nav aria-label="Sections" className="hm-links">
             <a href="#how">How it works</a><a href="#delivery">Missed targets</a><a href="#plans">Plans</a><a href="#payouts">Payouts</a><a href="#faq">FAQ</a>
           </nav>
@@ -59,7 +59,7 @@ export default function Home() {
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-copy">
               <h1>Brands pay for real views. Creators get paid for delivering them.</h1>
-              <p className="hm-lead">ReferralJobs is a managed marketplace. Brands fund campaigns, we assign each one to a single creator, every visit is verified, and creators are paid by UPI or bank transfer on the 25th.</p>
+              <p className="hm-lead">CreatorPayin is a managed marketplace. Brands fund campaigns, we assign each one to a single creator, every visit is verified, and creators are paid by UPI or bank transfer on the 25th.</p>
               <div className="hm-cta">
                 <Link className="btn lg" href="/register?as=creator">Join as a creator</Link>
                 <Link className="btn lg sec" href="/register?as=brand">Promote my brand</Link>
@@ -181,7 +181,7 @@ export default function Home() {
 
       <footer className="hm-foot">
         <div className="hm-wrap">
-          <span className="hm-brand"><LogoMark size={24} />ReferralJobs</span>
+          <span className="hm-brand"><LogoMark size={24} />CreatorPayin</span>
           <span className="mut">All amounts are in Indian rupees. Payments by UPI and bank transfer.</span>
           <span className="row" style={{ gap: 16 }}><Link href="/terms" className="hm-link">Terms</Link><Link href="/privacy" className="hm-link">Privacy</Link><Link href="/login" className="hm-link">Sign in</Link></span>
         </div>

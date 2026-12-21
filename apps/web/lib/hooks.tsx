@@ -2,7 +2,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, errorText } from './api';
 
-export interface Me { id: string; role: 'creator' | 'brand' | 'admin'; email: string; displayName: string }
+export interface Me {
+  id: string; role: 'creator' | 'brand' | 'admin'; email: string; displayName: string;
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'; submittedAt?: string | null; avatarUrl?: string | null; reason?: string | null;
+}
 
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);

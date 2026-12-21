@@ -61,7 +61,7 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
               </div>
             ) : (
               <div className="grid g4 strip">
-                <Stat tone="brand" icon="wallet" label="Wallet credit" value={inr(x.money.walletPaise)} note={`${inr(x.money.heldPaise)} set aside for campaigns`} />
+                <Stat tone="brand" icon="wallet" label="Wallet" value={inr(x.money.walletPaise + x.money.heldPaise)} note={`${inr(x.money.heldPaise)} reserved, ${inr(x.money.walletPaise)} free`} />
                 <Stat tone="money" icon="bank" label="Spent on delivered views" value={inr(x.money.spentPaise)} />
                 <Stat tone="work" icon="layers" label="Plan" value={x.plan?.name ?? 'None'} note={x.plan ? `Valid until ${date(x.plan.expiresAt)}. ${x.plan.used} of ${x.plan.limit ?? 'unlimited'} campaigns used` : 'Has not bought a plan'} />
                 <Stat tone="brand" icon="megaphone" label="Campaigns" value={num(x.work.length)} note={`${x.work.filter((w) => ['live', 'approved'].includes(w.status)).length} running`} />

@@ -9,7 +9,7 @@ import { dateTime } from '@/lib/format';
 
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[]; topupPacks: number[]; minTopupPaise: number }
 interface Wallet { balancePaise: number; heldPaise?: number; subscription: null | { plan: string; expiresAt: string; campaignsLeft: number | null; campaignsUsed: number; campaignLimit: number | null }; transactions: { id: string; kind: string; at: string; amountPaise: number }[] }
-const KIND: Record<string, string> = { plan_purchase: 'Plan purchase', topup: 'Top-up', campaign_hold: 'Budget set aside', hold_release: 'Budget returned', reward_credit: 'Campaign settled', redemption_hold: 'Refund requested', payout: 'Refund paid' };
+const KIND: Record<string, string> = { plan_purchase: 'Plan purchase', topup: 'Top-up', campaign_hold: 'Reserved for a campaign', hold_release: 'Reservation released', reward_credit: 'Campaign settled', redemption_hold: 'Refund requested', payout: 'Refund paid' };
 interface Order { gatewayOrderId: string; amountPaise: number }
 
 export default function PlansPage() {
@@ -32,7 +32,7 @@ export default function PlansPage() {
       <Async state={wallet}>{(w) => (
         <section className="card hero t-brand" aria-label="Wallet">
           <div className="hero-top">
-            <div><span className="lbl">Wallet credit</span><div className="big">{inr(w.balancePaise)}</div></div>
+            <div><span className="lbl">Wallet</span><div className="big">{inr(w.balancePaise + (w.heldPaise ?? 0))}</div>{(w.heldPaise ?? 0) > 0 && <div className="lbl" style={{ marginTop: 4 }}>{inr(w.heldPaise ?? 0)} reserved for running campaigns, {inr(w.balancePaise)} free</div>}</div>
             <div style={{ textAlign: 'right' }}>{w.subscription ? <><span className="chipnote"><Icon n="check" />{w.subscription.plan} plan</span><div className="lbl" style={{ marginTop: 6 }}>Valid until {date(w.subscription.expiresAt)}</div></> : <span className="chipnote">No active plan</span>}</div>
           </div>
           {w.subscription && w.subscription.campaignLimit !== null && (

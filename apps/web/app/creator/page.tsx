@@ -8,7 +8,7 @@ import { Async, Card, Icon, Page, Pill, Progress, Ring, Steps } from '@/componen
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
 
 export interface Task {
-  taskId: string; title: string; category: string | null; status: string; brand: string | null; brief: string | null; destination: string | null;
+  taskId: string; title: string; category: string | null; status: string; brand: string | null; imageUrl?: string | null; brief: string | null; destination: string | null;
   viewsTarget: number; eligibleViews: number; progressPct: number; rewardPaise: number; minDeliveryPct: number; deadlineAt: string; link: string | null;
   claim: null | { status: string; rewardPaise: number | null; deliveryPct: number | null; reason: string | null; decidedAt: string | null };
 }

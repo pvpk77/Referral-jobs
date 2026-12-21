@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '@rj/db/testing';
-import {
+import { sendEmailCode,
   FakeGateway, brandInvoices, confirmCheckout, decideUser, enqueue, financialYear, flushNotifications, getInvoice, hashPassword, adminInvoicesCsv,
   notifyExpiringSubscriptions, registerBrand, registerCreator, splitGst, startPlanPurchase, startTopup, type Mail, type Mailer, type SessionUser,
 } from '../src/index.js';
@@ -101,9 +101,10 @@ describe('notifications', () => {
     m.sent = [];
     const email = `c${++n}@example.test`;
     await registerCreator(db.pool, { email, password: 'Passw0rd12345', displayName: 'Asha Kumar' });
+    const code = await sendEmailCode(db.pool, email);
     const r = await flushNotifications(db.pool, m);
     expect(r.sent).toBe(1);
-    expect(m.sent[0]).toMatchObject({ to: email, subject: 'We received your registration' });
+    expect(m.sent[0]).toMatchObject({ to: email, subject: `Your CreatorPayin code: ${code}` });
     expect(m.sent[0]!.text).toContain('Hi Asha');
   });
   it('sends approval and rejection emails, with the reason', async () => {
@@ -113,8 +114,8 @@ describe('notifications', () => {
     const r = await registerCreator(db.pool, { email: e2, password: 'Passw0rd12345', displayName: 'No Two' });
     await decideUser(db.pool, admin, a, 'approve'); await decideUser(db.pool, admin, r, 'reject', 'Channel link does not open');
     await flushNotifications(db.pool, m, 500);
-    expect(m.sent.find((x) => x.to === e1 && x.subject === 'Your account is approved')).toBeTruthy();
-    expect(m.sent.find((x) => x.to === e2 && x.subject.startsWith('Your registration was not approved'))!.text).toContain('Channel link does not open');
+    expect(m.sent.find((x) => x.to === e1 && x.subject === 'Your account is verified')).toBeTruthy();
+    expect(m.sent.find((x) => x.to === e2 && x.subject.startsWith('Your verification needs changes'))!.text).toContain('Channel link does not open');
   });
   it('emails the brand a payment receipt with the invoice number', async () => {
     const m = new Capture(); await flushNotifications(db.pool, m, 500); m.sent = [];
@@ -128,7 +129,7 @@ describe('notifications', () => {
   it('retries a failed send later and gives up after five tries', async () => {
     const m = new Capture(); await flushNotifications(db.pool, m, 500);
     const email = `c${++n}@example.test`;
-    await registerCreator(db.pool, { email, password: 'Passw0rd12345', displayName: 'Retry Me' });
+    await registerCreator(db.pool, { email, password: 'Passw0rd12345', displayName: 'Retry Me' }); await sendEmailCode(db.pool, email);
     m.fail = true;
     const r1 = await flushNotifications(db.pool, m);
     expect(r1).toMatchObject({ sent: 0, retried: 1 });
@@ -139,7 +140,7 @@ describe('notifications', () => {
   it('does not send twice when two servers flush at once', async () => {
     const m = new Capture(); await flushNotifications(db.pool, m, 500); m.sent = [];
     const ids: string[] = [];
-    for (let i = 0; i < 6; i++) ids.push(await registerCreator(db.pool, { email: `c${++n}@example.test`, password: 'Passw0rd12345', displayName: 'Race' }));
+    for (let i = 0; i < 6; i++) { const e = `c${++n}@example.test`; ids.push(await registerCreator(db.pool, { email: e, password: 'Passw0rd12345', displayName: 'Race' })); await sendEmailCode(db.pool, e); }
     await Promise.all([flushNotifications(db.pool, m, 3), flushNotifications(db.pool, m, 3), flushNotifications(db.pool, m, 3)]);
     await flushNotifications(db.pool, m, 50);
     expect(m.sent.length).toBe(6);
@@ -147,7 +148,7 @@ describe('notifications', () => {
   });
   it('sends nothing, and keeps the queue, when no mailer is configured', async () => {
     const email = `c${++n}@example.test`;
-    await registerCreator(db.pool, { email, password: 'Passw0rd12345', displayName: 'Waiting' });
+    await registerCreator(db.pool, { email, password: 'Passw0rd12345', displayName: 'Waiting' }); await sendEmailCode(db.pool, email);
     expect(await flushNotifications(db.pool, null)).toEqual({ sent: 0, failed: 0, retried: 0 });
     const q = await db.pool.query(`select count(*)::int as c from notifications where status = 'queued' and user_id = (select id from users where email = $1)`, [email]);
     expect(q.rows[0].c).toBe(1);

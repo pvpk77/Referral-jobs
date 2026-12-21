@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { Me } from '@/lib/hooks';
 import { Avatar, Icon, PageLoading } from './ui';
@@ -11,6 +11,19 @@ import { Bell } from './Bell';
 export interface SubItem { href: string; label: string; badge?: number; tone?: 'creator' | 'brand' }
 export interface NavItem { href: string; label: string; icon: string; badge?: number; children?: SubItem[] }
 export interface NavGroup { label?: string; items: NavItem[] }
+
+const MeCtx = createContext<{ me: Me | null; reload: () => void }>({ me: null, reload: () => {} });
+/** The signed-in person, shared by every page inside the dashboard shell. */
+export const useMe = () => useContext(MeCtx);
+
+/** Shown on every page until the account is verified, so nobody wonders why buttons refuse. */
+function VerifyBanner({ me }: { me: Me }) {
+  if (me.role === 'admin' || me.status === 'approved') return null;
+  const href = `/${me.role}/verify`;
+  if (me.status === 'rejected') return <div className="vbanner bad"><Icon n="flag" /><span><b>Verification needs changes.</b> {me.reason ?? 'See what to fix.'}</span><Link href={href} className="btn sm">Fix and resend</Link></div>;
+  if (me.submittedAt) return <div className="vbanner wait"><Icon n="clock" /><span><b>We are verifying your account.</b> You can look around; actions unlock once approved, usually within a day.</span><Link href={href} className="btn sec sm">Details</Link></div>;
+  return <div className="vbanner"><Icon n="shield" /><span><b>Verify your account to start.</b> {me.role === 'creator' ? 'Add your photo and channel, then send it to our team.' : 'Add your business details, then send them to our team.'}</span><Link href={href} className="btn sm">Verify now</Link></div>;
+}
 
 const PORTAL: Record<Me['role'], { icon: string; text: string }> = {
   admin: { icon: 'shield', text: 'Admin console' },
@@ -39,7 +52,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
   const on = useIsOn();
   const [me, setMe] = useState<Me | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<{ user: Me }>('/auth/me')
       .then(({ user }) => {
         if (user.role !== role) router.replace(`/${user.role}`);
@@ -47,6 +60,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
       })
       .catch(() => router.replace('/login'));
   }, [role, router]);
+  useEffect(() => { load(); }, [load]);
 
   // Where are we? Used for the breadcrumb and the browser tab title.
   let crumb: string[] = [];
@@ -57,13 +71,13 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
   }
   if (crumb.length === 0) for (const g of nav) for (const it of g.items) if (crumb.length === 0 && on(it.href.split('?')[0])) crumb = [...(g.label ? [g.label] : []), it.label];
   const title = crumb[crumb.length - 1] ?? 'Dashboard';
-  useEffect(() => { document.title = `${title} · ReferralJobs`; }, [title, path]);
+  useEffect(() => { document.title = `${title} · CreatorPayin`; }, [title, path]);
   if (!me) return <PageLoading />;
 
   return (
     <div className="app">
       <nav className="side" aria-label="Main">
-        <div className="logo"><LogoMark />ReferralJobs</div>
+        <div className="logo"><LogoMark />CreatorPayin</div>
         <div className={`portal ${role}`}><Icon n={PORTAL[role].icon} />{PORTAL[role].text}</div>
         {nav.map((g, gi) => (
           <div className="ng" key={gi}>
@@ -107,14 +121,15 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
           <div className="sp" />
           {role !== 'admin' && <Bell />}
           <div className="who">
-            <Avatar role={role} name={me.displayName} size={38} />
+            <Avatar role={role} name={me.displayName} size={38} src={me.avatarUrl} />
             <div><b>{me.displayName}</b><small>{role === 'admin' ? 'Administrator' : role === 'creator' ? 'Creator account' : 'Brand account'}</small></div>
           </div>
           <button className="btn sec sm" onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); router.replace('/login'); }}>
             <Icon n="out" />Sign out
           </button>
         </header>
-        {children}
+        <VerifyBanner me={me} />
+        <MeCtx.Provider value={{ me, reload: load }}>{children}</MeCtx.Provider>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '@rj/db/testing';
 import { hashPassword } from '@rj/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+process.env.SHOW_EMAIL_CODES = 'true';
 
 let app: NestFastifyApplication; let db: TestDb;
 const pw = 'Sup3rSecret99';
@@ -11,6 +12,7 @@ let admin = '', brand = '', creator = '';
 
 async function mk(kind: 'brand' | 'creator', email: string, extra: object) {
   const reg = await app.inject({ method: 'POST', url: `/auth/register/${kind}`, payload: { acceptTerms: true, email, password: pw, displayName: 'Test User', ...extra } });
+  await app.inject({ method: 'POST', url: '/auth/verify-email', payload: { email: email, code: reg.json().testCode } });
   await app.inject({ method: 'POST', url: `/admin/users/${reg.json().id}/decision`, headers: { cookie: admin }, payload: { decision: 'approve' } });
   return cookieOf(await app.inject({ method: 'POST', url: '/auth/login', payload: { email, password: pw } }));
 }

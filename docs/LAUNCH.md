@@ -1,6 +1,6 @@
 # Launch checklist
 
-What must be true before real brands and creators use ReferralJobs. Items marked **Client** need information or a decision from the client.
+What must be true before real brands and creators use CreatorPayin. Items marked **Client** need information or a decision from the client.
 
 ## 1. Business details (Client)
 - [ ] Plan table: names, prices in INR, campaign limits, validity. Sample plans are in use now (Starter, Growth, Business).

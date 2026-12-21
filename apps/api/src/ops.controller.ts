@@ -77,7 +77,7 @@ export class OpsController {
   async setProfile(@Req() req: AuthedRequest, @Body() body: unknown) { await updateMyProfile(this.pool, req.user!, profileSchema.parse(body)); }
 
   /** Everything we hold about this person that they can see, as one download. */
-  @Roles('creator') @Get('me/export') @Header('content-disposition', 'attachment; filename="my-referraljobs-data.json"')
+  @Roles('creator') @Get('me/export') @Header('content-disposition', 'attachment; filename="my-creatorpayin-data.json"')
   async exportMine(@Req() req: AuthedRequest) {
     const base = process.env.TRACKER_PUBLIC_URL ?? 'http://localhost:4100';
     return { exportedAt: new Date().toISOString(), profile: await getMyProfile(this.pool, req.user!), tasks: await creatorTasks(this.pool, req.user!, base), statement: await creatorStatement(this.pool, req.user!), payouts: await myRedemptions(this.pool, req.user!) };

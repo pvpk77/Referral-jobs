@@ -1,4 +1,4 @@
-/* ReferralJobs design system.
+/* CreatorPayin design system.
    Ink for structure, forest green for money and verification, marigold for progress.
    The "reward block" (a segmented progress bar) is the signature element. */
 :root{
@@ -871,3 +871,27 @@ h2{letter-spacing:-.01em}
 .trow.br{box-shadow:inset 3px 0 0 var(--br),var(--sh1)}
 .trow.ready{border-left-color:var(--line);box-shadow:inset 3px 0 0 var(--gold),0 0 0 3px rgba(230,161,43,.14)}
 .tc-ic{border-radius:8px}
+
+/* ---- v10: verify-later, photos, campaign pictures ---- */
+.av.pic{background:var(--s2);overflow:hidden}
+.av.pic img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.av.pic .g{display:none}
+.vbanner{display:flex;gap:12px;align-items:center;padding:10px 20px;background:var(--br-t);color:#1C3F7E;border-bottom:1px solid rgba(45,99,200,.18);font-size:14px;flex-wrap:wrap}
+.vbanner .i{width:18px;height:18px;flex:none}.vbanner span{flex:1 1 260px}
+.vbanner.wait{background:var(--gold-t);color:#5C3D00;border-color:rgba(133,86,10,.18)}
+.vbanner.bad{background:var(--bad-t);color:#7A1620;border-color:rgba(158,47,37,.18)}
+.statuscard.ok{background:#EAF3EE;color:#174D3B}
+.photo{display:flex;gap:16px;align-items:center}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,52px));gap:8px}
+.otp .in{text-align:center;font-size:22px;font-weight:650;padding:10px 0;font-variant-numeric:tabular-nums}
+.ck2{width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center}.ck2 .i{width:13px;height:13px}
+.campimg{display:flex;gap:14px;align-items:center}
+.campimg img,.campimg .ph{width:96px;height:96px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:var(--s2);display:grid;place-items:center;color:var(--mut-2);flex:none}
+.campimg .ph .i{width:28px;height:28px}
+label.btn{cursor:pointer}
+.brief{display:flex;gap:14px;align-items:flex-start}.brief img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.brief .caption{flex:1}
+.brief-img{display:flex;gap:12px;align-items:flex-end}.brief-img img{width:min(220px,60%);border-radius:10px;border:1px solid var(--line)}
+.rv-img img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.rv-deal .pill{align-self:flex-start;margin-top:4px}
+@media (max-width:560px){.otp{gap:6px}.otp .in{font-size:19px}.brief{flex-direction:column}.brief img{width:100%;height:auto;max-height:240px}}
+.linkbtn{background:none;border:0;padding:6px 2px;color:var(--pri);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}

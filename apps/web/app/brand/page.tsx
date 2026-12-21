@@ -38,16 +38,16 @@ export default function BrandHome() {
           <>
             <section className="card hero t-brand" aria-label="Wallet">
               <div className="hero-top">
-                <div><span className="lbl">Wallet credit you can spend</span><div className="big">{inr(w.balancePaise)}</div></div>
+                <div><span className="lbl">Wallet</span><div className="big">{inr(w.balancePaise + w.heldPaise)}</div></div>
                 <div className="hero-act"><Link className="btn w" href="/brand/plans">{w.subscription ? 'Add credit' : 'Choose a plan'}</Link><Link className="btn ghost" href="/brand/plans#history">Wallet history</Link></div>
               </div>
               <div className="minis">
-                <div className="mini"><small>Set aside for campaigns</small><b>{inr(w.heldPaise)}</b></div>
-                <div className="mini"><small>Plan</small><b>{w.subscription?.plan ?? 'None yet'}</b></div>
-                <div className="mini"><small>Campaigns left</small><b>{w.subscription ? (w.subscription.campaignsLeft === null ? 'Unlimited' : w.subscription.campaignsLeft) : '0'}</b></div>
+                <div className="mini"><small>Free to use</small><b>{inr(w.balancePaise)}</b></div>
+                <div className="mini"><small>Reserved for running campaigns</small><b>{inr(w.heldPaise)}</b></div>
+                <div className="mini"><small>{w.subscription ? `${w.subscription.plan} plan, campaigns left` : 'Plan'}</small><b>{w.subscription ? (w.subscription.campaignsLeft === null ? 'Unlimited' : w.subscription.campaignsLeft) : 'None yet'}</b></div>
               </div>
             </section>
-            {w.subscription && w.balancePaise === 0 && <div className="note warn">Your wallet is empty. <Link href="/brand/plans" className="strong">Add credit</Link> to start another campaign.</div>}
+            {w.subscription && w.balancePaise === 0 && <div className="note warn">{w.heldPaise > 0 ? 'Everything in your wallet is reserved for running campaigns.' : 'Your wallet is empty.'} <Link href="/brand/plans" className="strong">Add credit</Link> to start another campaign.</div>}
             {days !== null && days <= 14 && <div className="note warn">Your {w.subscription!.plan} plan ends on {date(w.subscription!.expiresAt)} ({days <= 0 ? 'today' : `in ${days} ${days === 1 ? 'day' : 'days'}`}). <Link href="/brand/plans" className="strong">Renew or upgrade</Link></div>}
           </>);
       }}</Async>

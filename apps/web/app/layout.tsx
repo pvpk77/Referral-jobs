@@ -6,9 +6,9 @@ import type { ReactNode } from 'react';
 import { ToastProvider } from '@/lib/hooks';
 
 export const metadata: Metadata = {
-  title: { default: 'ReferralJobs', template: '%s · ReferralJobs' },
+  title: { default: 'CreatorPayin', template: '%s · CreatorPayin' },
   description: 'Brands pay for real views. Creators get paid for delivering them.',
-  openGraph: { title: 'ReferralJobs', description: 'Brands pay for real views. Creators get paid for delivering them.', type: 'website' },
+  openGraph: { title: 'CreatorPayin', description: 'Brands pay for real views. Creators get paid for delivering them.', type: 'website' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
