@@ -29,7 +29,7 @@ const admin = must(await call('POST', '/auth/login', { email: ADMIN_EMAIL, passw
 const listOf = async (role) => { const j = (await call('GET', `/admin/users?role=${role}`, null, admin)).j; return j.rows ?? j; };
 // Finished runs leave campaigns behind; a run that stopped early (for example at the sign-up limit) just carries on.
 const nw = (await listOf('brand')).find((x) => x.email === 'northwind@demo.rj.test');
-if (nw && Number(nw.campaigns) > 0) { console.log('Demo data is already here (northwind has campaigns). Nothing to do.'); process.exit(0); }
+if (nw && Number(nw.campaigns) > 0) { console.log('Demo data is already here (northwind has campaigns). Checking the extra activity...'); await import('./demo-more.mjs'); process.exit(0); }
 
 // ---- people ----
 const people = {};
@@ -168,3 +168,7 @@ await call('POST', '/support/tickets', { subject: 'How is my reliability score w
 say('support ok');
 
 say(`\nDone. Sign in as any demo account with password ${PW}:\n  creators: asha, ravi, kiran, divya @demo.rj.test\n  brands: northwind, brightpath, greenleaf @demo.rj.test\n  waiting for review: ravindra (creator), urbannest (brand)`);
+
+// Extra tasks, claims and payouts in every state (needs ENABLE_TEST_TOOLS=true; skipped politely if off).
+say('\nAdding extra demo activity...');
+await import('./demo-more.mjs');

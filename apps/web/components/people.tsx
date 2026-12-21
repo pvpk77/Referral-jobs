@@ -13,7 +13,7 @@ import { DecisionModal, SuspendModal } from './adminbits';
 
 export type Role = 'creator' | 'brand';
 export interface ListUser {
-  id: string; role: Role; email: string; name: string; contact: string; status: string; createdAt: string; lastLogin: string | null; submittedAt: string | null; avatarUrl: string | null;
+  id: string; role: Role; email: string; name: string; contact: string; status: string; createdAt: string; lastLogin: string | null; submittedAt: string | null; avatarUrl: string | null; emailVerified: boolean;
   city: string | null; reliability: number | null; strength: number | null; niches: string[]; languages: string[]; avgViews: number | null; followers: number; listed: boolean;
   businessType: string | null; earnedPaise: number; activeTasks: number; allTasks: number; deliveredViews: number; walletPaise: number | null; heldPaise: number; spentPaise: number; campaigns: number; running: number; plan: string | null;
 }

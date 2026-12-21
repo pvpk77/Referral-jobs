@@ -173,7 +173,7 @@ export async function listAudit(pool: Pool, admin: SessionUser, opts: { entity?:
 export async function listUsers(pool: Pool, admin: SessionUser, role?: 'creator' | 'brand', status?: string) {
   isAdmin(admin);
   const r = await pool.query(
-    `select u.id, u.role, u.email, u.display_name, u.status, u.created_at, u.avatar_key, u.verification_submitted_at,
+    `select u.id, u.role, u.email, u.display_name, u.status, u.created_at, u.avatar_key, u.verification_submitted_at, u.email_verified_at,
             (select max(created_at) from sessions s where s.user_id = u.id) as last_login,
             cp.city, cp.reliability_score, cp.profile_strength, cp.niches, cp.languages, cp.avg_views, cp.listed,
             (select coalesce(sum((ch->>'followers')::bigint), 0) from jsonb_array_elements(coalesce(cp.channels, '[]'::jsonb)) ch where (ch->>'followers') ~ '^[0-9]+$') as followers,
@@ -194,7 +194,7 @@ export async function listUsers(pool: Pool, admin: SessionUser, role?: 'creator'
   return r.rows.map((x) => ({
     id: x.id as string, role: x.role as 'creator' | 'brand', email: x.email as string, name: (x.role === 'brand' && x.business_name ? x.business_name : x.display_name) as string, contact: x.display_name as string,
     status: x.status as string, createdAt: x.created_at as string, lastLogin: (x.last_login as string | null) ?? null, submittedAt: (x.verification_submitted_at as string | null) ?? null,
-    avatarUrl: mediaUrl(x.avatar_key as string | null),
+    avatarUrl: mediaUrl(x.avatar_key as string | null), emailVerified: x.email_verified_at !== null,
     city: (x.city as string | null) ?? null, reliability: (x.reliability_score as number | null) ?? null, strength: (x.profile_strength as number | null) ?? null,
     niches: (x.niches as string[] | null) ?? [], languages: (x.languages as string[] | null) ?? [], avgViews: (x.avg_views as number | null) ?? null, followers: Number(x.followers ?? 0), listed: x.listed !== false,
     businessType: (x.business_type as string | null) ?? null,

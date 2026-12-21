@@ -1233,3 +1233,5 @@ label.btn{cursor:pointer}
 .btn.sec.cmpbtn.on,.btn.sec.cmpbtn.on:hover{background:var(--em-1);color:#fff;border-color:var(--em-1)}
 .cmpbar .btn{white-space:nowrap}
 .pwrap.with-bar{padding-bottom:96px}@media (max-width:700px){.pwrap.with-bar{padding-bottom:150px}}
+.stsep{width:1px;height:24px;background:var(--line);margin:0 4px;align-self:center}
+.stc.sm{padding-left:12px}.stc.sm svg{width:15px;height:15px}.stc.sm:not(:has(span)){padding-right:14px}
