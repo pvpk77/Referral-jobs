@@ -7,6 +7,7 @@ import { compact, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, useToast } from '@/lib/hooks';
 import { useMe } from '@/components/Shell';
 import { Avatar, Icon, Ico3, type Icon3D } from '@/components/ui';
+import { Clip } from '@/components/Clip';
 import type { BrandCampaign } from '@/lib/brand';
 import { uploadPicture } from '@/lib/upload';
 import type { CreatorCard } from '@/components/CreatorCards';
@@ -118,7 +119,7 @@ export default function NewCampaign() {
   if (sent) return (
     <div className="page dxp nc" ref={top}>
       <section className="nc-sent">
-        <Ico3 n="form-sent" size={150} />
+        <Clip name="form-sent-loop" loop label="A paper plane flies out of a megaphone with gold coins" className="nc-sent-clip" />
         <h1>Sent for review</h1>
         <p>{f.title} is with our team. We usually review within a day, then match a verified creator and start counting real views.</p>
         <ol className="nc-after">

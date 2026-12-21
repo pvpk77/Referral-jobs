@@ -2694,3 +2694,5 @@ label.btn{cursor:pointer}
 .ckp-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:10px;border-top:1px solid var(--line-2);font-size:13px;color:var(--mut)}.ckp-foot b{color:var(--ink)}
 .dx-quiet.art{padding-top:12px;padding-bottom:12px}.dx-quiet.art .ico3{flex:none}
 .ckp-body{align-items:flex-start}.ckp-id{padding-top:50px}.ckp-body .mk-rel{margin-top:50px}
+.nc-sent-clip{width:min(440px,100%);aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#EFEEEA;box-shadow:none}
+.nc-sent-clip video{width:100%;height:100%;object-fit:cover;display:block}
