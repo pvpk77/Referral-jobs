@@ -173,6 +173,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
           </div>
           <div className="sp" />
           {role !== 'admin' && <Bell />}
+          {role === 'admin' && <IstClock />}
           <div className="who">
             <Avatar role={role} name={me.displayName} size={38} src={me.avatarUrl} />
             <div><b>{me.displayName}</b><small>{role === 'admin' ? 'Administrator' : role === 'creator' ? 'Creator account' : 'Brand account'}</small></div>
@@ -185,6 +186,20 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
         <MeCtx.Provider value={{ me, reload: load }}>{children}</MeCtx.Provider>
         <MobileNav nav={nav} on={(h) => on(h.split('?')[0]!)} onSignOut={signOut} me={me} />
       </div>
+    </div>
+  );
+}
+
+/** Live India time for the admin: payouts, deadlines and the window all run on IST. Rendered after mount to avoid a server/client mismatch. */
+function IstClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  if (!now) return <div className="istclock" aria-hidden="true" />;
+  const f = (o: Intl.DateTimeFormatOptions) => now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...o });
+  return (
+    <div className="istclock" role="timer" aria-label={`India time ${f({ weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}`}>
+      <span className="ic-cal"><Icon n="clock" /></span>
+      <span className="ic-t"><b>{f({ hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase()}</b><small>{f({ weekday: 'short' })}, {f({ day: 'numeric', month: 'short', year: 'numeric' })}, IST</small></span>
     </div>
   );
 }
