@@ -46,14 +46,14 @@ export function VerifyPage() {
   const missing = g.data?.missing ?? [];
   const sent = me.status === 'pending' && !!me.submittedAt;
   const steps: StepItem[] = [
-    { label: 'Email confirmed', state: 'done' },
-    { label: 'Your details', state: me.status === 'approved' || sent ? 'done' : missing.length ? 'now' : 'done' },
-    { label: 'Sent to our team', state: me.status === 'approved' || sent ? 'done' : missing.length ? 'todo' : 'now' },
-    { label: 'Verified', note: 'Everything unlocks', state: me.status === 'approved' ? 'done' : sent ? 'now' : 'todo' },
+    { label: 'Email confirmed', state: 'done', art: 'step-email' },
+    { label: 'Your details', art: 'step-details', state: me.status === 'approved' || sent ? 'done' : missing.length ? 'now' : 'done' },
+    { label: 'Sent to our team', art: 'step-review', state: me.status === 'approved' || sent ? 'done' : missing.length ? 'todo' : 'now' },
+    { label: 'Verified', note: 'Everything unlocks', art: 'step-verified', state: me.status === 'approved' ? 'done' : sent ? 'now' : 'todo' },
   ];
   return (
     <Page title="Verify your account" icon="shield" tone={role}>
-      <Card><Steps tone={role} items={steps} /></Card>
+      <Card><Steps tone={role} items={steps} className="art" /></Card>
       {me.status === 'approved' && <div className="statuscard ok"><ArtImg art="account-approved" size={88} /><div><b>Your account is verified</b><p>Everything is unlocked. <Link href={`/${role}`} className="strong">Go to your dashboard</Link></p></div></div>}
       {sent && <div className="statuscard warn"><ArtImg art="verify-pending" size={88} /><div><b>Sent. Our team is checking your details</b><p>This usually takes a day. We will email you and you will see it here. You can keep looking around meanwhile.</p></div></div>}
       {me.status === 'rejected' && <div className="statuscard bad"><Icon n="flag" /><div><b>We could not verify your account yet</b><p>{me.reason ? `Reason: ${me.reason}. ` : ''}Fix the details below and send them again.</p></div></div>}

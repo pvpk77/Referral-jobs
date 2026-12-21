@@ -69,7 +69,7 @@ function Pulse({ x, w, bump }: { x: BrandDash; w: Wallet | null; bump: ReturnTyp
           <span className="dp-s">{yest ? <>Yesterday <b>{num(yest)}</b></> : 'Since midnight'}</span>
         </div>
       </div>
-      <PulseChart hours={x.byHour} days={x.byDay} dark tone="br" label="real views" />
+      {x.delivered === 0 && !x.byDay.some((d) => d.visits) ? <div className="dp-empty"><img src="/icons3d/insights-empty.webp" alt="" /><div><b>Your results will appear here</b><span>Real views show up live, hour by hour, as soon as a creator starts sharing your campaign.</span></div></div> : <PulseChart hours={x.byHour} days={x.byDay} dark tone="br" label="real views" />}
       <div className="dp-wallet">
         <div><small>Free to use</small><b>{w ? inr(w.balancePaise) : '…'}</b></div>
         <div><small>Reserved</small><b>{w ? inr(w.heldPaise) : '…'}</b></div>
@@ -241,7 +241,7 @@ function FirstCampaign({ wallet }: { wallet: Wallet | null }) {
   return (
     <>
       <section className="fb-hero">
-        <img src="/covers/cover-brand-welcome.webp" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/covers/cover-business.webp'; }} alt="" />
+        <img src="/covers/cover-brand-welcome.webp" alt="" />
         <div className="fb-t">
           <small>Welcome to CreatorPayin{p?.businessName ? `, ${p.businessName}` : ''}</small>
           <h2>Reach real people through verified creators</h2>

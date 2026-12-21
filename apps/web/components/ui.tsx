@@ -185,13 +185,13 @@ export function Ring({ pct, label }: { pct: number; label?: string }) {
   );
 }
 
-export interface StepItem { label: string; note?: string; state: 'done' | 'now' | 'todo' }
+export interface StepItem { label: string; note?: string; state: 'done' | 'now' | 'todo'; art?: string }
 /** A real sequence, so it is numbered. Done steps show a tick, the current step is highlighted. */
-export const Steps = ({ items, tone, small }: { items: StepItem[]; tone?: 'creator' | 'brand'; small?: boolean }) => (
-  <ol className={`steps${tone ? ` t-${tone}` : ''}${small ? ' sm' : ''}${items.length >= 5 ? ' wrap5' : ''}`}>
+export const Steps = ({ items, tone, small, className = '' }: { items: StepItem[]; tone?: 'creator' | 'brand'; small?: boolean; className?: string }) => (
+  <ol className={`steps${tone ? ` t-${tone}` : ''}${small ? ' sm' : ''}${items.length >= 5 ? ' wrap5' : ''} ${className}`}>
     {items.map((s, i) => (
       <li key={i} className={`step ${s.state}`} aria-current={s.state === 'now' ? 'step' : undefined}>
-        <span className="dotc">{s.state === 'done' ? <Icon n="check" /> : i + 1}</span>{s.label}{s.note && <small>{s.note}</small>}
+        {s.art ? <span className="dota"><img src={`/icons3d/${s.art}.webp`} alt="" />{s.state === 'done' && <i><Icon n="check" /></i>}</span> : <span className="dotc">{s.state === 'done' ? <Icon n="check" /> : i + 1}</span>}{s.label}{s.note && <small>{s.note}</small>}
       </li>))}
   </ol>
 );

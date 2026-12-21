@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { Clip } from '@/components/Clip';
 import { api } from '@/lib/api';
 import { payOrder } from '@/lib/checkout';
 import { date, inr, rupeesToPaise } from '@/lib/format';
@@ -133,7 +134,7 @@ function PaidModal({ amount, what, balance, onClose }: { amount: number; what: s
   return (
     <Modal title={what} onClose={onClose}>
       <div className="pw-paid">
-        <Ico3 n="pay-success" fb="wallet" size={140} />
+        <Clip name="pay-success-loop" loop label="Gold coins drop into a green wallet" className="pw-clip" />
         <b>{amount ? `${inr(amount)} added to your wallet` : 'Payment received'}</b>
         <span>{balance !== null ? `You now have ${inr(balance)} free to spend on campaigns.` : 'Your wallet is updated.'} Your invoice is in Invoices.</span>
         <div className="row" style={{ gap: 8, justifyContent: 'center' }}><Link className="btn" href="/brand/campaigns/new">Create a campaign</Link><button className="btn sec" onClick={onClose}>Done</button></div>
