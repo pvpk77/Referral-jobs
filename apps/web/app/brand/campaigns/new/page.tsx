@@ -24,10 +24,10 @@ const TOPICS: { k: string; label: string; icon: string }[] = [
 ];
 const VIEWS = [1000, 3000, 5000, 10000, 25000];
 const STEPS: { label: string; title: string; sub: string; art: Icon3D }[] = [
-  { label: 'Your link', title: 'What are you promoting?', sub: 'The page people land on, and what creators should say about it.', art: 'link' },
-  { label: 'Views and budget', title: 'How many real views, for how much?', sub: 'Your offer is reserved, and you pay only for views delivered.', art: 'coin' },
-  { label: 'Creators', title: 'Who should share it?', sub: 'Let us match a verified creator, or ask for the ones you like.', art: 'people' },
-  { label: 'Review', title: 'Check and send', sub: 'Our team reviews it, usually within a day.', art: 'shield' },
+  { label: 'Your link', title: 'What are you promoting?', sub: 'The page people land on, and what creators should say about it.', art: 'form-link' },
+  { label: 'Views and budget', title: 'How many real views, for how much?', sub: 'Your offer is reserved, and you pay only for views delivered.', art: 'form-budget' },
+  { label: 'Creators', title: 'Who should share it?', sub: 'Let us match a verified creator, or ask for the ones you like.', art: 'form-creators' },
+  { label: 'Review', title: 'Check and send', sub: 'Our team reviews it, usually within a day.', art: 'form-review' },
 ];
 const TIER: Record<Tier, { label: string; note: string }> = {
   low: { label: 'Too low', note: 'Raise the offer or ask for fewer views to send it.' },
@@ -118,7 +118,7 @@ export default function NewCampaign() {
   if (sent) return (
     <div className="page dxp nc" ref={top}>
       <section className="nc-sent">
-        <Ico3 n="plane" size={120} />
+        <Ico3 n="form-sent" size={150} />
         <h1>Sent for review</h1>
         <p>{f.title} is with our team. We usually review within a day, then match a verified creator and start counting real views.</p>
         <ol className="nc-after">
@@ -149,7 +149,7 @@ export default function NewCampaign() {
 
       <div className="nc-grid">
         <section className="nc-card" aria-labelledby="nc-step">
-          <div className="nc-step-h"><Ico3 n={STEPS[step]!.art} size={56} /><div><h2 id="nc-step">{STEPS[step]!.label}</h2><p>{STEPS[step]!.sub}</p></div></div>
+          <div className="nc-step-h"><Ico3 n={STEPS[step]!.art} size={64} /><div><h2 id="nc-step">{STEPS[step]!.label}</h2><p>{STEPS[step]!.sub}</p></div></div>
 
           {step === 0 && <div className="nc-fields">
             <label className="nc-f"><span>Campaign name</span>
@@ -240,7 +240,7 @@ export default function NewCampaign() {
           <div className="nc-prev">
             <small className="np-cap">How creators see it</small>
             <div className="np-card">
-              <div className="np-img">{img ? <img src={img.url} alt="" /> : <span><Icon n="image" /></span>}<em>{TOPICS.find((t) => t.k === f.category)?.label}</em></div>
+              <div className="np-img">{img ? <img src={img.url} alt="" /> : <img className="cov" src={`/covers/cover-${f.category}.webp`} alt="" />}<em>{TOPICS.find((t) => t.k === f.category)?.label}</em></div>
               <div className="np-b">
                 <div className="np-brand"><Avatar role="brand" name={brandName} size={26} src={me?.avatarUrl} /><span>{brandName}</span></div>
                 <b className="np-title">{f.title || 'Your campaign name'}</b>

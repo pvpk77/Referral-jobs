@@ -4,7 +4,7 @@ import { Clip } from './Clip';
 import { api } from '@/lib/api';
 import { date, inr, ordinal, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, usePayoutDays } from '@/lib/hooks';
-import { Async, Field, Icon, Modal, Page, Pill } from './ui';
+import { Async, Field, Icon, Ico3, Modal, Page, Pill } from './ui';
 
 interface Masked { method: 'upi'; upiId: string }
 interface MaskedBank { method: 'bank'; accountName: string; accountNumber: string; ifsc: string; bankName?: string }
@@ -127,7 +127,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
 
         <div className="dx-h"><h2>History</h2></div>
         <Async state={reds} sk="list">{(rr) => rr.requests.length === 0
-          ? <div className="dx-card dx-quiet"><Icon n="clock" /><span>No {word} requests yet. Each request shows here with what happened to it.</span></div>
+          ? <div className="dx-card dx-quiet art"><Ico3 n={role === 'creator' ? 'ico-receipt' : 'ico-refund'} size={52} /><span>No {word} requests yet. Each request shows here with what happened to it.</span></div>
           : <div className="dx-rows">{rr.requests.map((x) => { const o = outcome(x); const ok = x.status === 'paid'; const no = x.status === 'failed' || x.status === 'rejected'; return (
               <div key={x.id} className={`dx-row${ok ? ' paid' : ''}`}>
                 <span className={`dr-ic${ok ? ' ok' : ''}`}><Icon n={ok ? 'bank' : no ? 'x' : 'clock'} /></span>

@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
-import { Async, Avatar, Card, Field, Icon, Modal, Page, PasswordInput, Ring } from './ui';
+import { Async, Avatar, Card, Field, Icon, Ico3, Modal, Page, PasswordInput, Ring } from './ui';
+import { RelRing, cap, coverOf, platOf } from './MediaKit';
+import { compact } from '@/lib/format';
 import { ChecklistView, completeness, profileChecks } from './Checklist';
 import { PhotoPicker } from './Verify';
 import { useMe } from './Shell';
@@ -46,6 +48,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
   return (
     <div className="grid g21" style={{ alignItems: 'start' }}>
       <div className="col">
+        {d.role === 'creator' && <CreatorKitPreview f={f} />}
         {d.role === 'brand' && <BrandCardPreview name={f.businessName || 'Your business'} type={f.businessType} site={f.website} approved={d.status === 'approved'} />}
         <Card title="About you"><div className="col">
           <div className="grid g2">
@@ -233,6 +236,28 @@ function BrandCardPreview({ name, type, site, approved }: { name: string; type?:
           <span>{[type, host].filter(Boolean).join(', ') || 'Add your type of business and website below'}</span>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** The creator's media kit as brands see it in Find creators, updated as the form is filled in. */
+function CreatorKitPreview({ f }: { f: P }) {
+  const { me } = useMe();
+  const chans = (f.channels ?? []).filter((c) => c.url?.trim() || c.platform).slice(0, 3);
+  const followers = (f.channels ?? []).reduce((a, c) => a + (Number(c.followers) || 0), 0);
+  return (
+    <section className="ckp" aria-label="How brands see you">
+      <img className="ckp-cover" src={coverOf(f.niches ?? [])} alt="" />
+      <small className="ckp-cap">How brands see you in Find creators</small>
+      <div className="ckp-body">
+        <Avatar role="creator" name={f.displayName || 'You'} size={72} src={me?.avatarUrl} />
+        <div className="ckp-id"><b>{f.displayName || 'Your name'}</b><span>{[f.city, (f.languages ?? []).slice(0, 2).join(', ')].filter(Boolean).join(', ') || 'Add your city and languages'}</span></div>
+        {typeof f.reliabilityScore === 'number' && <RelRing v={f.reliabilityScore} />}
+      </div>
+      <div className="ckp-ch">{chans.length === 0 ? <span className="mut">Add a channel below so brands can see your reach.</span> : chans.map((c, i) => { const pl = platOf(c.platform || 'Other'); return (
+        <span key={i}><Ico3 n={pl.icon} size={24} />{pl.label}<b>{Number(c.followers) ? compact(Number(c.followers)) : '—'}</b></span>); })}</div>
+      <div className="ckp-foot"><span><b>{compact(followers)}</b> followers</span><span><b>{f.avgViews ? compact(Number(f.avgViews)) : 'Not shared'}</b> avg views</span>
+        {(f.niches ?? []).length > 0 && <span className="mk-tags">{(f.niches ?? []).slice(0, 3).map((n) => <span key={n}>{cap(n)}</span>)}</span>}</div>
     </section>
   );
 }

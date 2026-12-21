@@ -6,8 +6,10 @@ import { api } from '@/lib/api';
 import { compact, date, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 import type { BrandCampaign } from '@/lib/brand';
-import { Async, Avatar, Card, Icon, Meter, Modal, Page } from '@/components/ui';
-import { SaveButton, relTone, type CreatorCard } from '@/components/CreatorCards';
+import { Async, Avatar, Icon, Ico3, Modal, Page } from '@/components/ui';
+import { RelRing, TOPIC_ICON, cap, coverOf, platOf } from '@/components/MediaKit';
+import { TaskRing } from '@/components/live';
+import { SaveButton, type CreatorCard } from '@/components/CreatorCards';
 
 type Full = CreatorCard & { recent: { category: string | null; deliveryPct: number; views: number; at: string }[] };
 
@@ -19,52 +21,71 @@ export default function CreatorProfile() {
   useEffect(() => { if (d.data) setC(d.data); }, [d.data]);
   return (
     <Page title="Creator" icon="person" tone="brand" actions={<Link className="btn sec" href="/brand/creators">All creators</Link>}>
-      <Async state={{ ...d, data: c }} sk="detail">{(x) => (
+      <div className="dxp mkp">
+      <Async state={{ ...d, data: c }} sk="detail">{(x) => {
+        const chans = [...x.platforms].sort((a, b) => (b.followers ?? 0) - (a.followers ?? 0));
+        const maxF = Math.max(1, ...chans.map((p) => p.followers ?? 0));
+        const fits = [...new Set([...x.recent.map((r) => r.category).filter((v): v is string => !!v), ...x.niches].map((n) => n.toLowerCase()))].slice(0, 5);
+        return (
         <>
-          <section className="card cprof">
-            <div className={`cp-band n${(x.niches[0]?.length ?? 0) % 4}`} aria-hidden="true" />
-            <div className="cp-main">
-              <Avatar role="creator" name={x.name} size={112} src={x.avatarUrl} />
-              <div className="cp-id">
-                <h2>{x.name}<span className="vtick" title="Verified by CreatorPayin"><Icon n="verified" /></span></h2>
-                <div className="mut">{[x.city, x.languages.join(', ')].filter(Boolean).join(' · ')}</div>
-                {x.niches.length > 0 && <div className="cc-tags">{x.niches.map((n) => <span key={n}>{n}</span>)}</div>}
+          <section className="mkp-hero">
+            <img className="mkp-cover" src={coverOf(x.niches)} alt="" />
+            <div className="mkp-main">
+              <Avatar role="creator" name={x.name} size={120} src={x.avatarUrl} />
+              <div className="mkp-id">
+                <h1>{x.name}<span className="vtick" title="Verified by CreatorPayin"><Icon n="verified" /></span></h1>
+                <div className="mut">{[x.city, x.languages.join(', ')].filter(Boolean).join(', ')}</div>
+                {x.niches.length > 0 && <div className="mk-tags">{x.niches.map((n) => <span key={n}><Icon n={TOPIC_ICON[n.toLowerCase()] ?? 'tag'} />{cap(n)}</span>)}</div>}
               </div>
-              <div className="cp-act">
+              <div className="mkp-act">
                 <SaveButton big c={x} onChange={(s) => setC({ ...x, saved: s })} />
-                <button className="btn" onClick={() => setAsk(true)}><Icon n="megaphone" />Request for a campaign</button>
+                <button className="btn sec" onClick={() => setAsk(true)}>Add to a campaign</button>
+                <Link className="btn gold" href={`/brand/campaigns/new?creator=${x.id}`}><Icon n="megaphone" />Invite to a new campaign</Link>
               </div>
             </div>
           </section>
-          <div className="grid g4 strip">
-            <div className="stat card"><small>Total followers</small><b>{compact(x.followers)}</b><small className="mut">across {x.platforms.length} {x.platforms.length === 1 ? 'channel' : 'channels'}</small></div>
-            <div className="stat card"><small>Average views per post</small><b>{x.avgViews ? compact(x.avgViews) : '–'}</b><small className="mut">as stated by the creator</small></div>
-            <div className="stat card"><small>Views delivered here</small><b>{compact(x.viewsDelivered)}</b><small className="mut">{x.tasksDone} {x.tasksDone === 1 ? 'campaign' : 'campaigns'} completed</small></div>
-            <div className="stat card"><small>Reliability</small><b className={`rel ${relTone(x.reliability)}`}>{x.reliability}<span className="of">/100</span></b><span className="meters"><Meter pct={x.reliability} /></span></div>
+
+          <div className="mkp-stats">
+            <div><Ico3 n="people" size={40} /><span><small>Total followers</small><b>{compact(x.followers)}</b><em>across {x.platforms.length} {x.platforms.length === 1 ? 'channel' : 'channels'}</em></span></div>
+            <div><Ico3 n="eye" size={40} /><span><small>Average views per post</small><b>{x.avgViews ? compact(x.avgViews) : 'Not shared'}</b><em>as stated by the creator</em></span></div>
+            <div><Ico3 n="chart" size={40} /><span><small>Real views delivered here</small><b>{compact(x.viewsDelivered)}</b><em>{x.tasksDone} {x.tasksDone === 1 ? 'campaign' : 'campaigns'} completed</em></span></div>
+            <div><RelRing v={x.reliability} size={52} /><span><small>Reliability</small><b>{x.reliability}<i>/100</i></b><em>{x.avgDeliveryPct !== null ? `${x.avgDeliveryPct}% average delivery` : 'Grows with every campaign'}</em></span></div>
           </div>
-          <div className="grid g2" style={{ alignItems: 'start' }}>
-            <Card title="Channels">
-              <ul className="chlist">{x.platforms.length === 0 ? <li className="mut">No channels listed</li> : x.platforms.map((p, i) => (
-                <li key={i}><span className="pl-ic">{p.platform.slice(0, 2)}</span><b>{p.platform}</b><span className="sp" /><span>{p.followers ? `${num(p.followers)} followers` : 'Followers not stated'}</span></li>))}</ul>
-              <small className="mut">Our team checked these channels when verifying this creator. Links stay private to keep work on CreatorPayin.</small>
-            </Card>
-            <Card title="Audience">
-              <p style={{ margin: 0 }}>{x.audience || 'This creator has not described their audience yet.'}</p>
-              <div className="kvs">
-                <div><small>Average delivery</small><b>{x.avgDeliveryPct !== null ? `${x.avgDeliveryPct}%` : '–'}</b></div>
-                <div><small>Profile strength</small><b>{x.profileStrength}/100</b></div>
-                <div><small>On CreatorPayin since</small><b>{date(x.memberSince)}</b></div>
-              </div>
-            </Card>
+
+          <div className="dx-grid">
+            <div className="dx-main">
+              <section className="dx-card"><h3>Channels</h3>
+                {chans.length === 0 ? <p className="mut" style={{ margin: 0 }}>No channels listed.</p> : <ul className="mkp-ch">{chans.map((p, i) => { const pl = platOf(p.platform); return (
+                  <li key={i}><Ico3 n={pl.icon} size={40} /><div><div className="mkp-ch-t"><b>{pl.label}</b><span>{p.followers ? `${num(p.followers)} followers` : 'Followers not shared'}</span></div>
+                    <div className="mkp-bar"><i style={{ width: `${Math.max(3, ((p.followers ?? 0) / maxF) * 100)}%` }} /></div></div></li>); })}</ul>}
+                <small className="mut">Our team opened and checked these channels when verifying this creator. Links stay private so work stays on CreatorPayin.</small>
+              </section>
+              <section className="dx-card"><h3>Results on CreatorPayin</h3>
+                {x.recent.length === 0 ? <div className="dx-quiet" style={{ padding: 0 }}><Icon n="star" /><span>No finished campaigns yet. New creators are checked by our team before they join, and their reliability grows with each campaign.</span></div> : (
+                  <div className="mkp-res">{x.recent.map((r, i) => (
+                    <div key={i} className="mkp-r">
+                      <TaskRing pct={r.deliveryPct} size={54} />
+                      <div><b>{r.category ? `${cap(r.category)} campaign` : 'Campaign'}</b><small>{num(r.views)} real views, finished {date(r.at)}</small></div>
+                      <span className={`mkp-tag${r.deliveryPct >= 100 ? ' full' : ''}`}>{r.deliveryPct >= 100 ? 'Full target' : `${r.deliveryPct}% delivered`}</span>
+                    </div>))}</div>)}
+              </section>
+            </div>
+            <aside className="dx-side">
+              <section className="dx-card"><h3>Audience</h3>
+                <p style={{ margin: '0 0 12px' }}>{x.audience || 'This creator has not described their audience yet.'}</p>
+                <div className="dsp-row" style={{ marginTop: 0 }}><span>Languages</span><b>{x.languages.join(', ') || '—'}</b></div>
+                <div className="dsp-row"><span>City</span><b>{x.city ?? '—'}</b></div>
+                <div className="dsp-row"><span>Profile strength</span><b>{x.profileStrength}/100</b></div>
+                <div className="dsp-row"><span>On CreatorPayin since</span><b>{date(x.memberSince)}</b></div>
+              </section>
+              {fits.length > 0 && <section className="dx-card"><h3>Works well for</h3><div className="mk-tags big">{fits.map((n) => <span key={n}><Icon n={TOPIC_ICON[n] ?? 'tag'} />{cap(n)}</span>)}</div></section>}
+              <section className="dx-card mkp-cta"><Ico3 n="form-creators" size={72} /><b>Want {x.name.split(' ')[0]} on your next campaign?</b><span>We ask them first when we match it. You pay only for real views delivered.</span><Link className="btn" href={`/brand/campaigns/new?creator=${x.id}`}>Start a campaign</Link></section>
+            </aside>
           </div>
-          {x.recent.length > 0 && (
-            <Card title="Recent campaigns" className="pad0">
-              <div className="tw"><table className="tbl"><thead><tr><th>Finished</th><th>Topic</th><th className="right">Views delivered</th><th className="right">Of target</th></tr></thead>
-                <tbody>{x.recent.map((r, i) => <tr key={i}><td>{date(r.at)}</td><td>{r.category ?? '–'}</td><td className="right">{num(r.views)}</td><td className="right">{r.deliveryPct}%</td></tr>)}</tbody></table></div>
-            </Card>)}
           {ask && <RequestModal creator={x} onClose={() => setAsk(false)} />}
-        </>)}
+        </>); }}
       </Async>
+      </div>
     </Page>
   );
 }

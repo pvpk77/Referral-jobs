@@ -30,7 +30,7 @@ export default function Invoices() {
                 <div className="iv-top">
                   <div><span className="dp-l">Paid to CreatorPayin, all time</span><div className="dp-big">{inr(total)}</div>
                     <span className="dp-s">{rows.length} {rows.length === 1 ? 'invoice' : 'invoices'}. Each one is a GST tax invoice you can download.</span></div>
-                  <Ico3 n="bank" size={84} />
+                  <Ico3 n="ico-invoice" size={96} />
                 </div>
                 <div className="dp-wallet iv-years">{years.slice(0, 3).map(([fy, rs]) => (
                   <div key={fy}><small>Financial year {fy}</small><b>{inr(rs.reduce((t, r) => t + Number(r.totalPaise), 0))}</b></div>))}
@@ -49,6 +49,7 @@ export default function Invoices() {
                       <span className="iv-go"><Icon n="chev" /></span>
                     </Link>))}
                 </section>))}
+              <div className="dx-card dx-quiet art"><Ico3 n="ico-tax" size={52} /><span>Invoices carry the GSTIN and billing address in your business profile. GST is added as CGST and SGST, or IGST for other states.</span><Link className="btn sec sm" href="/brand/profile">Check details</Link></div>
             </>);
         }}</Async>
       </div>

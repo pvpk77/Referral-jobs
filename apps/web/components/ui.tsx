@@ -202,7 +202,9 @@ export const ArtImg = ({ art, size = 180 }: { art: Art; size?: number }) => (
   <img className="art-img" src={`/art/${art}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
 );
 /** A glossy 3D icon from public/icons3d. */
-export type Icon3D = 'coin' | 'wallet' | 'megaphone' | 'eye' | 'shield' | 'calendar' | 'chart' | 'link' | 'people' | 'building' | 'trophy' | 'bell' | 'idcard' | 'bank' | 'plane' | 'gift';
+export type Icon3D = 'coin' | 'wallet' | 'megaphone' | 'eye' | 'shield' | 'calendar' | 'chart' | 'link' | 'people' | 'building' | 'trophy' | 'bell' | 'idcard' | 'bank' | 'plane' | 'gift'
+  | 'plat-video' | 'plat-reels' | 'plat-photo' | 'plat-chat' | 'plat-blog' | 'plat-audio' | 'ico-invoice' | 'ico-receipt' | 'ico-refund' | 'ico-tax'
+  | 'form-link' | 'form-budget' | 'form-creators' | 'form-review' | 'form-sent';
 export const Ico3 = ({ n, size = 40 }: { n: Icon3D; size?: number }) => (
   <img className="ico3" src={`/icons3d/${n}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
 );
