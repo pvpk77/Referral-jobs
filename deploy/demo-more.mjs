@@ -21,6 +21,14 @@ async function call(method, path, body, cookie) {
 const must = (r, what) => { if (r.status >= 400) throw new Error(`${what} failed: ${r.status} ${JSON.stringify(r.j)}`); return r; };
 const say = (s) => console.log(s);
 
+// The API may still be starting (right after a restart): wait up to a minute for it.
+for (let i = 0; ; i++) {
+  const h = await fetch(`${BASE}/api/plans`).then((r) => r.ok).catch(() => false);
+  if (h) break;
+  if (i === 30) { console.error(`The API at ${BASE}/api is not answering. Check: docker compose -f docker-compose.prod.yml --env-file .env.prod logs api --tail 40`); process.exit(4); }
+  if (i === 0) console.log('Waiting for the API to start...');
+  await new Promise((r) => setTimeout(r, 2000));
+}
 const admin = must(await call('POST', '/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }), 'admin sign-in').cookie;
 const users = async (role) => { const j = (await call('GET', `/admin/users?role=${role}`, null, admin)).j; return j.rows ?? j; };
 const people = {};
