@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, inr, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
-import { useAction, useApi } from '@/lib/hooks';
+import { useAction, useApi, usePayoutDays } from '@/lib/hooks';
 import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, Progress } from './ui';
 
 interface Masked { method: 'upi'; upiId: string }
@@ -31,7 +31,8 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
   const [confirm, setConfirm] = useState(false);
   const [pan, setPan] = useState('');
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const win = payoutWindow();
+  const pd = usePayoutDays();
+  const win = payoutWindow(new Date(), pd.startDay, pd.endDay);
   const d = details.data;
   const filled = method === 'upi' ? !!f.upiId?.trim() : !!(f.accountName?.trim() && f.accountNumber?.trim() && f.ifsc?.trim());
   const where = d ? (d.method === 'upi' ? d.upiId : `${d.accountName}, ${d.accountNumber}`) : '';

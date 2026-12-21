@@ -131,7 +131,8 @@ const WHAT: Record<string, [string, string]> = {
   'claim.request': ['requested a claim for', 'shield'], 'redemption.approve': ['approved the payout request of', 'bank'], 'redemption.reject': ['rejected the payout request of', 'x'],
   'redemption.paid': ['marked as paid the request of', 'bank'], 'redemption.failed': ['marked as failed the transfer to', 'x'], 'payout.export': ['downloaded the bank batch', 'list'],
   'setting.update': ['changed the setting', 'gear'], 'pan.view': ['viewed the PAN of', 'idcard'], 'payout_details.update': ['updated payout details for', 'wallet'],
-  'profile.update': ['updated the profile of', 'person'], 'auth.password_change': ['changed their password', 'idcard'], 'auth.password_reset': ['reset their password', 'idcard'],
+  'profile.update': ['updated the profile of', 'person'], 'plan.create': ['added the plan', 'layers'], 'plan.update': ['changed the plan', 'layers'],
+  'topup.update': ['changed the quick top-up amounts', 'wallet'], 'auth.password_change': ['changed their password', 'idcard'], 'auth.password_reset': ['reset their password', 'idcard'],
 };
 export function describeAction(action: string): { verb: string; icon: string } {
   const w = WHAT[action];

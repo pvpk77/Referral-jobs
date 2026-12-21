@@ -2,7 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, NotFoundException, Po
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import {
-  FakeGateway, brandWalletView, confirmCheckout, handleWebhook, listPlans, startPlanPurchase, startTopup, startUpgrade, type PaymentGateway,
+  FakeGateway, brandWalletView, confirmCheckout, handleWebhook, listPlans, publicConfig, startPlanPurchase, startTopup, startUpgrade, type PaymentGateway,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { GATEWAY } from './gateway.module';
@@ -15,6 +15,9 @@ const confirmSchema = z.object({ orderId: z.string().min(1), paymentId: z.string
 @Controller()
 export class BillingController {
   constructor(@Inject(PG_POOL) private pool: Pool, @Inject(GATEWAY) private gw: PaymentGateway) {}
+
+  @Public() @Get('config')
+  config() { return publicConfig(this.pool); }
 
   @Public() @Get('plans')
   plans() { return listPlans(this.pool); }

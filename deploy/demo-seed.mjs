@@ -148,10 +148,9 @@ const settings = (await call('GET', '/admin/settings', null, admin)).j;
 const was = (k) => (settings.find((s) => s.key === k) ?? {}).value;
 const [ws, we] = [was('settlement_window_start_day') ?? 24, was('settlement_window_end_day') ?? 25];
 const minWas = was('min_creator_redemption_paise') ?? 50000;
-await call('PUT', '/admin/settings/min_creator_redemption_paise', { value: 10000, reason: 'Demo data' }, admin);
 const d = new Date().getDate(); const open = Math.min(d, 27);
-await call('PUT', '/admin/settings/settlement_window_start_day', { value: open, reason: 'Demo data' }, admin);
-await call('PUT', '/admin/settings/settlement_window_end_day', { value: open + 1, reason: 'Demo data' }, admin);
+// Saved together so the opening day never lands after the closing day.
+await call('PUT', '/admin/settings', { changes: { min_creator_redemption_paise: 10000, settlement_window_start_day: open, settlement_window_end_day: open + 1 }, reason: 'Demo data' }, admin);
 const bank = { method: 'bank', accountName: 'Demo Account', accountNumber: '123456789012', ifsc: 'HDFC0001234', bankName: 'HDFC Bank' };
 await call('PUT', '/me/payout-details', { method: 'upi', upiId: 'asha@okhdfc' }, people.asha.cookie);
 for (const k of ['northwind', 'greenleaf']) await call('PUT', '/me/payout-details', bank, people[k].cookie);
@@ -163,9 +162,7 @@ const n1 = await reqRed('northwind', 100000); await dec(n1, { decision: 'approve
 const n2 = await reqRed('northwind', 100000); await dec(n2, { decision: 'approve' });
 const g1 = await reqRed('greenleaf', 200000); await dec(g1, { decision: 'reject', reason: 'Please ask for the amount after the running campaigns finish.' });
 await reqRed('greenleaf', 200000);
-await call('PUT', '/admin/settings/settlement_window_start_day', { value: ws, reason: 'Demo data finished' }, admin);
-await call('PUT', '/admin/settings/settlement_window_end_day', { value: we, reason: 'Demo data finished' }, admin);
-await call('PUT', '/admin/settings/min_creator_redemption_paise', { value: minWas, reason: 'Demo data finished' }, admin);
+await call('PUT', '/admin/settings', { changes: { settlement_window_start_day: ws, settlement_window_end_day: we, min_creator_redemption_paise: minWas }, reason: 'Demo data finished' }, admin);
 say(`payouts ok (window put back to ${ws} and ${we})`);
 
 // ---- support ----

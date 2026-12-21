@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { date, daysLeft, inr, num, payoutWindow } from '@/lib/format';
-import { useAction, useApi, useToast } from '@/lib/hooks';
+import { date, daysLeft, inr, num, payoutWindow, ordinal } from '@/lib/format';
+import { useAction, useApi, useToast, usePayoutDays } from '@/lib/hooks';
 import { Async, Card, Icon, Page, Pill, Progress, Ring, Steps } from '@/components/ui';
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
 
@@ -21,7 +21,8 @@ export default function CreatorHome() {
   const earn = useApi<Earnings>('/creator/earnings');
   const toast = useToast();
   const { run, busy } = useAction();
-  const win = payoutWindow();
+  const pd = usePayoutDays();
+  const win = payoutWindow(new Date(), pd.startDay, pd.endDay);
 
   async function copy(t: Task) {
     if (!t.link) return;
@@ -105,6 +106,7 @@ export default function CreatorHome() {
 }
 
 function FirstTask() {
+  const pd = usePayoutDays();
   const prof = useApi<CreatorProfile>('/me/profile');
   const pay = useApi<unknown>('/me/payout-details');
   const checks = prof.data ? profileChecks(prof.data, !!pay.data) : [];
@@ -115,7 +117,7 @@ function FirstTask() {
           { label: 'We assign a task', note: 'Matched to your profile', state: 'now' },
           { label: 'Share your link', note: 'Post it where your audience is', state: 'todo' },
           { label: 'Views fill the bar', note: 'Only real visitors count', state: 'todo' },
-          { label: 'Claim your reward', note: 'Paid on the 25th', state: 'todo' },
+          { label: 'Claim your reward', note: `Withdraw on the ${ordinal(pd.startDay)}${pd.endDay !== pd.startDay ? ` to ${ordinal(pd.endDay)}` : ''}`, state: 'todo' },
         ]} />
         {checks.length > 0 && (
           <div className="firstcheck">

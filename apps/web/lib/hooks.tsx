@@ -61,3 +61,14 @@ export function useAction() {
   }, [toast]);
   return { run, busy };
 }
+
+/** The payout days set by the admin. Read once per page load; falls back to the 24th and 25th. */
+let payoutDaysCache: Promise<{ startDay: number; endDay: number }> | null = null;
+export function usePayoutDays() {
+  const [d, setD] = useState({ startDay: 24, endDay: 25 });
+  useEffect(() => {
+    payoutDaysCache ??= api<{ payoutWindow: { startDay: number; endDay: number } }>('/config').then((c) => c.payoutWindow).catch(() => { payoutDaysCache = null; return { startDay: 24, endDay: 25 }; });
+    let live = true; void payoutDaysCache.then((x) => { if (live) setD(x); }); return () => { live = false; };
+  }, []);
+  return d;
+}

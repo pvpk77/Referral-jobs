@@ -7,6 +7,7 @@ import {
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
+  adminSettingsView, updateSettings, adminPlans, setTopupPacks, auditFeed, auditCsv, AUDIT_AREAS, type AuditQuery,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
@@ -24,6 +25,11 @@ const profileSchema = z.object({
   website: webUrl(300).nullable().optional(), gstin: z.string().max(20).nullable().optional(), address: z.string().max(400).nullable().optional(),
 }).strict();
 const reasonSchema = z.object({ reason: z.string().max(500).optional() });
+const auditQuery = (q: Record<string, string>): AuditQuery => ({
+  area: q.area && q.area in AUDIT_AREAS ? (q.area as AuditQuery['area']) : undefined,
+  who: ['admin', 'creator', 'brand', 'system'].includes(q.who ?? '') ? (q.who as AuditQuery['who']) : undefined,
+  from: q.from, to: q.to, q: q.q?.slice(0, 100), before: q.before && /^\d+$/.test(q.before) ? Number(q.before) : undefined,
+});
 const testToolsOn = () => process.env.ENABLE_TEST_TOOLS === 'true';
 const claimDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional(), invalidTraffic: z.boolean().optional() });
 const redemptionDecision = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(500).optional() });
@@ -236,6 +242,37 @@ export class OpsController {
     const b = z.object({ id: z.string().uuid().optional(), name: z.string().min(1).max(60), pricePaise: z.number().int().positive(), validityMonths: z.number().int().positive(), campaignLimit: z.number().int().positive().nullable(), active: z.boolean().optional() }).parse(body);
     return { id: await upsertPlan(this.pool, req.user!, b) };
   }
+
+  @Roles('admin') @Get('admin/settings/view')
+  settingsView(@Req() req: AuthedRequest) {
+    const key = process.env.RAZORPAY_KEY_ID ?? '';
+    return adminSettingsView(this.pool, req.user!, {
+      payments: !key ? 'off' : key.startsWith('rzp_test') ? 'test' : 'live',
+      email: process.env.SMTP_URL ? 'on' : process.env.SHOW_EMAIL_CODES === 'true' ? 'screen' : 'off',
+      testTools: testToolsOn(),
+    });
+  }
+
+  @Roles('admin') @Put('admin/settings') @HttpCode(204)
+  async setSettings(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const b = z.object({ changes: z.record(z.string().max(60), z.union([z.number(), z.string().max(500), z.array(z.string().max(10)).max(50)])), reason: z.string().min(1).max(300) }).parse(body);
+    await updateSettings(this.pool, req.user!, b.changes, b.reason);
+  }
+
+  @Roles('admin') @Get('admin/plans')
+  plans(@Req() req: AuthedRequest) { return adminPlans(this.pool, req.user!); }
+
+  @Roles('admin') @Put('admin/topup-amounts') @HttpCode(204)
+  async topups(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const b = z.object({ amountsPaise: z.array(z.number().int().positive()).min(1).max(6), reason: z.string().min(1).max(300) }).parse(body);
+    await setTopupPacks(this.pool, req.user!, b.amountsPaise, b.reason);
+  }
+
+  @Roles('admin') @Get('admin/audit/feed')
+  feed(@Req() req: AuthedRequest, @Query() q: Record<string, string>) { return auditFeed(this.pool, req.user!, auditQuery(q)); }
+
+  @Roles('admin') @Get('admin/audit.csv') @Header('content-type', 'text/csv; charset=utf-8') @Header('content-disposition', 'attachment; filename="audit-log.csv"')
+  auditExport(@Req() req: AuthedRequest, @Query() q: Record<string, string>) { return auditCsv(this.pool, req.user!, auditQuery(q)); }
 
   @Roles('admin') @Get('admin/audit')
   audit(@Req() req: AuthedRequest, @Query('entity') entity?: string) { return listAudit(this.pool, req.user!, { entity }); }

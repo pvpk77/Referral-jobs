@@ -13,6 +13,7 @@ import { verificationGaps } from './approvals.js';
 import type { SessionUser } from './auth.js';
 import { notifyExpiringSubscriptions } from './notify.js';
 import { getPayoutDetails, maskPayout } from './payout.js';
+import { EDITABLE_SETTINGS, recordChecksRun, updateSettings } from './adminsettings.js';
 
 const isAdmin = (u: SessionUser) => { if (u.role !== 'admin') throw forbidden(); };
 
@@ -80,13 +81,6 @@ export async function adminReport(pool: Pool, admin: SessionUser, period: Report
   };
 }
 
-const EDITABLE_SETTINGS = new Set([
-  'min_creator_redemption_paise', 'min_brand_refund_paise', 'default_min_delivery_pct', 'settlement_window_start_day', 'settlement_window_end_day',
-  'min_topup_paise', 'min_views_target', 'min_paise_per_1000_views', 'suggested_paise_per_1000_views', 'max_active_tasks_per_creator', 'allowed_countries',
-  'gst_rate_pct', 'platform_legal_name', 'platform_gstin', 'platform_state_code', 'platform_address', 'invoice_prefix',
-]);
-const TEXT_SETTINGS = new Set(['platform_legal_name', 'platform_gstin', 'platform_state_code', 'platform_address', 'invoice_prefix']);
-
 export async function listSettings(pool: Pool, admin: SessionUser) {
   isAdmin(admin);
   const r = await pool.query('select key, value, updated_at from settings order by key');
@@ -94,27 +88,7 @@ export async function listSettings(pool: Pool, admin: SessionUser) {
 }
 
 export async function updateSetting(pool: Pool, admin: SessionUser, key: string, value: unknown, reason: string) {
-  isAdmin(admin);
-  if (!EDITABLE_SETTINGS.has(key)) throw new DomainError('unknown_setting', 'that setting cannot be changed here');
-  if (!reason.trim()) throw new DomainError('reason_required', 'say why you are changing it');
-  if (key === 'allowed_countries') {
-    if (!Array.isArray(value) || !value.every((v) => typeof v === 'string' && /^[A-Za-z]{2}$/.test(v))) throw new DomainError('bad_value', 'use a list of 2-letter country codes');
-    value = value.map((v: string) => v.toUpperCase());
-  } else if (TEXT_SETTINGS.has(key)) {
-    if (typeof value !== 'string' || !value.trim() || value.length > 300) throw new DomainError('bad_value', 'enter some text (up to 300 characters)');
-    value = value.trim();
-    if (key === 'platform_gstin' && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test((value = (value as string).toUpperCase()) as string)) throw new DomainError('bad_value', 'that GSTIN does not look right');
-    if (key === 'platform_state_code' && !/^\d{2}$/.test(value as string)) throw new DomainError('bad_value', 'use the 2-digit GST state code, like 29');
-    if (key === 'invoice_prefix' && !/^[A-Z0-9]{1,8}$/.test(value as string)) throw new DomainError('bad_value', 'use 1 to 8 capital letters or digits');
-  } else if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new DomainError('bad_value', 'use a whole number');
-  if (key === 'gst_rate_pct' && (value as number) > 28) throw new DomainError('bad_value', 'GST rate cannot be above 28%');
-  if (key.endsWith('_pct') && (value as number) > 100) throw new DomainError('bad_value', 'a percent cannot be above 100');
-  if (key.startsWith('settlement_window') && (value as number) > 28) throw new DomainError('bad_value', 'day must be 1 to 28');
-  await withTransaction(pool, async (c) => {
-    const old = (await c.query('select value from settings where key = $1', [key])).rows[0]?.value;
-    await c.query(`insert into settings (key, value, updated_by, updated_at) values ($1, $2, $3, now()) on conflict (key) do update set value = $2, updated_by = $3, updated_at = now()`, [key, JSON.stringify(value), admin.id]);
-    await writeAudit(c, { actorId: admin.id, action: 'setting.update', entity: 'setting', entityId: key, before: old, after: value, reason });
-  });
+  await updateSettings(pool, admin, { [key]: value }, reason);
 }
 
 export interface PlanInput { id?: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null; active?: boolean }
@@ -124,7 +98,9 @@ export async function upsertPlan(pool: Pool, admin: SessionUser, p: PlanInput): 
   if (!p.name.trim() || !(p.pricePaise > 0) || !(p.validityMonths > 0) || (p.campaignLimit !== null && !(p.campaignLimit > 0))) throw new DomainError('bad_plan', 'check the plan name, price, validity and campaign limit');
   return withTransaction(pool, async (c) => {
     let id = p.id;
+    let before: unknown;
     if (id) {
+      before = (await c.query('select name, price_paise as "pricePaise", validity_months as "validityMonths", campaign_limit as "campaignLimit", active from plans where id = $1', [id])).rows[0];
       const r = await c.query(`update plans set name = $2, price_paise = $3, validity_months = $4, campaign_limit = $5, active = $6 where id = $1 returning id`,
         [id, p.name.trim(), p.pricePaise, p.validityMonths, p.campaignLimit, p.active ?? true]);
       if (!r.rowCount) throw notFound('plan');
@@ -132,7 +108,7 @@ export async function upsertPlan(pool: Pool, admin: SessionUser, p: PlanInput): 
       id = (await c.query(`insert into plans (name, price_paise, validity_months, campaign_limit, active) values ($1,$2,$3,$4,$5) returning id`,
         [p.name.trim(), p.pricePaise, p.validityMonths, p.campaignLimit, p.active ?? true])).rows[0].id as string;
     }
-    await writeAudit(c, { actorId: admin.id, action: p.id ? 'plan.update' : 'plan.create', entity: 'plan', entityId: id, after: p });
+    await writeAudit(c, { actorId: admin.id, action: p.id ? 'plan.update' : 'plan.create', entity: 'plan', entityId: id, before, after: { name: p.name.trim(), pricePaise: p.pricePaise, validityMonths: p.validityMonths, campaignLimit: p.campaignLimit, active: p.active ?? true } });
     return id!;
   });
 }
@@ -286,6 +262,7 @@ export async function runDailyJobs(pool: Pool, now = new Date()) {
       const expired = await expireSubscriptions(pool, now);
       const pruned = await pruneViewEvents(pool, 90, now);
       const reminders = await notifyExpiringSubscriptions(pool, now);
+      await recordChecksRun(pool, now);
       return { skipped: false as const, ...tasks, subscriptionsExpired: expired, eventsPruned: pruned, expiryReminders: reminders, ranOn: istParts(now) };
     } finally {
       await lock.query('select pg_advisory_unlock(727001)');

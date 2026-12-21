@@ -23,12 +23,12 @@ export function daysLeft(d: string | Date): { text: string; tone: 'neutral' | 'w
   return { text: n === 1 ? '1 day left' : `${n} days left`, tone: n <= 3 ? 'warn' : 'neutral' };
 }
 
-/** Money-out requests open on the 24th and 25th (India time). Gives the state and the next opening. */
-export function payoutWindow(now = new Date()): { open: boolean; days: number; on: Date } {
+/** Money-out requests open on set days each month (India time; 24th and 25th unless an admin changes it). Gives the state and the next opening. */
+export function payoutWindow(now = new Date(), start = 24, end = 25): { open: boolean; days: number; on: Date } {
   const ist = new Date(now.getTime() + 330 * 60_000);
   const day = ist.getUTCDate(), y = ist.getUTCFullYear(), m = ist.getUTCMonth();
-  if (day === 24 || day === 25) return { open: true, days: 0, on: new Date(Date.UTC(y, m, 24)) };
-  const target = Date.UTC(y, day > 25 ? m + 1 : m, 24);
+  if (day >= start && day <= end) return { open: true, days: 0, on: new Date(Date.UTC(y, m, start)) };
+  const target = Date.UTC(y, day > end ? m + 1 : m, start);
   return { open: false, days: Math.round((target - Date.UTC(y, m, day)) / 86_400_000), on: new Date(target) };
 }
 
@@ -50,3 +50,6 @@ export const compact = (n: number | null | undefined) => {
   if (v >= 1e3) return `${+(v / 1e3).toFixed(1)}K`;
   return String(v);
 };
+
+/** 1st, 2nd, 3rd, 24th. */
+export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
