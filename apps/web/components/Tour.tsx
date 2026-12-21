@@ -24,7 +24,9 @@ export const TOURS: Record<TourRole, { steps: TourStep[]; done: string }> = {
 };
 
 const seenKey = (role: string, id: string) => `rj:tour:${role}:${id}`;
-export const hasTour = (role?: string | null) => !!role && (TOURS[role as TourRole]?.steps.length ?? 0) > 0;
+/** Off until version 2: the clips and captions stay ready, nothing opens or shows a button. */
+export const TOURS_ENABLED = false;
+export const hasTour = (role?: string | null) => TOURS_ENABLED && !!role && (TOURS[role as TourRole]?.steps.length ?? 0) > 0;
 
 /** Opens the tour once on a person's first visit, and on demand after that. */
 export function useTour(role: TourRole) {
