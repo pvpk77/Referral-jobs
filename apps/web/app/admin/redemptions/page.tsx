@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { ago, dateTime, inr } from '@/lib/format';
@@ -66,7 +67,8 @@ function PayCard({ r, onDone }: { r: Red; onDone: () => void }) {
 
 export default function Redemptions() {
   const lists = { open: useApi<Red[]>('/admin/redemptions?status=open'), approved: useApi<Red[]>('/admin/redemptions?status=approved'), paid: useApi<Red[]>('/admin/redemptions?status=paid'), failed: useApi<Red[]>('/admin/redemptions?status=failed'), rejected: useApi<Red[]>('/admin/redemptions?status=rejected') };
-  const [stage, setStage] = useState<keyof typeof lists>('open');
+  const want = useSearchParams().get('stage');
+  const [stage, setStage] = useState<keyof typeof lists>(want && want in lists ? (want as keyof typeof lists) : 'open');
   const [who, setWho] = useState<'all' | 'creator' | 'brand'>('all');
   const total = (rs: Red[] | null) => (rs ? rs.reduce((a, r) => a + r.amountPaise, 0) : 0);
   const stages: Stage[] = STAGES.map(([k, l, tone]) => { const d = lists[k as keyof typeof lists].data; return { key: k, label: l, count: d ? d.length : null, sub: d ? inr(total(d)) : undefined, tone }; });

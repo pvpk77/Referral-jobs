@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { webUrl } from './validation';
 import {
-  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, creatorTaskDetail, creatorStatement, creatorTasks, listInbox, markInboxRead, redemptionMinimum, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
+  adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminDashboard, creatorTaskDetail, creatorStatement, creatorTasks, listInbox, markInboxRead, redemptionMinimum, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
@@ -152,6 +152,11 @@ export class OpsController {
   async testEnd(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
     if (!testToolsOn()) throw new NotFoundException();
     await endTaskNow(this.pool, req.user!, id); return { ok: true };
+  }
+
+  @Roles('admin') @Get('admin/dashboard')
+  dashboard(@Req() req: AuthedRequest, @Query('period') period?: string) {
+    return adminDashboard(this.pool, req.user!, period === 'day' || period === 'month' ? period : 'week');
   }
 
   @Roles('admin') @Get('admin/reports/:period')

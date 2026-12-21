@@ -22,3 +22,4 @@ export * from './testtools.js';
 export * from './inbox.js';
 export * from './uploads.js';
 export * from './directory.js';
+export * from './dashboard.js';
