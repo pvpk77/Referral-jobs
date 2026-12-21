@@ -1,77 +1,95 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { ago, inr } from '@/lib/format';
+import { ago, dateTime, inr } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, RoleBadge } from '@/components/ui';
-import { Confirm, PersonLink } from '@/components/adminbits';
+import { Avatar, Empty, Icon, Page, Pill } from '@/components/ui';
+import { Pipeline, type Stage } from '@/components/work';
 
-type PD = null | { method: 'upi'; upiId: string } | { method: 'bank'; accountName: string; accountNumber: string; ifsc: string };
-interface Red { id: string; userId: string; name: string; role: 'creator' | 'brand'; amountPaise: number; status: string; requestedAt: string; reference: string | null; reason: string | null; paidAt: string | null; payout: PD }
-type Act = { r: Red; kind: 'approve' | 'reject' | 'paid' | 'failed' } | null;
-const TABS: [string, string][] = [['open', 'To decide'], ['approved', 'To pay'], ['paid', 'Paid'], ['failed', 'Failed'], ['rejected', 'Rejected']];
-const dest = (p: PD) => !p ? 'No details saved' : p.method === 'upi' ? `UPI ${p.upiId}` : `${p.accountName}, ${p.accountNumber}, ${p.ifsc}`;
+type PD = null | { method: 'upi'; upiId: string } | { method: 'bank'; accountName: string; accountNumber: string; ifsc: string; bankName?: string };
+interface Red { id: string; userId: string; name: string; contact: string; avatarUrl: string | null; role: 'creator' | 'brand'; amountPaise: number; status: string; requestedAt: string; reference: string | null; reason: string | null; paidAt: string | null; payout: PD }
+type Kind = 'approve' | 'reject' | 'paid' | 'failed';
+const STAGES: [string, string, Stage['tone']][] = [['open', 'To decide', 'warn'], ['approved', 'To pay', 'money'], ['paid', 'Paid', 'ok'], ['failed', 'Failed', 'bad'], ['rejected', 'Rejected', 'bad']];
 
-export default function Redemptions() {
-  const [status, setStatus] = useState('open');
-  const [who, setWho] = useState<'all' | 'creator' | 'brand'>('all');
-  const list = useApi<Red[]>(`/admin/redemptions?status=${status}`);
-  const [act, setAct] = useState<Act>(null);
-  const [text, setText] = useState('');
+function PayTo({ p }: { p: PD }) {
+  if (!p) return <div className="pay-to"><span className="mth none">NONE</span><span>No payout details saved</span></div>;
+  return p.method === 'upi'
+    ? <div className="pay-to"><span className="mth upi">UPI</span><span>{p.upiId}</span></div>
+    : <div className="pay-to"><span className="mth bank">BANK</span><span>{p.accountName}, {p.accountNumber}, {p.ifsc}{p.bankName ? `, ${p.bankName}` : ''}</span></div>;
+}
+
+function PayCard({ r, onDone }: { r: Red; onDone: () => void }) {
+  const [act, setAct] = useState<Kind | null>(null); const [text, setText] = useState('');
   const { run, busy } = useAction();
-  const close = () => { setAct(null); setText(''); };
-  const submit = async () => {
-    if (!act) return;
-    const { r, kind } = act;
+  const go = async (kind: Kind) => {
     const ok = await run(() => kind === 'approve' ? api(`/admin/redemptions/${r.id}/decision`, { body: { decision: 'approve' } })
       : kind === 'paid' ? api(`/admin/redemptions/${r.id}/paid`, { body: { reference: text } })
       : kind === 'failed' ? api(`/admin/redemptions/${r.id}/failed`, { body: { reason: text } })
       : api(`/admin/redemptions/${r.id}/decision`, { body: { decision: 'reject', reason: text } }),
-      kind === 'approve' ? 'Approved' : kind === 'paid' ? 'Marked as paid' : kind === 'reject' ? 'Rejected' : 'Marked as failed');
-    if (ok) { close(); list.reload(); }
+    kind === 'approve' ? 'Approved. It is now in To pay.' : kind === 'paid' ? 'Marked as paid' : kind === 'reject' ? 'Rejected. The money is back in their wallet.' : 'Marked as failed. The money is back in their wallet.');
+    if (ok) { setAct(null); setText(''); onDone(); }
   };
+  const needsText = act === 'paid' || act === 'failed' || act === 'reject';
   return (
-    <Page title="Payouts and refunds" icon="bank" tone="money" actions={<a className="btn sec" href="/api/admin/payouts/batch.csv"><Icon n="list" />Bank batch (CSV)</a>}>
-      <div className="filters">
-        <div className="seg">{TABS.map(([k, l]) => <button key={k} className={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}</div>
-        <select className="in sel" value={who} onChange={(e) => setWho(e.target.value as typeof who)} aria-label="Show">
-          <option value="all">Creators and brands</option><option value="creator">Creators only</option><option value="brand">Brands only</option>
-        </select>
+    <div className={`pay ${r.role}`}>
+      <div className="pay-top">
+        <Link href={`/admin/${r.role === 'brand' ? 'brands' : 'creators'}?p=${r.userId}`}><Avatar role={r.role} name={r.name} size={46} src={r.avatarUrl} /></Link>
+        <div className="pay-id"><b>{r.name}</b><small>{r.role === 'brand' ? `Refund to ${r.contact}` : 'Creator payout'}, asked {ago(r.requestedAt)}</small></div>
+        <div className="pay-amt">{inr(r.amountPaise)}</div>
       </div>
-      <Async state={list}>{(all) => {
-        const rows = all.filter((r) => who === 'all' || r.role === who);
-        const total = rows.reduce((s, r) => s + r.amountPaise, 0);
-        return rows.length === 0 ? <Card><Empty title="Nothing here" /></Card> : (
-          <>
-            <div className="row" style={{ gap: 8 }}><b>{rows.length} {rows.length === 1 ? 'request' : 'requests'}</b><span className="mut">totalling</span><b>{inr(total)}</b></div>
-            <Card className="pad0"><div className="tw"><table className="tbl">
-              <thead><tr><th>Who</th><th>Amount</th><th>Pay to</th><th>Requested</th><th>Status</th><th /></tr></thead>
-              <tbody>{rows.map((r) => (
-                <tr key={r.id}>
-                  <td><PersonLink id={r.userId} role={r.role} name={r.name} size={36} sub={r.role === 'brand' ? 'Refund' : 'Payout'} /></td>
-                  <td className="strong">{inr(r.amountPaise)}</td>
-                  <td>{dest(r.payout)}</td>
-                  <td>{ago(r.requestedAt)}</td>
-                  <td><Pill s={r.status} />{(r.reference || r.reason) && <small className="mut" style={{ display: 'block' }}>{r.reference ? `Ref ${r.reference}` : r.reason}</small>}</td>
-                  <td className="right nowrap">
-                    {r.status === 'open' && <><button className="btn sm" onClick={() => setAct({ r, kind: 'approve' })}>Approve</button> <button className="btn sm danger" onClick={() => setAct({ r, kind: 'reject' })}>Reject</button></>}
-                    {r.status === 'approved' && <><button className="btn sm" onClick={() => setAct({ r, kind: 'paid' })}>Mark paid</button> <button className="btn sm danger" onClick={() => setAct({ r, kind: 'failed' })}>Failed</button></>}
-                  </td>
-                </tr>))}</tbody></table></div></Card>
-          </>); }}
-      </Async>
-      {act?.kind === 'approve' && (
-        <Confirm title="Approve request" confirm="Approve" busy={busy} onClose={close} onYes={submit}>
-          <div className="row" style={{ gap: 10 }}><RoleBadge role={act.r.role} /><b>{act.r.name}</b></div>
-          <div className="kv2"><div><small>Amount</small><b>{inr(act.r.amountPaise)}</b></div><div><small>Pay to</small><b>{dest(act.r.payout)}</b></div></div>
-        </Confirm>)}
-      {act && act.kind !== 'approve' && (
-        <Modal title={act.kind === 'paid' ? `Record payment to ${act.r.name}` : act.kind === 'reject' ? `Reject request from ${act.r.name}` : `Transfer to ${act.r.name} failed`} onClose={close}>
-          <Field label={act.kind === 'paid' ? 'Bank or UPI reference' : 'Reason'} hint={act.kind === 'paid' ? `${inr(act.r.amountPaise)} to ${dest(act.r.payout)}` : 'The money goes back to their wallet.'}>
-            <input className="in" autoFocus value={text} onChange={(e) => setText(e.target.value)} /></Field>
-          <div className="row"><div className="sp" /><button className="btn sec" onClick={close}>Cancel</button>
-            <button className={act.kind === 'paid' ? 'btn' : 'btn danger'} disabled={busy || !text.trim()} onClick={submit}>{act.kind === 'paid' ? 'Mark paid' : act.kind === 'reject' ? 'Reject' : 'Mark failed'}</button></div>
-        </Modal>)}
+      <PayTo p={r.payout} />
+      {(r.reference || r.reason || r.paidAt) && (
+        <div className="pay-note">{r.reference ? <><Icon n="receipt" />Reference <b>{r.reference}</b>{r.paidAt ? `, paid ${dateTime(r.paidAt)}` : ''}</> : <><Icon n="flag" />{r.reason}</>}</div>)}
+      {(r.status === 'open' || r.status === 'approved') && (
+        <div className="pay-act">
+          {needsText ? <>
+            <input className="in grow" autoFocus placeholder={act === 'paid' ? 'Bank or UPI reference, e.g. UTR…' : 'Reason they will see'} aria-label={act === 'paid' ? 'Reference' : 'Reason'} value={text} onChange={(e) => setText(e.target.value)} />
+            <button className={act === 'paid' ? 'btn' : 'btn danger'} disabled={busy || !text.trim()} onClick={() => go(act!)}>{act === 'paid' ? 'Mark paid' : act === 'failed' ? 'Mark failed' : 'Reject'}</button>
+            <button className="linkbtn" onClick={() => { setAct(null); setText(''); }}>Cancel</button>
+          </> : act === 'approve' ? <>
+            <span className="grow" style={{ fontSize: 14 }}>Approve {inr(r.amountPaise)} to {r.name}?</span>
+            <button className="btn" disabled={busy} onClick={() => go('approve')}><Icon n="check" />Yes, approve</button>
+            <button className="linkbtn" onClick={() => setAct(null)}>Cancel</button>
+          </> : r.status === 'open' ? <>
+            <button className="btn" disabled={!r.payout} onClick={() => setAct('approve')}><Icon n="check" />Approve</button>
+            <button className="btn sec dangertext" onClick={() => setAct('reject')}>Reject</button>
+          </> : <>
+            <button className="btn" onClick={() => setAct('paid')}><Icon n="bank" />Mark paid</button>
+            <button className="btn sec dangertext" onClick={() => setAct('failed')}>Transfer failed</button>
+          </>}
+        </div>)}
+      {r.status !== 'open' && r.status !== 'approved' && <div><Pill s={r.status} /></div>}
+    </div>
+  );
+}
+
+export default function Redemptions() {
+  const lists = { open: useApi<Red[]>('/admin/redemptions?status=open'), approved: useApi<Red[]>('/admin/redemptions?status=approved'), paid: useApi<Red[]>('/admin/redemptions?status=paid'), failed: useApi<Red[]>('/admin/redemptions?status=failed'), rejected: useApi<Red[]>('/admin/redemptions?status=rejected') };
+  const [stage, setStage] = useState<keyof typeof lists>('open');
+  const [who, setWho] = useState<'all' | 'creator' | 'brand'>('all');
+  const total = (rs: Red[] | null) => (rs ? rs.reduce((a, r) => a + r.amountPaise, 0) : 0);
+  const stages: Stage[] = STAGES.map(([k, l, tone]) => { const d = lists[k as keyof typeof lists].data; return { key: k, label: l, count: d ? d.length : null, sub: d ? inr(total(d)) : undefined, tone }; });
+  const all = lists[stage].data ?? [];
+  const rows = all.filter((r) => who === 'all' || r.role === who);
+  const reload = () => Object.values(lists).forEach((l) => l.reload());
+  const n = (r: 'creator' | 'brand') => all.filter((x) => x.role === r).length;
+  return (
+    <Page title="Payouts and refunds" icon="bank" tone="money">
+      <Pipeline label="Payout stages" stages={stages} value={stage} onChange={(k) => setStage(k as keyof typeof lists)} />
+      {stage === 'approved' && rows.length > 0 && (
+        <div className="topay">
+          <div className="col" style={{ gap: 2 }}><b>{inr(total(rows))}</b><span>to send to {rows.length} {rows.length === 1 ? 'person' : 'people'}. Pay them from your bank, then mark each one paid with its reference.</span></div>
+          <a className="btn gold" href="/api/admin/payouts/batch.csv"><Icon n="download" />Bank batch file (CSV)</a>
+        </div>)}
+      <div className="wtools">
+        <div className="stchips" role="group" aria-label="Who">
+          {(['all', 'creator', 'brand'] as const).map((r) => <button key={r} className={`stc sm${who === r ? ' on' : ''}`} aria-pressed={who === r} onClick={() => setWho(r)}>{r === 'all' ? 'Everyone' : r === 'creator' ? <><Icon n="person" />Creator payouts</> : <><Icon n="building" />Brand refunds</>}{r !== 'all' && <span>{n(r)}</span>}</button>)}
+        </div>
+      </div>
+      {lists[stage].data && rows.length === 0
+        ? <div className="pempty"><Empty title={stage === 'open' ? 'Nothing to decide' : stage === 'approved' ? 'Nothing to pay' : 'Nothing here'} hint={stage === 'open' ? 'Requests come in on the 24th and 25th.' : undefined} /></div>
+        : <div className="paylist">{rows.map((r) => <PayCard key={r.id} r={r} onDone={reload} />)}</div>}
     </Page>
   );
 }

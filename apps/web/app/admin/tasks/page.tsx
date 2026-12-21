@@ -1,91 +1,156 @@
 'use client';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useMemo, useState } from 'react';
 import { api, errorText } from '@/lib/api';
-import { daysLeft, inr, num } from '@/lib/format';
+import { compact, daysLeft, inr, num } from '@/lib/format';
 import { useApi, useToast } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, Progress, Ring } from '@/components/ui';
-import { PersonLink } from '@/components/adminbits';
+import { Avatar, Empty, Icon, Meter, Page, Pill } from '@/components/ui';
+import type { ListUser } from '@/components/people';
+import { Donut, Pipeline, Section, SplitBar, Traffic, Workspace, useSelected, type Stage } from '@/components/work';
 
-interface Task { minDeliveryPct: number;  id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string; brand: string | null; brandId: string; creator: string | null; creatorId: string | null }
+interface Task { minDeliveryPct: number; id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string; brand: string | null; brandId: string; creator: string | null; creatorId: string | null }
 interface Sug { taskId: string; creatorId: string; creatorName: string; score: number; breakdown: Record<string, number> }
-interface User { id: string; name: string; email: string }
-const FILTERS = ['active', 'posted', 'target_reached', 'claim_requested', 'approved', 'expired'];
-const FILTER_LABEL: Record<string, string> = { posted: 'Waiting for a creator', active: 'Running now', target_reached: 'Target reached', claim_requested: 'Claim sent', approved: 'Approved', expired: 'Expired' };
 
-export default function AdminTasks() {
-  const sp = useSearchParams().get('status'); const router = useRouter();
-  const status = sp && FILTERS.includes(sp) ? sp : 'active';
-  // "Running now" shows both assigned and in-progress tasks.
-  const list = useApi<Task[]>(`/admin/tasks?status=${status === 'active' ? 'all' : status}`);
-  const sugs = useApi<Sug[]>(status === 'posted' ? '/admin/tasks/suggestions' : null);
-  const creators = useApi<User[]>(status === 'posted' ? '/admin/users?role=creator&status=approved' : null);
-  const ov = useApi<{ testTools: boolean }>('/admin/overview');
-  const [tv, setTv] = useState<Task | null>(null); const [tvN, setTvN] = useState('');
-  const [pick, setPick] = useState<Record<string, string>>({});
-  const [override, setOverride] = useState<{ t: Task; creatorId: string } | null>(null); const [why, setWhy] = useState('');
+const STAGES: [string, string, Stage['tone']][] = [['posted', 'Waiting for a creator', 'warn'], ['running', 'Running', 'info'], ['target_reached', 'Target reached', 'ok'], ['claim_requested', 'Claim sent', 'money'], ['approved', 'Done', 'ok'], ['expired', 'Expired', 'bad']];
+const stageOf = (s: string) => (s === 'assigned' || s === 'in_progress' ? 'running' : s);
+const pctOf = (t: Task) => Math.min(100, (Number(t.eligibleViews) / Math.max(1, t.viewsTarget)) * 100);
+
+function TaskCard({ t, on, onOpen, sug, people }: { t: Task; on: boolean; onOpen: () => void; sug?: Sug; people: Map<string, ListUser> }) {
+  const dl = daysLeft(t.deadlineAt);
+  const live = ['assigned', 'in_progress'].includes(t.status);
+  const cr = t.creatorId ? people.get(t.creatorId) : undefined;
+  return (
+    <button className={`wcard${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
+      <span className="w-row" style={{ justifyContent: 'space-between' }}>
+        <span className="avpair"><Avatar role="brand" name={t.brand ?? 'Brand'} size={34} />{t.creator && <Avatar role="creator" name={t.creator} size={34} src={cr?.avatarUrl} />}</span>
+        <Pill s={t.status} />
+      </span>
+      <span><span className="w-title">{t.title}</span><span className="w-sub" style={{ marginTop: 4 }}>{t.brand}{t.creator ? <><Icon n="arrow" />{t.creator}</> : null}</span></span>
+      {t.status === 'posted' ? (
+        <span className="w-foot" style={{ borderTop: '1px solid var(--line-2)', paddingTop: 10 }}>
+          {sug ? <span className="match"><Avatar role="creator" name={sug.creatorName} size={22} src={people.get(sug.creatorId)?.avatarUrl} />Best match {sug.creatorName}</span> : <span>No suggestion yet</span>}
+          <b style={{ color: 'var(--ink)' }}>{inr(t.rewardPaise)}</b>
+        </span>
+      ) : (
+        <span className="tk-mid">
+          <Donut pct={pctOf(t)} size={54} />
+          <span className="tk-v"><b>{num(Number(t.eligibleViews))}</b><small>of {num(t.viewsTarget)} views</small></span>
+          <span className="col" style={{ alignItems: 'flex-end', gap: 2 }}>
+            <b style={{ fontVariantNumeric: 'tabular-nums' }}>{inr(t.rewardPaise)}</b>
+            {live ? <span className={`due${dl.tone === 'warn' ? ' soon' : dl.tone === 'bad' ? ' over' : ''}`}><Icon n="clock" />{dl.text}</span> : <small className="mut">Reward</small>}
+          </span>
+        </span>)}
+    </button>
+  );
+}
+
+function TaskDetail({ t, sug, people, testTools, onChanged }: { t: Task; sug?: Sug; people: ListUser[]; testTools: boolean; onChanged: () => void }) {
   const toast = useToast(); const [busy, setBusy] = useState(false);
-  const go = async (t: Task, creatorId: string, ov?: string) => {
+  const [chosen, setChosen] = useState(sug?.creatorId ?? ''); const [q, setQ] = useState('');
+  const [why, setWhy] = useState(''); const [needWhy, setNeedWhy] = useState(false);
+  const [add, setAdd] = useState('');
+  const dl = daysLeft(t.deadlineAt); const live = ['assigned', 'in_progress'].includes(t.status);
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const cr = t.creatorId ? byId.get(t.creatorId) : undefined;
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
-    try { await api(`/admin/tasks/${t.id}/assign`, { body: ov ? { creatorId, override: true, reason: ov } : { creatorId } }); toast('Task assigned'); list.reload(); sugs.reload(); window.dispatchEvent(new Event('rj:changed')); return true; }
-    catch (e) { if ((e as { code?: string }).code === 'settlement_window' && !ov) setOverride({ t, creatorId }); else toast(errorText(e), true); return false; }
+    try { await fn(); toast(ok); onChanged(); window.dispatchEvent(new Event('rj:changed')); return true; }
+    catch (e) { if ((e as { code?: string }).code === 'settlement_window') setNeedWhy(true); else toast(errorText(e), true); return false; }
     finally { setBusy(false); }
   };
+  const assign = () => act(() => api(`/admin/tasks/${t.id}/assign`, { body: needWhy ? { creatorId: chosen, override: true, reason: why } : { creatorId: chosen } }), 'Task assigned');
+  const needle = q.trim().toLowerCase();
+  const list = people.filter((p) => p.status === 'approved' && (!needle || `${p.name} ${p.city ?? ''} ${p.niches.join(' ')}`.toLowerCase().includes(needle)))
+    .sort((a, b) => Number(b.id === sug?.creatorId) - Number(a.id === sug?.creatorId) || (b.reliability ?? 0) - (a.reliability ?? 0)).slice(0, 30);
   return (
-    <Page title="Tasks" icon="tasks" tone="work" actions={
-      <select className="in sel" aria-label="Show tasks" value={status} onChange={(e) => router.push(`/admin/tasks?status=${e.target.value}`)}>{FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}</select>}>
-      <Async state={list}>{(all) => {
-        const rows = status === 'active' ? all.filter((t) => t.status === 'assigned' || t.status === 'in_progress') : all;
-        return rows.length === 0 ? <Card><Empty title={status === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={status === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></Card> : (
-          <div className="cardlist">{rows.map((t) => {
-            const s = sugs.data?.find((x) => x.taskId === t.id);
-            const chosen = pick[t.id] ?? s?.creatorId ?? '';
-            const dl = daysLeft(t.deadlineAt);
-            return (
-              <Card key={t.id}><div className="row wrap" style={{ alignItems: 'flex-start', gap: 20 }}>
-                <div style={{ flex: '2 1 260px', minWidth: 0 }}>
-                  <div className="row" style={{ gap: 8 }}><h2>{t.title}</h2><Pill s={t.status} /></div>
-                  <div className="facts" style={{ marginTop: 6 }}>{t.category && <span><Icon n="tag" /> {t.category}</span>}<span><Icon n="clock" /> <b>{dl.text}</b></span><span>{num(t.viewsTarget)} views</span></div>
-                  <div className="row wrap" style={{ gap: 20, marginTop: 12 }}>
-                    {t.brand && <PersonLink id={t.brandId} role="brand" name={t.brand} sub="Brand" size={32} />}
-                    {t.creator && t.creatorId && <PersonLink id={t.creatorId} role="creator" name={t.creator} sub="Creator" size={32} />}
-                  </div>
-                  {t.status !== 'posted' && <div style={{ marginTop: 12, maxWidth: 300 }}><Progress pct={(t.eligibleViews / t.viewsTarget) * 100} /><small className="mut">{num(t.eligibleViews)} of {num(t.viewsTarget)} counted</small></div>}
-                </div>
-                <div className="kv2" style={{ flex: '1 1 150px' }}>
-                  <div><small>Creator reward</small><b>{inr(t.rewardPaise)}</b></div>
-                  <div><small>Brand budget</small><b>{inr(t.budgetPaise)}</b><small>Platform keeps {inr(t.marginPaise)}</small></div>
-                </div>
-                {ov.data?.testTools && ['assigned', 'in_progress'].includes(t.status) && (
-                  <div className="col" style={{ flex: '1 1 220px', minWidth: 200 }}>
-                    <small className="mut">Test tools</small>
-                    <button className="btn sec" onClick={() => { setTv(t); setTvN(String(Math.ceil(t.viewsTarget * ((t.minDeliveryPct ?? 25) / 100)))); }}>Add test views</button>
-                    <button className="btn sec" disabled={busy} onClick={async () => { setBusy(true); try { await api(`/admin/tasks/${t.id}/test-end`, { body: {} }); toast('Deadline ended. A claim is waiting in Claims.'); list.reload(); window.dispatchEvent(new Event('rj:changed')); } catch (e) { toast(errorText(e), true); } finally { setBusy(false); } }}>End deadline now</button>
-                  </div>)}
-                {t.status === 'posted' && (
-                  <div className="col" style={{ flex: '1 1 280px', minWidth: 260 }}>
-                    {s && <div className="row" style={{ gap: 10 }}><Ring pct={Math.min(100, s.score)} label={String(Math.round(Math.min(100, s.score)))} /><div><b>Best match: {s.creatorName}</b><small className="mut" title={Object.entries(s.breakdown).map(([k, v]) => `${k} ${Number(v).toFixed(0)}`).join(', ')} style={{ display: 'block' }}>{s.breakdown.brandRequest ? 'Requested by the brand. ' : ''}Score {Math.round(Math.min(100, s.score))} of 100</small></div></div>}
-                    <select className="in" value={chosen} onChange={(e) => setPick({ ...pick, [t.id]: e.target.value })} aria-label="Creator"><option value="">Choose a creator</option>{creators.data?.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}</select>
-                    <button className="btn" disabled={busy || !chosen} onClick={() => go(t, chosen)}>Assign to this creator</button>
-                  </div>)}
-              </div></Card>);
-          })}</div>); }}
-      </Async>
-      {tv && (
-        <Modal title={`Add test views to ${tv.title}`} onClose={() => setTv(null)}>
-          <p style={{ margin: 0 }}>Adds counted views as if real visitors used the creator&apos;s link. Currently {num(tv.eligibleViews)} of {num(tv.viewsTarget)}.</p>
-          <div className="presets" role="group" aria-label="Quick amounts">{[25, 50, 100].map((p) => <button type="button" key={p} onClick={() => setTvN(String(Math.ceil((tv.viewsTarget * p) / 100) - tv.eligibleViews))}>{p === 100 ? 'Reach the target' : `Up to ${p}%`}</button>)}</div>
-          <Field label="Views to add"><input className="in" type="number" min={1} value={tvN} onChange={(e) => setTvN(e.target.value)} /></Field>
-          <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setTv(null)}>Cancel</button>
-            <button className="btn" disabled={busy || !(Number(tvN) > 0)} onClick={async () => { setBusy(true); try { const r = await api<{ added: number; targetReached: boolean }>(`/admin/tasks/${tv.id}/test-views`, { body: { count: Number(tvN) } }); toast(`${num(r.added)} views added${r.targetReached ? '. Target reached, the creator can now claim.' : ''}`); setTv(null); list.reload(); window.dispatchEvent(new Event('rj:changed')); } catch (e) { toast(errorText(e), true); } finally { setBusy(false); } }}>Add views</button></div>
-        </Modal>)}
-      {override && (
-        <Modal title="Assign during the payout window" onClose={() => setOverride(null)}>
-          <p style={{ margin: 0 }}>New tasks are paused on the 24th and 25th. Give a reason to assign <b>{override.t.title}</b> anyway.</p>
-          <Field label="Reason" hint="Saved in the audit log."><input className="in" autoFocus value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-          <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setOverride(null)}>Cancel</button>
-            <button className="btn" disabled={busy || !why.trim()} onClick={async () => { if (await go(override.t, override.creatorId, why)) { setOverride(null); setWhy(''); } }}>Assign anyway</button></div>
-        </Modal>)}
+    <div className="ws"><div className="ws-in">
+      <div className="ws-head">
+        <h2>{t.title}</h2>
+        <div className="row wrap" style={{ gap: 8 }}><Pill s={t.status} />{t.category && <span className="badge">{t.category}</span>}<span className={`due${dl.tone === 'warn' ? ' soon' : dl.tone === 'bad' ? ' over' : ''}`}><Icon n="clock" />{live || t.status === 'posted' ? dl.text : `Deadline ${new Date(t.deadlineAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}</span></div>
+      </div>
+      <div className="people2">
+        <Link className="pbox" href={`/admin/brands?p=${t.brandId}`}><Avatar role="brand" name={t.brand ?? 'Brand'} size={40} /><span><b>{t.brand}</b><small>Brand</small></span></Link>
+        {t.creatorId ? <Link className="pbox" href={`/admin/creators?p=${t.creatorId}`}><Avatar role="creator" name={t.creator ?? ''} size={40} src={cr?.avatarUrl} /><span><b>{t.creator}</b><small>{cr ? `${compact(cr.followers)} followers, reliability ${cr.reliability ?? '—'}` : 'Creator'}</small></span></Link>
+          : <div className="pbox" style={{ borderStyle: 'dashed' }}><span><b>No creator yet</b><small>Pick one below</small></span></div>}
+      </div>
+      <div className="ws-grid">
+        <div className="ws-col">
+          {t.status !== 'posted' && (
+            <Section title="Progress">
+              <div className="ws-box"><div className="tk-mid"><Donut pct={pctOf(t)} size={88} /><div className="bigfigs" style={{ flex: 1, gridTemplateColumns: '1fr 1fr' }}><div><b>{num(Number(t.eligibleViews))}</b><small>of {num(t.viewsTarget)} views</small></div><div><b>{t.minDeliveryPct ?? 30}%</b><small>Minimum to be paid</small></div></div></div></div>
+            </Section>)}
+          <Section title="Money">
+            <div className="ws-box"><SplitBar parts={[{ label: 'Creator reward', value: t.rewardPaise, tone: 'cr', text: inr(t.rewardPaise) }, { label: 'Platform keeps', value: t.marginPaise, tone: 'pl', text: inr(t.marginPaise) }]} /><small className="mut" style={{ display: 'block', marginTop: 8 }}>Brand offer {inr(t.budgetPaise)}. Both scale with the views delivered.</small></div>
+          </Section>
+          {t.status !== 'posted' && <Section title="Traffic"><Traffic taskId={t.id} /></Section>}
+        </div>
+        <div className="ws-col">
+          {t.status === 'posted' && (
+            <Section title="Assign a creator">
+              <div className="decide"><div className="decide-in">
+                {sug && <div className="warnline" style={{ background: 'var(--em-5)', color: 'var(--em-1)' }}><Icon n="star" /><span><b>Best match: {sug.creatorName}</b>, score {Math.round(Math.min(100, sug.score))} of 100{sug.breakdown.brandRequest ? '. The brand asked for them.' : '.'}</span></div>}
+                <label className="psearch" style={{ width: '100%' }}><Icon n="search" /><input placeholder="Search creators" aria-label="Search creators" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+                <div className="pick-list" role="listbox" aria-label="Creators">{list.map((p) => (
+                  <button key={p.id} role="option" aria-selected={chosen === p.id} className={`pick-row${chosen === p.id ? ' on' : ''}`} onClick={() => setChosen(p.id)}>
+                    <Avatar role="creator" name={p.name} size={36} src={p.avatarUrl} />
+                    <span><b>{p.name}</b><small>{[p.city, p.niches.slice(0, 2).join(', '), `${compact(p.followers)} followers`].filter(Boolean).join(', ')}</small></span>
+                    {p.id === sug?.creatorId ? <span className="sc">Best</span> : <span className="sc" style={{ color: 'var(--mut)' }}>{p.reliability ?? '—'}</span>}
+                  </button>))}</div>
+                {needWhy && <label><span className="lbl2">Payouts run today, so new tasks are paused. Reason to assign anyway</span><input className="in" autoFocus value={why} onChange={(e) => setWhy(e.target.value)} /></label>}
+                <button className="btn bigbtn" disabled={busy || !chosen || (needWhy && !why.trim())} onClick={assign}><Icon n="check" />{chosen ? `Assign to ${byId.get(chosen)?.name ?? 'this creator'}` : 'Choose a creator'}</button>
+              </div></div>
+            </Section>)}
+          {testTools && live && (
+            <Section title="Test tools">
+              <div className="decide"><div className="decide-in">
+                <div><span className="lbl2">Add counted views</span><div className="chipsel">{[25, 50, 100].map((p) => { const n = Math.max(1, Math.ceil((t.viewsTarget * p) / 100) - Number(t.eligibleViews)); return <button key={p} onClick={() => setAdd(String(n))}>{p === 100 ? 'Reach the target' : `Up to ${p}%`}</button>; })}</div>
+                  <div className="row" style={{ marginTop: 8 }}><input className="in" type="number" min={1} placeholder="Views" aria-label="Views to add" value={add} onChange={(e) => setAdd(e.target.value)} /><button className="btn sec" disabled={busy || !(Number(add) > 0)} onClick={async () => { if (await act(() => api(`/admin/tasks/${t.id}/test-views`, { body: { count: Number(add) } }), `${num(Number(add))} views added`)) setAdd(''); }}>Add</button></div></div>
+                <button className="btn sec" disabled={busy} onClick={() => act(() => api(`/admin/tasks/${t.id}/test-end`, { body: {} }), 'Deadline ended. A claim is waiting in Claims.')}><Icon n="clock" />End deadline now</button>
+                <small className="mut">Only on staging. Real views come from the creator&apos;s link.</small>
+              </div></div>
+            </Section>)}
+          {t.status === 'claim_requested' && <Link className="btn bigbtn" href="/admin/claims"><Icon n="shield" />Review the claim</Link>}
+          {cr && t.status !== 'posted' && (
+            <Section title="Creator">
+              <div className="ws-box"><div className="track"><span className="mut" style={{ fontSize: 13 }}>Reliability</span><Meter pct={cr.reliability ?? 0} /><b>{cr.reliability ?? '—'}</b></div>
+                <div className="bigfigs" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 12 }}><div><b style={{ fontSize: 20 }}>{num(cr.allTasks)}</b><small>Tasks taken</small></div><div><b style={{ fontSize: 20 }}>{inr(cr.earnedPaise)}</b><small>Earned</small></div></div></div>
+            </Section>)}
+        </div>
+      </div>
+    </div></div>
+  );
+}
+
+export default function AdminTasks() {
+  const open_ = useApi<Task[]>('/admin/tasks?status=all');
+  const done = useApi<Task[]>('/admin/tasks?status=approved');
+  const expired = useApi<Task[]>('/admin/tasks?status=expired');
+  const sugs = useApi<Sug[]>('/admin/tasks/suggestions');
+  const creators = useApi<ListUser[]>('/admin/users?role=creator&status=approved');
+  const ov = useApi<{ testTools: boolean }>('/admin/overview');
+  const [open, setOpen] = useSelected();
+  const all = useMemo(() => [...(open_.data ?? []), ...(done.data ?? []), ...(expired.data ?? [])], [open_.data, done.data, expired.data]);
+  const people = useMemo(() => new Map((creators.data ?? []).map((p) => [p.id, p])), [creators.data]);
+  const openTask = all.find((t) => t.id === open);
+  const initial = useSearchParams().get('status');
+  const [stage, setStage] = useState<string>(initial && STAGES.some(([k]) => k === initial) ? initial : 'running');
+  const shown = openTask ? stageOf(openTask.status) : stage;
+  const rows = all.filter((t) => stageOf(t.status) === shown);
+  const count = (k: string) => (open_.data && done.data && expired.data ? all.filter((t) => stageOf(t.status) === k).length : null);
+  const stages: Stage[] = STAGES.map(([k, l, tone]) => {
+    const ts = all.filter((t) => stageOf(t.status) === k);
+    const sub = k === 'running' ? `${num(ts.reduce((a, t) => a + Number(t.eligibleViews), 0))} views so far` : k === 'posted' ? `${inr(ts.reduce((a, t) => a + t.rewardPaise, 0))} in rewards` : k === 'claim_requested' ? 'Check in Claims' : undefined;
+    return { key: k, label: l, count: count(k), sub, tone };
+  });
+  const reload = () => { open_.reload(); done.reload(); expired.reload(); sugs.reload(); };
+  return (
+    <Page title="Tasks" icon="tasks" tone="work">
+      <Pipeline label="Task stages" stages={stages} value={shown} onChange={(k) => { setStage(k); setOpen(null); }} />
+      <Workspace open={!!openTask} onClose={() => setOpen(null)}
+        empty={rows.length === 0 ? <div className="pempty"><Empty title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
+        list={rows.map((t) => <TaskCard key={t.id} t={t} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
+        detail={openTask ? <TaskDetail key={openTask.id} t={openTask} sug={sugs.data?.find((s) => s.taskId === openTask.id)} people={creators.data ?? []} testTools={!!ov.data?.testTools} onChanged={reload} /> : null} />
     </Page>
   );
 }

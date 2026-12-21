@@ -321,16 +321,18 @@ export async function adminCampaignList(pool: Pool, admin: SessionUser, filter: 
   const sets: Record<string, string[]> = { review: ['submitted'], running: ['approved', 'live'], finished: ['completed'], rejected: ['rejected'], all: ['submitted', 'approved', 'live', 'completed', 'rejected'] };
   const st = sets[filter] ?? sets.running!;
   const r = await pool.query(
-    `select c.id, c.title, c.status, c.views_target, c.budget_paise, c.created_at, c.category, c.brand_id, bp.business_name,
+    `select c.id, c.title, c.status, c.views_target, c.budget_paise, c.created_at, c.category, c.brand_id, bp.business_name, c.image_key, bu.avatar_key as brand_avatar, ca.avatar_key as creator_avatar,
             t.id as task_id, t.status as task_status, t.eligible_views, t.reward_paise, t.deadline_at,
             a.creator_id, cu.display_name as creator
        from campaigns c left join brand_profiles bp on bp.user_id = c.brand_id
        left join tasks t on t.campaign_id = c.id
        left join task_assignments a on a.task_id = t.id and a.status = 'active' left join users cu on cu.id = a.creator_id
+       left join users bu on bu.id = c.brand_id left join users ca on ca.id = a.creator_id
       where c.status::text = any($1) order by c.created_at desc limit 200`, [st]);
   return r.rows.map((x) => ({
     id: x.id as string, title: x.title as string, status: x.status as string, category: x.category as string | null, viewsTarget: x.views_target as number,
     budgetPaise: Number(x.budget_paise), createdAt: x.created_at as string, brand: (x.business_name as string | null) ?? null, brandId: x.brand_id as string,
+    imageUrl: mediaUrl(x.image_key as string | null), brandAvatarUrl: mediaUrl(x.brand_avatar as string | null), creatorAvatarUrl: mediaUrl(x.creator_avatar as string | null),
     task: x.task_id ? { id: x.task_id as string, status: x.task_status as string, eligibleViews: x.eligible_views as number, rewardPaise: Number(x.reward_paise), deadlineAt: x.deadline_at as string, creator: (x.creator as string | null) ?? null, creatorId: (x.creator_id as string | null) ?? null } : null,
   }));
 }

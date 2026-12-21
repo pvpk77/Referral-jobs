@@ -1,93 +1,189 @@
 'use client';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
-import { ago, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
+import { ago, daysLeft, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 import { safeHref } from '@/lib/safe';
-import Link from 'next/link';
-import { daysLeft } from '@/lib/format';
-import { Async, Avatar, Card, Empty, Field, Icon, Modal, Page, Pill, Progress } from '@/components/ui';
-import { PersonLink } from '@/components/adminbits';
+import { Avatar, Empty, Icon, Page, Pill } from '@/components/ui';
+import { Donut, Pipeline, RateGauge, Section, SplitBar, Workspace, useSelected, type Stage } from '@/components/work';
 
-interface Row { id: string; title: string; status: string; viewsTarget: number; budgetPaise: number; createdAt: string; brand: string | null; brandId: string; category: string | null;
-  task: null | { id: string; status: string; eligibleViews: number; rewardPaise: number; deadlineAt: string; creator: string | null; creatorId: string | null } }
-const VIEWS: [string, string][] = [['review', 'Needs review'], ['running', 'Running'], ['finished', 'Finished'], ['rejected', 'Rejected']];
 interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; targetBudgetPaise: number; imageUrl: string | null; brandAvatarUrl: string | null; preferred: { id: string; name: string; avatarUrl: string | null }[]; walletPaise: number; pastCampaigns: number }
+interface Row { id: string; title: string; status: string; viewsTarget: number; budgetPaise: number; createdAt: string; brand: string | null; brandId: string; category: string | null; imageUrl: string | null; brandAvatarUrl: string | null; creatorAvatarUrl: string | null;
+  task: null | { id: string; status: string; eligibleViews: number; rewardPaise: number; deadlineAt: string; creator: string | null; creatorId: string | null } }
+
+const per1k = (budget: number, views: number) => Math.round((budget / Math.max(1, views)) * 1000);
+const rateTone = (c: Camp) => (c.budgetPaise < c.minBudgetPaise ? 'bad' : c.budgetPaise < c.minBudgetPaise * 1.2 ? 'warn' : c.budgetPaise >= c.targetBudgetPaise ? 'ok' : 'mid');
+const rateWords: Record<string, string> = { bad: 'Below the floor', warn: 'Close to the floor', mid: 'Below target', ok: 'At or above target' };
+const catIcon = (c: string | null) => (c === 'education' ? 'trophy' : c === 'food' ? 'heart' : c === 'jobs' ? 'idcard' : 'megaphone');
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, '') + new URL(u).pathname.replace(/\/$/, ''); } catch { return u; } };
+const stageOf = (r: Row) => (r.status === 'submitted' ? 'review' : r.status === 'rejected' ? 'rejected' : r.status === 'completed' ? 'finished' : 'running');
+
+function Cover({ img, cat, children, className = '' }: { img: string | null; cat: string | null; children?: React.ReactNode; className?: string }) {
+  return (
+    <span className={`cc-cover c-${cat ?? 'other'}${img ? ' pic' : ''} ${className}`} style={img ? ({ '--img': `url(${img})` } as React.CSSProperties) : undefined}>
+      {!img && <span className="cc-ph"><Icon n={catIcon(cat)} /></span>}{children}
+    </span>
+  );
+}
+
+function ReviewCard({ c, on, onOpen }: { c: Camp; on: boolean; onOpen: () => void }) {
+  const t = rateTone(c);
+  return (
+    <button className={`wcard cc${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
+      <Cover img={c.imageUrl} cat={c.category}><span className="cc-tag">{c.category ?? 'Other'}</span><span className="cc-when">{ago(c.createdAt)}</span></Cover>
+      <span className="cc-body">
+        <span className="w-title">{c.title}</span>
+        <span className="w-row"><Avatar role="brand" name={c.businessName ?? 'Brand'} size={28} src={c.brandAvatarUrl} /><span className="w-sub"><b style={{ color: 'var(--ink)' }}>{c.businessName}</b>{c.plan} plan</span></span>
+        <span className="w-figs">
+          <span><b>{num(c.viewsTarget)}</b><small>Views wanted</small></span>
+          <span><b>{inr(c.budgetPaise)}</b><small>Offer</small></span>
+          <span className={`rate r-${t}`}><b>{inr(per1k(c.budgetPaise, c.viewsTarget))}</b><small>Per 1,000</small></span>
+        </span>
+        <span className="w-foot">
+          <span className={`badge ${t === 'ok' ? 'ok' : t === 'bad' ? 'bad' : t === 'warn' ? 'warn' : ''}`}>{rateWords[t]}</span>
+          {c.preferred.length > 0 && <span className="w-row" style={{ gap: 6 }}><span className="avpair">{c.preferred.slice(0, 3).map((p) => <Avatar key={p.id} role="creator" name={p.name} size={24} src={p.avatarUrl} />)}</span>requested</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function RowCard({ r, on, onOpen }: { r: Row; on: boolean; onOpen: () => void }) {
+  const pct = r.task ? Math.min(100, (r.task.eligibleViews / Math.max(1, r.viewsTarget)) * 100) : 0;
+  const dl = r.task && ['assigned', 'in_progress'].includes(r.task.status) ? daysLeft(r.task.deadlineAt) : null;
+  return (
+    <button className={`wcard cc${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
+      <Cover img={r.imageUrl} cat={r.category}><span className="cc-tag">{r.category ?? 'Other'}</span><span className="cc-when"><Pill s={r.task?.status ?? r.status} /></span></Cover>
+      <span className="cc-body">
+        <span className="w-title">{r.title}</span>
+        <span className="w-row">
+          <span className="avpair"><Avatar role="brand" name={r.brand ?? 'Brand'} size={28} src={r.brandAvatarUrl} />{r.task?.creator && <Avatar role="creator" name={r.task.creator} size={28} src={r.creatorAvatarUrl} />}</span>
+          <span className="w-sub">{r.brand}{r.task?.creator ? `, with ${r.task.creator}` : r.task ? ', no creator yet' : ''}</span>
+        </span>
+        {r.task ? (
+          <span className="tk-mid"><Donut pct={pct} size={52} /><span className="tk-v"><b>{num(r.task.eligibleViews)}</b><small>of {num(r.viewsTarget)} views</small></span>{dl && <span className={`due${dl.tone === 'warn' ? ' soon' : dl.tone === 'bad' ? ' over' : ''}`}><Icon n="clock" />{dl.text}</span>}</span>
+        ) : <span className="w-figs"><span><b>{num(r.viewsTarget)}</b><small>Views wanted</small></span><span><b>{inr(r.budgetPaise)}</b><small>Offer</small></span><span><b>{ago(r.createdAt)}</b><small>Sent</small></span></span>}
+      </span>
+    </button>
+  );
+}
+
+function ReviewDetail({ c, onDone }: { c: Camp; onDone: () => void }) {
+  const [mode, setMode] = useState<'approve' | 'reject'>('approve');
+  const [reward, setReward] = useState(paiseToRupees(Math.floor(c.budgetPaise * 0.75)));
+  const [days, setDays] = useState('14'); const [pct, setPct] = useState('30'); const [reason, setReason] = useState('');
+  const { run, busy } = useAction();
+  const rp = reward ? rupeesToPaise(reward) : 0;
+  const share = c.budgetPaise ? Math.round((rp / c.budgetPaise) * 100) : 0;
+  const t = rateTone(c);
+  const submit = async () => {
+    const body = mode === 'approve' ? { decision: 'approve', rewardPaise: rp, deadlineAt: new Date(Date.now() + Number(days) * 86400_000).toISOString(), minDeliveryPct: Number(pct) } : { decision: 'reject', reason };
+    if (await run(() => api(`/admin/campaigns/${c.id}/decision`, { body }), mode === 'approve' ? 'Approved. The task is ready to assign.' : 'Rejected. The budget went back to the brand.')) onDone();
+  };
+  return (
+    <div className="ws">
+      {c.imageUrl ? <a className="ws-cover" href={c.imageUrl} target="_blank" rel="noreferrer"><img src={c.imageUrl} alt="Campaign picture" /></a> : <div className="ws-cover ph"><Icon n={catIcon(c.category)} /></div>}
+      <div className="ws-in">
+        <div className="ws-head">
+          <h2>{c.title}</h2>
+          <div className="row wrap" style={{ gap: 8 }}><span className="badge warn">Needs review</span>{c.category && <span className="badge">{c.category}</span>}<span className="mut" style={{ fontSize: 13 }}>Sent {ago(c.createdAt)}</span></div>
+          <a className="ws-link" href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer"><Icon n="link" />{host(c.targetUrl)}</a>
+        </div>
+        <div className="ws-grid">
+          <div className="ws-col">
+            <Section title="The offer">
+              <div className="ws-box">
+                <div className="bigfigs"><div><b>{num(c.viewsTarget)}</b><small>Views wanted</small></div><div><b>{inr(c.budgetPaise)}</b><small>Offer</small></div><div><b className={`rate r-${t}`}>{inr(per1k(c.budgetPaise, c.viewsTarget))}</b><small>Per 1,000 views</small></div></div>
+                <RateGauge rate={per1k(c.budgetPaise, c.viewsTarget)} floor={per1k(c.minBudgetPaise, c.viewsTarget)} target={per1k(c.targetBudgetPaise, c.viewsTarget)} />
+                <span className={`badge ${t === 'ok' ? 'ok' : t === 'bad' ? 'bad' : t === 'warn' ? 'warn' : ''}`}>{rateWords[t]}</span>
+              </div>
+            </Section>
+            <Section title="Brand">
+              <Link className="pbox" href={`/admin/brands?p=${c.brandId}`}><Avatar role="brand" name={c.businessName ?? 'Brand'} size={44} src={c.brandAvatarUrl} /><span><b>{c.businessName}</b><small>{c.plan} plan, {c.pastCampaigns} earlier {c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}</small></span></Link>
+              <div className="ws-box tint" style={{ marginTop: 10 }}><div className="bigfigs" style={{ gridTemplateColumns: '1fr 1fr' }}><div><b style={{ fontSize: 20 }}>{inr(c.walletPaise)}</b><small>Free in wallet</small></div><div><b style={{ fontSize: 20 }}>{c.website ? host(c.website) : '—'}</b><small>Website</small></div></div></div>
+            </Section>
+            {c.preferred.length > 0 && (
+              <Section title="Creators the brand asked for">
+                <div className="col" style={{ gap: 8 }}>{c.preferred.map((p) => <Link key={p.id} className="pbox" href={`/admin/creators?p=${p.id}`}><Avatar role="creator" name={p.name} size={36} src={p.avatarUrl} /><span><b>{p.name}</b><small>Open profile</small></span></Link>)}</div>
+              </Section>)}
+          </div>
+          <div className="ws-col">
+            <Section title="Your decision">
+              <div className="decide">
+                <div className="seg2"><button className={mode === 'approve' ? 'on' : ''} onClick={() => setMode('approve')}>Approve</button><button className={`r${mode === 'reject' ? ' on' : ''}`} onClick={() => setMode('reject')}>Reject</button></div>
+                {mode === 'approve' ? (
+                  <div className="decide-in">
+                    <div><span className="lbl2">Creator reward</span>
+                      <div className="chipsel">{[60, 70, 75, 80].map((p) => <button key={p} className={share === p ? 'on' : ''} onClick={() => setReward(paiseToRupees(Math.floor((c.budgetPaise * p) / 100)))}>{p}%</button>)}</div>
+                      <input className="in" style={{ marginTop: 8 }} inputMode="decimal" aria-label="Creator reward in rupees" value={reward} onChange={(e) => setReward(e.target.value)} /></div>
+                    <SplitBar parts={[{ label: 'Creator', value: rp, tone: 'cr', text: inr(rp) }, { label: 'Platform', value: Math.max(0, c.budgetPaise - rp), tone: 'pl', text: inr(Math.max(0, c.budgetPaise - rp)) }]} />
+                    <div><span className="lbl2">Deadline</span><div className="chipsel">{['7', '10', '14', '21'].map((d) => <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} days</button>)}</div></div>
+                    <div><span className="lbl2">Minimum delivery</span><div className="chipsel">{['20', '30', '40', '50'].map((d) => <button key={d} className={pct === d ? 'on' : ''} onClick={() => setPct(d)}>{d}%</button>)}</div><small className="mut">Below this, the creator earns nothing.</small></div>
+                    {rp > c.budgetPaise && <div className="warnline bad"><Icon n="x" />The reward cannot be more than the offer.</div>}
+                    <button className="btn bigbtn" disabled={busy || !rp || rp > c.budgetPaise} onClick={submit}><Icon n="check" />Approve campaign</button>
+                  </div>
+                ) : (
+                  <div className="decide-in">
+                    <label><span className="lbl2">Reason shown to the brand</span><textarea className="in" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What should they change?" /></label>
+                    <small className="mut">Their {inr(c.budgetPaise)} goes back to their wallet.</small>
+                    <button className="btn danger bigbtn" disabled={busy || !reason.trim()} onClick={submit}>Reject campaign</button>
+                  </div>)}
+              </div>
+            </Section>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RowDetail({ r }: { r: Row }) {
+  const pct = r.task ? Math.min(100, (r.task.eligibleViews / Math.max(1, r.viewsTarget)) * 100) : 0;
+  return (
+    <div className="ws">
+      {r.imageUrl ? <div className="ws-cover"><img src={r.imageUrl} alt="Campaign picture" /></div> : <div className="ws-cover ph"><Icon n={catIcon(r.category)} /></div>}
+      <div className="ws-in">
+        <div className="ws-head"><h2>{r.title}</h2><div className="row wrap" style={{ gap: 8 }}><Pill s={r.task?.status ?? r.status} />{r.category && <span className="badge">{r.category}</span>}<span className="mut" style={{ fontSize: 13 }}>Sent {ago(r.createdAt)}</span></div></div>
+        <div className="people2">
+          <Link className="pbox" href={`/admin/brands?p=${r.brandId}`}><Avatar role="brand" name={r.brand ?? 'Brand'} size={40} src={r.brandAvatarUrl} /><span><b>{r.brand}</b><small>Brand</small></span></Link>
+          {r.task?.creatorId ? <Link className="pbox" href={`/admin/creators?p=${r.task.creatorId}`}><Avatar role="creator" name={r.task.creator ?? ''} size={40} src={r.creatorAvatarUrl} /><span><b>{r.task.creator}</b><small>Creator</small></span></Link>
+            : <div className="pbox"><span><b>{r.task ? 'No creator yet' : 'No task'}</b><small>{r.task ? 'Assign one in Tasks' : r.status === 'rejected' ? 'Campaign was rejected' : ''}</small></span></div>}
+        </div>
+        {r.task && (
+          <div className="ws-box"><div className="tk-mid"><Donut pct={pct} size={84} /><div className="bigfigs" style={{ flex: 1 }}><div><b>{num(r.task.eligibleViews)}</b><small>of {num(r.viewsTarget)} views</small></div><div><b>{inr(r.task.rewardPaise)}</b><small>Creator reward</small></div><div><b>{inr(r.budgetPaise)}</b><small>Brand offer</small></div></div></div></div>)}
+        {r.task && <Link className="btn sec" href={`/admin/tasks?p=${r.task.id}`} style={{ alignSelf: 'flex-start' }}>Open the task</Link>}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminCampaigns() {
-  const list = useApi<Camp[]>('/admin/campaigns?status=submitted');
-  const [view, setView] = useState('review');
-  const all = useApi<Row[]>(view === 'review' ? null : `/admin/campaigns/list?filter=${view}`);
-  const [sel, setSel] = useState<{ c: Camp; mode: 'approve' | 'reject' } | null>(null);
-  const [reward, setReward] = useState(''); const [days, setDays] = useState('14'); const [pct, setPct] = useState('30'); const [reason, setReason] = useState('');
-  const { run, busy } = useAction();
-  const open = (c: Camp, mode: 'approve' | 'reject') => { setSel({ c, mode }); setReward(paiseToRupees(Math.floor(c.budgetPaise * 0.75))); setReason(''); };
-  const rp = reward ? rupeesToPaise(reward) : 0;
+  const review = useApi<Camp[]>('/admin/campaigns?status=submitted');
+  const all = useApi<Row[]>('/admin/campaigns/list?filter=all');
+  const [stage, setStage] = useState('review');
+  const [open, setOpen] = useSelected();
+  const rows = useMemo(() => (all.data ?? []).filter((r) => stageOf(r) === stage), [all.data, stage]);
+  const n = (k: string) => (all.data ? all.data.filter((r) => stageOf(r) === k).length : null);
+  const stages: Stage[] = [
+    { key: 'review', label: 'Needs review', count: review.data?.length ?? null, sub: review.data?.length ? `${inr(review.data.reduce((a, c) => a + c.budgetPaise, 0))} offered` : 'All reviewed', tone: 'warn' },
+    { key: 'running', label: 'Running', count: n('running'), sub: all.data ? `${all.data.filter((r) => stageOf(r) === 'running' && r.task?.creator).length} with a creator` : undefined, tone: 'info' },
+    { key: 'finished', label: 'Finished', count: n('finished'), tone: 'ok' },
+    { key: 'rejected', label: 'Rejected', count: n('rejected'), tone: 'bad' },
+  ];
+  const reload = () => { review.reload(); all.reload(); setOpen(null); };
+  const selReview = stage === 'review' ? review.data?.find((c) => c.id === open) : undefined;
+  const selRow = stage !== 'review' ? all.data?.find((r) => r.id === open) : undefined;
+  const items = stage === 'review' ? review.data ?? [] : rows;
   return (
     <Page title="Campaigns" icon="megaphone" tone="work">
-      <div className="filters"><div className="seg">{VIEWS.map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'review' && list.data?.length ? ` (${list.data.length})` : ''}</button>)}</div></div>
-      {view !== 'review' && (
-        <Async state={all}>{(rows) => rows.length === 0 ? <Card><Empty title="No campaigns here" /></Card> : (
-          <Card className="pad0"><div className="tw"><table className="tbl">
-            <thead><tr><th>Campaign</th><th>Brand</th><th>Creator</th><th>Progress</th><th>Budget</th><th>Time left</th></tr></thead>
-            <tbody>{rows.map((c) => { const pct = c.task ? Math.min(100, Math.floor((c.task.eligibleViews * 100) / c.viewsTarget)) : 0; return (
-              <tr key={c.id}>
-                <td><b>{c.title}</b><div className="row" style={{ gap: 8 }}><Pill s={c.task?.status ?? c.status} />{c.task && <Link href={`/admin/tasks?status=${['assigned', 'in_progress'].includes(c.task.status) ? 'active' : c.task.status}`} className="strong" style={{ color: 'var(--pri)', fontSize: 13 }}>Open task</Link>}</div></td>
-                <td>{c.brand && <PersonLink id={c.brandId} role="brand" name={c.brand} size={28} />}</td>
-                <td>{c.task?.creator && c.task.creatorId ? <PersonLink id={c.task.creatorId} role="creator" name={c.task.creator} size={28} /> : <span className="mut">{c.task ? 'Not assigned' : '—'}</span>}</td>
-                <td style={{ minWidth: 160 }}>{c.task ? <><Progress pct={pct} /><small className="mut">{num(c.task.eligibleViews)} of {num(c.viewsTarget)}</small></> : <span className="mut">{num(c.viewsTarget)} views wanted</span>}</td>
-                <td className="strong">{inr(c.budgetPaise)}</td>
-                <td>{c.task && ['assigned', 'in_progress'].includes(c.task.status) ? daysLeft(c.task.deadlineAt).text : '—'}</td>
-              </tr>); })}</tbody></table></div></Card>)}</Async>)}
-      {view === 'review' && <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="Nothing to review" hint="Campaigns brands send for review appear here." /></Card> : (
-        <div className="cardlist">{rows.map((c) => (
-          <Card key={c.id} className="rv-card">
-            <div className="rv-h">
-              <div style={{ minWidth: 0 }}>
-                <h2>{c.title}</h2>
-                <div className="facts"><span><Icon n="link" /> <a href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer">{c.targetUrl}</a></span>{c.category && <span><Icon n="tag" /> {c.category}</span>}<span>Sent {ago(c.createdAt)}</span></div>
-              </div>
-              <div className="row rv-act"><button className="btn danger" onClick={() => open(c, 'reject')}>Reject</button><button className="btn" onClick={() => open(c, 'approve')}><Icon n="check" />Approve</button></div>
-            </div>
-            <div className="rv-b">
-              {c.imageUrl && <a href={c.imageUrl} target="_blank" rel="noreferrer" className="rv-img"><img src={c.imageUrl} alt="Campaign picture" /></a>}
-              <PersonLink id={c.brandId} role="brand" src={c.brandAvatarUrl} name={c.businessName ?? 'Brand'} sub={`${c.plan} plan, wallet ${inr(c.walletPaise)}, ${c.pastCampaigns} earlier ${c.pastCampaigns === 1 ? 'campaign' : 'campaigns'}`} />
-              {c.preferred.length > 0 && <div className="asked"><small className="mut">Brand asked for</small><div className="avs">{c.preferred.map((p) => <Link key={p.id} href={`/admin/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={30} src={p.avatarUrl} /></Link>)}</div></div>}
-              <div className="rv-deal">
-                <div><small>Views wanted</small><b>{num(c.viewsTarget)}</b></div>
-                <div><small>Budget</small><b>{inr(c.budgetPaise)}</b></div>
-                <div><small>{inr(Math.round((c.budgetPaise / c.viewsTarget) * 1000))} per 1,000 views</small>
-                  {c.budgetPaise < c.minBudgetPaise * 1.2 ? <span className="pill warn">Close to the floor</span> : c.budgetPaise >= c.targetBudgetPaise ? <span className="pill ok">At or above target</span> : <span className="pill neutral">Below target</span>}</div>
-              </div>
-            </div>
-          </Card>))}</div>)}
-      </Async>}
-      {sel && (
-        <Modal title={sel.mode === 'approve' ? `Approve ${sel.c.title}` : `Reject ${sel.c.title}`} onClose={() => setSel(null)}>
-          {sel.mode === 'approve' ? (
-            <>
-              <Field label="Creator reward in ₹">
-                <div className="col" style={{ gap: 8 }}>
-                  <div className="presets" role="group" aria-label="Share of budget">{[60, 70, 75, 80].map((p) => <button type="button" key={p} className={Math.round((rp / sel.c.budgetPaise) * 100) === p ? 'on' : ''} onClick={() => setReward(paiseToRupees(Math.floor((sel.c.budgetPaise * p) / 100)))}>{p}% of budget</button>)}</div>
-                  <input className="in" inputMode="decimal" value={reward} onChange={(e) => setReward(e.target.value)} />
-                </div>
-              </Field>
-              <div className="split" aria-hidden="true"><i className="sc" style={{ width: `${sel.c.budgetPaise ? Math.min(100, (rp / sel.c.budgetPaise) * 100) : 0}%` }} /><i className="sp2" /></div>
-              <div className="grid g3">
-                <div><small className="mut">Creator earns</small><div className="strong">{inr(rp)}</div></div>
-                <div><small className="mut">Platform keeps</small><div className="strong">{inr(Math.max(0, sel.c.budgetPaise - rp))} ({sel.c.budgetPaise ? Math.round(((sel.c.budgetPaise - rp) / sel.c.budgetPaise) * 100) : 0}%)</div></div>
-                <div><small className="mut">Brand budget</small><div className="strong">{inr(sel.c.budgetPaise)}</div></div>
-              </div>
-              <div className="grid g2"><Field label="Deadline (days from now)"><input className="in" type="number" min={1} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
-                <Field label="Minimum delivery %" hint="Below this, the reward is zero."><input className="in" type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} /></Field></div>
-              {rp > sel.c.budgetPaise && <div className="note bad">The reward cannot be more than the budget.</div>}
-            </>) : <Field label="Reason shown to the brand" hint="Their budget goes back to their wallet."><textarea className="in" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
-          <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setSel(null)}>Cancel</button>
-            <button className={sel.mode === 'approve' ? 'btn' : 'btn danger'} disabled={busy || (sel.mode === 'reject' ? !reason.trim() : !rp || rp > sel.c.budgetPaise)} onClick={async () => {
-              const body = sel.mode === 'approve' ? { decision: 'approve', rewardPaise: rp, deadlineAt: new Date(Date.now() + Number(days) * 86400_000).toISOString(), minDeliveryPct: Number(pct) } : { decision: 'reject', reason };
-              if (await run(() => api(`/admin/campaigns/${sel.c.id}/decision`, { body }), sel.mode === 'approve' ? 'Approved. The task is ready to assign.' : 'Rejected. Budget returned.')) { setSel(null); list.reload(); }
-            }}>{sel.mode === 'approve' ? 'Approve' : 'Reject'}</button></div>
-        </Modal>)}
+      <Pipeline label="Campaign stages" stages={stages} value={stage} onChange={(k) => { setStage(k); setOpen(null); }} />
+      <Workspace open={!!(selReview || selRow)} onClose={() => setOpen(null)}
+        empty={items.length === 0 ? <div className="pempty"><Empty title={stage === 'review' ? 'Nothing to review' : 'No campaigns here'} hint={stage === 'review' ? 'Campaigns brands send appear here.' : undefined} /></div> : undefined}
+        list={stage === 'review'
+          ? (review.data ?? []).map((c) => <ReviewCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} />)
+          : rows.map((r) => <RowCard key={r.id} r={r} on={open === r.id} onOpen={() => setOpen(open === r.id ? null : r.id)} />)}
+        detail={selReview ? <ReviewDetail key={selReview.id} c={selReview} onDone={reload} /> : selRow ? <RowDetail r={selRow} /> : null} />
     </Page>
   );
 }

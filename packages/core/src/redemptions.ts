@@ -1,3 +1,4 @@
+import { mediaUrl } from './uploads.js';
 import type { Pool, PoolClient } from 'pg';
 import { InsufficientFunds, postTransaction, withTransaction } from '@rj/db';
 import { writeAudit } from './audit.js';
@@ -132,9 +133,9 @@ export async function myRedemptions(pool: Pool, user: SessionUser) {
 export async function adminRedemptions(pool: Pool, admin: SessionUser, status = 'open') {
   if (admin.role !== 'admin') throw forbidden();
   const r = await pool.query(
-    `select rr.*, u.display_name, u.role, u.email from redemption_requests rr join users u on u.id = rr.user_id where rr.status = $1 order by rr.created_at`, [status]);
+    `select rr.*, u.display_name, u.role, u.email, u.avatar_key, bp.business_name from redemption_requests rr join users u on u.id = rr.user_id left join brand_profiles bp on bp.user_id = u.id where rr.status = $1 order by rr.created_at`, [status]);
   return r.rows.map((x) => ({
-    id: x.id, userId: x.user_id, name: x.display_name, role: x.role, amountPaise: Number(x.amount_paise), status: x.status, requestedAt: x.created_at, reference: x.payout_reference ?? null, reason: x.reason ?? null, paidAt: x.paid_at ?? null,
+    id: x.id, userId: x.user_id, name: (x.role === 'brand' && x.business_name ? x.business_name : x.display_name), contact: x.display_name, avatarUrl: mediaUrl(x.avatar_key), role: x.role, amountPaise: Number(x.amount_paise), status: x.status, requestedAt: x.created_at, reference: x.payout_reference ?? null, reason: x.reason ?? null, paidAt: x.paid_at ?? null,
     payout: x.payout_snapshot ? maskPayout(JSON.parse(decryptField(x.payout_snapshot)) as PayoutDetails) : null,
   }));
 }

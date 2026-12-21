@@ -216,31 +216,35 @@ export function PersonPanel({ id, role, onClose, onChanged, compare }: { id: str
         <button className="pp-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button>
         {!x ? <div className="pp-load">{d.error ? <p className="nil">{d.error}</p> : <span className="spin" />}</div> : (
           <div className="pp-in">
-            <div className="pp-head">
-              <Avatar role={x.user.role} name={displayName(x)} size={72} src={x.user.avatarUrl} />
-              <div>
-                <h2>{displayName(x)}</h2>
-                <div className="row wrap" style={{ gap: 6, marginTop: 4 }}><RoleBadge role={x.user.role} /><Pill s={x.user.status} /></div>
-                <small className="mut">{x.user.lastLogin ? `Active ${ago(x.user.lastLogin)}` : 'Never signed in'}, joined {date(x.user.createdAt)}</small>
+            <div className="pp-a">
+              <div className="pp-head">
+                <Avatar role={x.user.role} name={displayName(x)} size={72} src={x.user.avatarUrl} />
+                <div>
+                  <h2>{displayName(x)}</h2>
+                  <div className="row wrap" style={{ gap: 6, marginTop: 4 }}><RoleBadge role={x.user.role} /><Pill s={x.user.status} /></div>
+                  <small className="mut">{x.user.lastLogin ? `Active ${ago(x.user.lastLogin)}` : 'Never signed in'}, joined {date(x.user.createdAt)}</small>
+                </div>
               </div>
+              <a className="pp-mail" href={`mailto:${x.user.email}`}><Icon n="mail" />{x.user.email}</a>
+              <ReviewBox x={x} onAct={setAct} />
+              <Metrics x={x} />
+              {x.kind === 'creator' && x.profile.notes && <section className="pp-sec"><h3>Audience</h3><p className="quote">{x.profile.notes}</p></section>}
             </div>
-            <a className="pp-mail" href={`mailto:${x.user.email}`}><Icon n="mail" />{x.user.email}</a>
-            <ReviewBox x={x} onAct={setAct} />
-            <Metrics x={x} />
-            {x.kind === 'creator' ? <>
-              <section className="pp-sec"><h3>Posts about</h3><div className="tags">{x.profile.niches.length ? x.profile.niches.map((n) => <span key={n} className="tg">{n}</span>) : <span className="nil">No topics yet</span>}</div></section>
-              <section className="pp-sec"><h3>Channels</h3><Channels list={x.profile.channels} /></section>
-              {x.profile.notes && <section className="pp-sec"><h3>Audience</h3><p className="quote">{x.profile.notes}</p></section>}
-            </> : null}
-            <section className="pp-sec"><h3>{x.kind === 'creator' ? 'Details' : 'Business'}</h3><Facts x={x} /></section>
-            <section className="pp-sec"><h3>{x.kind === 'creator' ? 'Payouts' : 'Refunds'}</h3>
-              <p className="pp-line"><Icon n="bank" />{payoutText(x.payout) ?? <span className="nil">No {x.kind === 'creator' ? 'payout' : 'refund'} details yet</span>}</p>
-              {x.requests[0] && <p className="pp-line"><Icon n="receipt" />Last request {inr(x.requests[0].amountPaise)}, {ago(x.requests[0].at)} <Pill s={x.requests[0].status} /></p>}
-            </section>
-            <div className="pp-foot">
-              <Link href={href} className="btn">Open full profile</Link>
-              {compare && <button className="btn sec" onClick={compare.toggle}><Icon n={compare.on ? 'check' : 'layers'} />{compare.on ? 'In compare' : 'Compare'}</button>}
-              {x.user.status === 'approved' && <button className="btn sec dangertext" onClick={() => setAct('suspend')}>Suspend</button>}
+            <div className="pp-b">
+              {x.kind === 'creator' && <>
+                <section className="pp-sec"><h3>Posts about</h3><div className="tags">{x.profile.niches.length ? x.profile.niches.map((n) => <span key={n} className="tg">{n}</span>) : <span className="nil">No topics yet</span>}</div></section>
+                <section className="pp-sec"><h3>Channels</h3><Channels list={x.profile.channels} /></section>
+              </>}
+              <section className="pp-sec"><h3>{x.kind === 'creator' ? 'Details' : 'Business'}</h3><Facts x={x} /></section>
+              <section className="pp-sec"><h3>{x.kind === 'creator' ? 'Payouts' : 'Refunds'}</h3>
+                <p className="pp-line"><Icon n="bank" />{payoutText(x.payout) ?? <span className="nil">No {x.kind === 'creator' ? 'payout' : 'refund'} details yet</span>}</p>
+                {x.requests[0] && <p className="pp-line"><Icon n="receipt" />Last request {inr(x.requests[0].amountPaise)}, {ago(x.requests[0].at)} <Pill s={x.requests[0].status} /></p>}
+              </section>
+              <div className="pp-foot">
+                <Link href={href} className="btn">Open full profile</Link>
+                {compare && <button className="btn sec" onClick={compare.toggle}><Icon n={compare.on ? 'check' : 'layers'} />{compare.on ? 'In compare' : 'Compare'}</button>}
+                {x.user.status === 'approved' && <button className="btn sec dangertext" onClick={() => setAct('suspend')}>Suspend</button>}
+              </div>
             </div>
           </div>)}
       </aside>

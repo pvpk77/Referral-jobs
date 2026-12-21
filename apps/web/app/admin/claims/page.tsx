@@ -1,78 +1,121 @@
 'use client';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ago, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Icon, Modal, Page, Progress } from '@/components/ui';
-import { BarChart, Confirm, PersonLink } from '@/components/adminbits';
+import { Avatar, Empty, Icon, Meter, Page } from '@/components/ui';
+import type { ListUser } from '@/components/people';
+import { Donut, Section, SplitBar, Traffic, Workspace, useSelected } from '@/components/work';
 
 interface Claim { id: string; taskId: string; title: string; creator: string; creatorId: string; brand: string | null; brandId: string; reliability: number | null; pastApproved: number; pastRejected: number; systemCreated: boolean; deliveredViews: number; targetViews: number; requestedAt: string; quote: { deliveryPct: number; rewardPaise: number; chargePaise: number; refundPaise: number; marginPaise: number; belowMinimum?: boolean } }
-interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
-const WHY: Record<string, string> = { eligible: 'Counted', duplicate: 'Same person again', bot: 'Automated', geo: 'Outside allowed countries', target_met: 'After target', closed: 'After deadline' };
 
-function Traffic({ taskId }: { taskId: string }) {
-  const s = useApi<Stats>(`/admin/tasks/${taskId}/stats`);
+function ClaimCard({ c, on, onOpen, pic }: { c: Claim; on: boolean; onOpen: () => void; pic?: string | null }) {
   return (
-    <Async state={s}>{(d) => {
-      const peak = d.byDay.length > 2 && Math.max(...d.byDay.map((x) => x.eligible)) > 0.6 * d.eligibleViews;
-      return (
-        <div className="col">
-          <BarChart data={d.byDay.map((x) => ({ label: x.day, a: x.clicks, b: x.eligible }))} />
-          {peak && <div className="note bad">More than 60% of counted views came in one day. Look closer before approving.</div>}
-          <div className="chips">{Object.entries(d.reasons).map(([k, n]) => <span key={k} className="chip"><b>{num(n)}</b> {WHY[k] ?? k}</span>)}</div>
-        </div>);
-    }}</Async>
+    <button className={`wcard${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
+      <span className="w-row">
+        <Avatar role="creator" name={c.creator} size={44} src={pic} />
+        <span className="col" style={{ gap: 0, minWidth: 0, flex: 1 }}><b style={{ fontSize: 15 }}>{c.creator}</b><small className="mut">{c.brand}</small></span>
+        <small className="mut">{ago(c.requestedAt)}</small>
+      </span>
+      <span className="w-title">{c.title}</span>
+      <span className="tk-mid">
+        <Donut pct={c.quote.deliveryPct} size={56} />
+        <span className="tk-v"><b>{num(c.deliveredViews)}</b><small>of {num(c.targetViews)} views</small></span>
+        <span className="col" style={{ alignItems: 'flex-end', gap: 2 }}><b style={{ fontSize: 18, color: c.quote.belowMinimum ? 'var(--bad)' : 'var(--ink)' }}>{inr(c.quote.rewardPaise)}</b><small className="mut">Creator earns</small></span>
+      </span>
+      <span className="row wrap" style={{ gap: 6 }}>
+        {c.systemCreated ? <span className="badge info"><Icon n="clock" />Raised at the deadline</span> : <span className="badge ok"><Icon n="check" />Asked by the creator</span>}
+        {c.quote.belowMinimum && <span className="badge bad">Below the minimum</span>}
+        {c.pastRejected > 0 && <span className="badge warn">{c.pastRejected} rejected before</span>}
+      </span>
+    </button>
+  );
+}
+
+function ClaimDetail({ c, pic, onDone }: { c: Claim; pic?: string | null; onDone: () => void }) {
+  const [mode, setMode] = useState<'approve' | 'reject'>('approve');
+  const [reason, setReason] = useState(''); const [invalid, setInvalid] = useState(false);
+  const { run, busy } = useAction();
+  const q = c.quote;
+  const decide = async () => {
+    const body = mode === 'approve' ? { decision: 'approve' } : { decision: 'reject', reason, invalidTraffic: invalid };
+    if (await run(() => api(`/admin/claims/${c.id}/decision`, { body }), mode === 'approve' ? 'Claim approved. The reward is in the creator\'s wallet.' : 'Claim rejected')) onDone();
+  };
+  return (
+    <div className="ws"><div className="ws-in">
+      <div className="ws-head">
+        <h2>{c.title}</h2>
+        <div className="row wrap" style={{ gap: 6 }}>{c.systemCreated ? <span className="badge info">Raised automatically at the deadline</span> : <span className="badge ok">Asked by the creator</span>}<span className="mut" style={{ fontSize: 13 }}>{ago(c.requestedAt)}</span></div>
+      </div>
+      <div className="people2">
+        <Link className="pbox" href={`/admin/creators?p=${c.creatorId}`}><Avatar role="creator" name={c.creator} size={40} src={pic} /><span><b>{c.creator}</b><small>{c.pastApproved} approved, {c.pastRejected} rejected before</small></span></Link>
+        <Link className="pbox" href={`/admin/brands?p=${c.brandId}`}><Avatar role="brand" name={c.brand ?? 'Brand'} size={40} /><span><b>{c.brand}</b><small>Brand</small></span></Link>
+      </div>
+      <div className="ws-grid">
+        <div className="ws-col">
+          <Section title="Delivered">
+            <div className="ws-box"><div className="tk-mid"><Donut pct={q.deliveryPct} size={92} /><div className="bigfigs" style={{ flex: 1, gridTemplateColumns: '1fr 1fr' }}><div><b>{num(c.deliveredViews)}</b><small>of {num(c.targetViews)} views</small></div><div><b>{q.deliveryPct}%</b><small>of the target</small></div></div></div>
+              {q.belowMinimum && <div className="warnline bad" style={{ marginTop: 12 }}><Icon n="x" />Below the minimum delivery, so the creator earns nothing.</div>}</div>
+          </Section>
+          <Section title="Where every visit went"><Traffic taskId={c.taskId} /></Section>
+        </div>
+        <div className="ws-col">
+          <Section title="Money if you approve">
+            <div className="ws-box">
+              <div className="bigfigs" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 14 }}><div><b>{inr(q.chargePaise)}</b><small>Brand is charged</small></div><div><b>{inr(q.refundPaise)}</b><small>Goes back to the brand</small></div></div>
+              <SplitBar parts={[{ label: 'Creator', value: q.rewardPaise, tone: 'cr', text: inr(q.rewardPaise) }, { label: 'Platform', value: q.marginPaise, tone: 'pl', text: inr(q.marginPaise) }, { label: 'Back to brand', value: q.refundPaise, tone: 'back', text: inr(q.refundPaise) }]} />
+            </div>
+          </Section>
+          <Section title="Creator's record">
+            <div className="ws-box"><div className="track"><span className="mut" style={{ fontSize: 13 }}>Reliability</span><Meter pct={c.reliability ?? 0} /><b>{c.reliability ?? '—'}</b></div></div>
+          </Section>
+          <Section title="Your decision">
+            <div className="decide">
+              <div className="seg2"><button className={mode === 'approve' ? 'on' : ''} onClick={() => setMode('approve')}>Approve</button><button className={`r${mode === 'reject' ? ' on' : ''}`} onClick={() => setMode('reject')}>Reject</button></div>
+              {mode === 'approve' ? (
+                <div className="decide-in">
+                  <p style={{ margin: 0, fontSize: 14 }}><b>{c.creator}</b> gets <b>{inr(q.rewardPaise)}</b> in their wallet. <b>{c.brand ?? 'The brand'}</b> pays <b>{inr(q.chargePaise)}</b> and gets <b>{inr(q.refundPaise)}</b> back.</p>
+                  <button className="btn bigbtn" disabled={busy} onClick={decide}><Icon n="check" />Approve and pay</button>
+                </div>
+              ) : (
+                <div className="decide-in">
+                  <label><span className="lbl2">Reason</span><textarea className="in" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What did you find?" /></label>
+                  <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}><input type="checkbox" checked={invalid} onChange={(e) => setInvalid(e.target.checked)} style={{ marginTop: 3 }} /><span style={{ fontSize: 13.5 }}>The traffic was not real. Lowers {c.creator}&apos;s reliability by 15.</span></label>
+                  <small className="mut">The brand gets its full {inr(q.chargePaise + q.refundPaise)} back and the creator earns nothing.</small>
+                  <button className="btn danger bigbtn" disabled={busy || !reason.trim()} onClick={decide}>Reject claim</button>
+                </div>)}
+            </div>
+          </Section>
+        </div>
+      </div>
+    </div></div>
   );
 }
 
 export default function Claims() {
   const list = useApi<Claim[]>('/admin/claims');
-  const [ok, setOk] = useState<Claim | null>(null);
-  const [rej, setRej] = useState<Claim | null>(null);
-  const [reason, setReason] = useState(''); const [invalid, setInvalid] = useState(false);
-  const { run, busy } = useAction();
+  const creators = useApi<ListUser[]>('/admin/users?role=creator');
+  const pics = useMemo(() => new Map((creators.data ?? []).map((p) => [p.id, p.avatarUrl])), [creators.data]);
+  const [open, setOpen] = useSelected();
+  const rows = list.data ?? [];
+  // On a wide screen, start with the oldest claim open: checking claims is the whole job of this page.
+  useEffect(() => { if (!open && rows.length && window.innerWidth > 1200) setOpen(rows[0]!.id); }, [rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sel = rows.find((c) => c.id === open);
+  const sum = (f: (c: Claim) => number) => rows.reduce((a, c) => a + f(c), 0);
   return (
     <Page title="Claims" icon="shield" tone="work">
-      <Async state={list}>{(rows) => rows.length === 0 ? <Card><Empty title="No claims waiting" hint="Claims appear when a creator reaches the target or a task passes its deadline." /></Card> : (
-        <div className="cardlist">{rows.map((c) => (
-          <Card key={c.id}><div className="col" style={{ gap: 16 }}>
-            <div className="row wrap" style={{ gap: 20, alignItems: 'flex-start' }}>
-              <div style={{ flex: '2 1 280px', minWidth: 0 }}>
-                <h2>{c.title}</h2><small className="mut">{c.systemCreated ? 'Raised automatically after the deadline' : 'Requested by the creator'}, {ago(c.requestedAt)}</small>
-                <div className="row wrap" style={{ gap: 20, marginTop: 12 }}>
-                  <PersonLink id={c.creatorId} role="creator" name={c.creator} size={34} sub={`${c.pastApproved} approved, ${c.pastRejected} rejected${c.reliability !== null ? `, reliability ${c.reliability}` : ''}`} />
-                  {c.brand && <PersonLink id={c.brandId} role="brand" name={c.brand} size={34} sub="Brand" />}
-                </div>
-              </div>
-              <div style={{ flex: '1 1 260px', maxWidth: 420 }}>
-                <div className="row" style={{ marginBottom: 6 }}><b>{num(c.deliveredViews)}</b><span className="mut">of {num(c.targetViews)} views</span><div className="sp" /><b>{c.quote.deliveryPct}%</b></div>
-                <Progress pct={c.quote.deliveryPct} />
-              </div>
-            </div>
-            <Traffic taskId={c.taskId} />
-            <div className="grid g4 ledger">
-              <div><small className="mut">Creator earns</small><div className="strong">{inr(c.quote.rewardPaise)}</div>{c.quote.belowMinimum && <small className="err">Below the minimum, so zero</small>}</div>
-              <div><small className="mut">Brand charged</small><div className="strong">{inr(c.quote.chargePaise)}</div></div>
-              <div><small className="mut">Returned to brand</small><div className="strong">{inr(c.quote.refundPaise)}</div></div>
-              <div><small className="mut">Platform keeps</small><div className="strong">{inr(c.quote.marginPaise)}</div></div>
-            </div>
-            <div className="row"><button className="btn" disabled={busy} onClick={() => setOk(c)}><Icon n="check" />Approve</button>
-              <button className="btn danger" onClick={() => { setRej(c); setReason(''); setInvalid(false); }}>Reject</button></div>
-          </div></Card>))}</div>)}
-      </Async>
-      {ok && (
-        <Confirm title={`Approve ${ok.title}`} confirm="Approve and pay" busy={busy} onClose={() => setOk(null)}
-          onYes={async () => { if (await run(() => api(`/admin/claims/${ok.id}/decision`, { body: { decision: 'approve' } }), 'Claim approved')) { setOk(null); list.reload(); } }}>
-          <p style={{ margin: 0 }}><b>{ok.creator}</b> is credited <b>{inr(ok.quote.rewardPaise)}</b>. <b>{ok.brand ?? 'The brand'}</b> is charged <b>{inr(ok.quote.chargePaise)}</b> and gets <b>{inr(ok.quote.refundPaise)}</b> back.</p>
-        </Confirm>)}
-      {rej && (
-        <Modal title={`Reject ${rej.title}`} onClose={() => setRej(null)}>
-          <p style={{ margin: 0 }}>The brand&apos;s full budget goes back to their wallet and the creator earns nothing.</p>
-          <Field label="Reason"><textarea className="in" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-          <label className="row"><input type="checkbox" checked={invalid} onChange={(e) => setInvalid(e.target.checked)} /><span>The traffic was invalid (lowers the creator&apos;s reliability by 15)</span></label>
-          <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setRej(null)}>Cancel</button>
-            <button className="btn danger" disabled={busy || !reason.trim()} onClick={async () => { if (await run(() => api(`/admin/claims/${rej.id}/decision`, { body: { decision: 'reject', reason, invalidTraffic: invalid } }), 'Claim rejected')) { setRej(null); list.reload(); } }}>Reject claim</button></div>
-        </Modal>)}
+      {list.data && rows.length > 0 && (
+        <div className="csum">
+          <div><b>{rows.length}</b><small>Waiting for you</small></div>
+          <div><b>{inr(sum((c) => c.quote.rewardPaise))}</b><small>To creators if approved</small></div>
+          <div><b>{inr(sum((c) => c.quote.chargePaise))}</b><small>Charged to brands</small></div>
+          <div><b>{rows.filter((c) => c.quote.belowMinimum || c.systemCreated).length}</b><small>Raised at deadline or below minimum</small></div>
+        </div>)}
+      <Workspace open={!!sel} onClose={() => setOpen(null)}
+        empty={list.data && rows.length === 0 ? <div className="pempty"><Empty title="No claims waiting" hint="Claims appear when a creator reaches the target or a task passes its deadline." /></div> : undefined}
+        list={rows.map((c) => <ClaimCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} pic={pics.get(c.creatorId)} />)}
+        detail={sel ? <ClaimDetail key={sel.id} c={sel} pic={pics.get(sel.creatorId)} onDone={() => { list.reload(); setOpen(null); }} /> : null} />
     </Page>
   );
 }
