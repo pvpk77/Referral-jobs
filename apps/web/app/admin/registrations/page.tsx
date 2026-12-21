@@ -44,7 +44,7 @@ export default function Registrations() {
             </div>
             <div className={`pwrap${open ? ' has-panel' : ''}`}>
               {rows.length === 0
-                ? <div className="pempty"><Empty title={tab === 'sent' ? 'Nothing to verify' : 'Nobody here'} hint={tab === 'sent' ? 'Details people send for verification appear here, oldest first.' : 'People who signed up but have not sent their details yet.'} /></div>
+                ? <div className="pempty"><Empty art={tab === 'sent' ? 'all-caught-up' : 'no-results'} title={tab === 'sent' ? 'Nothing to verify' : 'Nobody here'} hint={tab === 'sent' ? 'Details people send for verification appear here, oldest first.' : 'People who signed up but have not sent their details yet.'} /></div>
                 : <div className="pgrid">{rows.map((u) => <PersonCard key={u.id} u={u} on={open === u.id} onOpen={() => setOpen(open === u.id ? null : u.id)} />)}</div>}
               {open && <PersonPanel id={open} role={openRole} onClose={close} onChanged={() => { list.reload(); close(); }} />}
             </div>

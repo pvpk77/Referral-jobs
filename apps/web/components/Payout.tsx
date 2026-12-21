@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Clip } from './Clip';
 import { api } from '@/lib/api';
 import { date, inr, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, usePayoutDays } from '@/lib/hooks';
@@ -39,6 +40,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
 
   return (
     <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'}>
+      {role === 'creator' && reds.data && <Celebrate reqs={reds.data.requests} />}
       <div className="grid g2" style={{ alignItems: 'start' }}>
         <Card title={role === 'creator' ? 'Request a payout' : 'Request a refund'}>
           <Async state={reds} sk="block">{(r) => {
@@ -107,11 +109,31 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
         </Card>
       </div>
       <Card title="Payment history" className="pad0">
-        <Async state={reds}>{(r) => r.requests.length === 0 ? <Empty title="No payout requests yet" hint="Requests you make will be listed here with their status." /> : (
+        <Async state={reds}>{(r) => r.requests.length === 0 ? <Empty art="payout-sent" title="No payout requests yet" hint="Requests you make will be listed here with their status." /> : (
           <div className="tw"><table className="tbl"><thead><tr><th>Requested</th><th>Amount</th><th>Status</th><th>What happened</th></tr></thead>
             <tbody>{r.requests.map((x) => { const o = outcome(x); return <tr key={x.id}><td>{date(x.requestedAt)}</td><td className="strong">{inr(x.amountPaise)}</td><td><Pill s={x.status} /></td><td className="mut" style={{ maxWidth: 380, whiteSpace: 'normal', color: o?.tone === 'bad' ? 'var(--bad)' : undefined }}>{o?.text}</td></tr>; })}</tbody></table></div>)}
         </Async>
       </Card>
     </Page>
+  );
+}
+
+/** The first time a creator opens this page after a payout is sent, Arjun celebrates with them. Once per payout. */
+function Celebrate({ reqs }: { reqs: Req[] }) {
+  const paid = reqs.find((r) => r.status === 'paid' && r.paidAt && Date.now() - new Date(r.paidAt).getTime() < 14 * 86400_000);
+  const key = paid ? `rj:celebrated:${paid.id}` : '';
+  const [show, setShow] = useState(false);
+  useEffect(() => { if (!key) return; try { if (!localStorage.getItem(key)) setShow(true); } catch { /* storage blocked: skip */ } }, [key]);
+  if (!paid || !show) return null;
+  const done = () => { try { localStorage.setItem(key, '1'); } catch { /* ignore */ } setShow(false); };
+  return (
+    <div className="celebrate" role="status">
+      <Clip name="payout-celebrate" label="Arjun celebrating as coins rain down" className="wide" />
+      <div className="cel-t">
+        <b>{inr(paid.amountPaise)} is on its way to you</b>
+        <span>Sent {date(paid.paidAt!)}{paid.reference ? `, reference ${paid.reference}` : ''}. It usually shows in your account within a day.</span>
+        <button className="btn sec sm" onClick={done}>Nice, thanks</button>
+      </div>
+    </div>
   );
 }

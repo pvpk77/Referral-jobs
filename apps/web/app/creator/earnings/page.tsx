@@ -32,7 +32,7 @@ export default function EarningsPage() {
       </Async>
       <Card title="Statement" className="pad0">
         <Async state={st}>{(s) => s.rows.length === 0
-          ? <Empty title="Nothing here yet" hint="Approved rewards and payouts will be listed here, newest first." />
+          ? <Empty art="wallet-low" title="Nothing here yet" hint="Approved rewards and payouts will be listed here, newest first." />
           : <div className="tw"><table className="tbl"><thead><tr><th>Date</th><th>What</th><th>Details</th><th className="right">Amount</th></tr></thead>
             <tbody>{s.rows.map((r) => { const k = KIND[r.kind]!; return (
               <tr key={r.id}><td>{date(r.at)}</td><td><div className="strong">{r.title}</div><Pill s={k.label} tone={k.tone} /></td><td className="mut">{r.note ?? ''}</td>

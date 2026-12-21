@@ -17,7 +17,7 @@ export function SupportPage({ admin = false }: { admin?: boolean }) {
       actions={!admin && <button className="btn" onClick={() => setCreating(true)}>New ticket</button>}>
       <Card className="pad0">
         <Async state={list}>{(rows) => rows.length === 0
-          ? <Empty title="No tickets yet" hint={admin ? 'New questions will show up here.' : 'Open a ticket and our team will answer here.'} />
+          ? <Empty art="all-caught-up" title="No tickets yet" hint={admin ? 'New questions will show up here.' : 'Open a ticket and our team will answer here.'} />
           : <div className="tw"><table className="tbl"><thead><tr>{admin && <th>From</th>}<th>Subject</th><th>Status</th><th>Updated</th><th /></tr></thead>
             <tbody>{rows.map((t) => (
               <tr key={t.id} className={`go${!admin && t.status === 'answered' ? ' needsyou' : ''}`} onClick={() => setOpen(t.id)}>{admin && <td><div className="ctab"><Avatar role={t.role === 'brand' ? 'brand' : 'creator'} name={t.from} size={34} /><div><b>{t.from}</b><div><RoleBadge role={t.role === 'brand' ? 'brand' : 'creator'} /></div></div></div></td>}<td className="strong">{t.subject}</td><td>{!admin && t.status === 'answered' ? <span className="pill warn">Needs your reply</span> : <Pill s={t.status} />}</td><td>{ago(t.updatedAt)}</td>

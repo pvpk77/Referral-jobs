@@ -97,7 +97,7 @@ export default function Redemptions() {
         </div>
       </div>
       {lists[stage].data && rows.length === 0
-        ? <div className="pempty"><Empty title={stage === 'open' ? 'Nothing to decide' : stage === 'approved' ? 'Nothing to pay' : 'Nothing here'} hint={stage === 'open' ? 'Requests come in on the 24th and 25th.' : undefined} /></div>
+        ? <div className="pempty"><Empty art={stage === 'approved' ? 'payout-sent' : stage === 'open' ? 'all-caught-up' : undefined} title={stage === 'open' ? 'Nothing to decide' : stage === 'approved' ? 'Nothing to pay' : 'Nothing here'} hint={stage === 'open' ? 'Requests come in on the 24th and 25th.' : undefined} /></div>
         : !lists[stage].data ? <Skeleton kind="cards" n={4} /> : <div className="paylist">{rows.map((r) => <PayCard key={r.id} r={r} onDone={reload} />)}</div>}
     </Page>
   );

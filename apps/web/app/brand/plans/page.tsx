@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { payOrder } from '@/lib/checkout';
 import { date, inr, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, type Me } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Icon, Page, Progress } from '@/components/ui';
+import { Async, Card, Empty, Field, Ico3, Icon, Page, Progress } from '@/components/ui';
 import { dateTime } from '@/lib/format';
 
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[]; topupPacks: number[]; minTopupPaise: number }
@@ -50,12 +50,13 @@ export default function PlansPage() {
             <>
               <div className="sec-n"><span className="n">1</span><h2>{cur ? 'Your plan, and upgrades' : 'Choose a plan'}</h2></div>
               <div className="grid g3" style={{ marginTop: -4 }}>
-                {sorted.map((pl) => {
+                {sorted.map((pl, i) => {
                   const isCur = cur?.id === pl.id; const lower = cur ? pl.pricePaise <= cur.pricePaise && !isCur : false;
                   const diff = cur ? pl.pricePaise - cur.pricePaise : pl.pricePaise;
                   return (
                     <article key={pl.id} className={`card plan${isCur ? ' cur' : ''}`}>
                       {isCur ? <span className="ribbon">Your plan</span> : !cur && pl.id === rec ? <span className="ribbon">Most popular</span> : null}
+                      <Ico3 n={(['plane', 'chart', 'trophy'] as const)[i] ?? 'gift'} size={56} />
                       <h2 style={{ fontSize: 20 }}>{pl.name}</h2>
                       <div><div className="price">{inr(pl.pricePaise)}</div><small className="mut">one time, becomes wallet credit</small></div>
                       <ul className="feat">
@@ -83,7 +84,7 @@ export default function PlansPage() {
                   </div>)}
               </Card>
               <Card title="Wallet history" className="pad0"><div id="history" />
-                {w.transactions.length === 0 ? <Empty title="Nothing yet" hint="Plan purchases, top-ups and campaign budgets appear here." /> : (
+                {w.transactions.length === 0 ? <Empty art="wallet-low" title="Nothing yet" hint="Plan purchases, top-ups and campaign budgets appear here." /> : (
                   <div className="tw"><table className="tbl"><thead><tr><th>Date</th><th>What</th><th className="right">Amount</th></tr></thead>
                     <tbody>{w.transactions.map((t) => { const inn = t.amountPaise >= 0; return <tr key={t.id}><td>{dateTime(t.at)}</td><td className="strong">{KIND[t.kind] ?? t.kind}</td><td className="right strong" style={{ color: inn ? 'var(--pri)' : undefined }}>{inn ? '+' : '−'}{inr(Math.abs(t.amountPaise))}</td></tr>; })}</tbody></table></div>)}
               </Card>

@@ -3,6 +3,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { inr } from '@/lib/format';
+import { Ico3, type Icon3D } from '@/components/ui';
+
+/** Cheapest to dearest: a first flight, steady growth, the trophy. */
+const PLAN_ICON: Icon3D[] = ['plane', 'chart', 'trophy'];
 
 interface Plan { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }
 
@@ -14,8 +18,9 @@ export function Plans() {
   if (!plans.length) return <p className="mut">Plans will be listed here soon. <Link href="/register?as=brand" className="hm-link">Register your brand</Link> and we will be in touch.</p>;
   return (
     <div className="hm-plans">
-      {plans.map((p) => (
+      {plans.map((p, i) => (
         <article key={p.id} className="hm-plan">
+          <Ico3 n={PLAN_ICON[i] ?? 'gift'} size={60} />
           <h3>{p.name}</h3>
           <p className="hm-plan-price num">{inr(p.pricePaise)}</p>
           <p className="mut">becomes {inr(p.pricePaise)} of campaign credit</p>

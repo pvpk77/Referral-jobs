@@ -183,7 +183,7 @@ export default function AdminCampaigns() {
     <Page title="Campaigns" icon="megaphone" tone="work">
       <Pipeline label="Campaign stages" stages={stages} value={stage} onChange={(k) => { setStage(k); setOpen(null); }} />
       <Workspace open={!!(selReview || selRow)} onClose={() => setOpen(null)}
-        empty={(stage === 'review' ? review.data : all.data) && items.length === 0 ? <div className="pempty"><Empty title={stage === 'review' ? 'Nothing to review' : 'No campaigns here'} hint={stage === 'review' ? 'Campaigns brands send appear here.' : undefined} /></div> : undefined}
+        empty={(stage === 'review' ? review.data : all.data) && items.length === 0 ? <div className="pempty"><Empty art={stage === 'review' ? 'all-caught-up' : 'empty-campaigns'} title={stage === 'review' ? 'Nothing to review' : 'No campaigns here'} hint={stage === 'review' ? 'Campaigns brands send appear here.' : undefined} /></div> : undefined}
         list={!(stage === 'review' ? review.data : all.data) ? <Skeleton kind="cards" n={4} /> : stage === 'review'
           ? toReview.map((c) => <ReviewCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} />)
           : rows.map((r) => <RowCard key={r.id} r={r} on={open === r.id} onOpen={() => setOpen(open === r.id ? null : r.id)} />)}

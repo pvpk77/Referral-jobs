@@ -11,7 +11,7 @@ export default function Invoices() {
   return (
     <Page title="Invoices" icon="receipt" tone="brand">
       <Async state={l}>{(rows) => rows.length === 0
-        ? <Empty title="No invoices yet" hint="Your first invoice appears here as soon as you buy a plan or top up your wallet." />
+        ? <Empty art="empty-tasks" title="No invoices yet" hint="Your first invoice appears here as soon as you buy a plan or top up your wallet." />
         : <><div className="grid g3"><Stat label="Invoices" value={rows.length} icon="receipt" tone="brand" /><Stat label="Total paid" value={inr(rows.reduce((t, r) => t + Number(r.totalPaise), 0))} icon="wallet" /><Stat label="Latest" value={dateTime(rows[0]!.issuedAt).split(',')[0]} icon="clock" /></div><Card className="pad0"><div className="tw"><table className="tbl">
             <thead><tr><th>Invoice</th><th>Date</th><th>For</th><th className="right">Amount</th><th /></tr></thead>
             <tbody>{rows.map((r) => (

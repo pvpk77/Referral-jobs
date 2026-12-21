@@ -196,8 +196,18 @@ export const Steps = ({ items, tone, small }: { items: StepItem[]; tone?: 'creat
   </ol>
 );
 
-export const Empty = ({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) => (
-  <div className="empty"><b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
+/** The illustrations in public/art, one per kind of moment. */
+export type Art = 'empty-tasks' | 'empty-campaigns' | 'all-caught-up' | 'payout-sent' | 'claim-approved' | 'verify-pending' | 'account-approved' | 'wallet-low' | 'no-results' | 'offline';
+export const ArtImg = ({ art, size = 180 }: { art: Art; size?: number }) => (
+  <img className="art-img" src={`/art/${art}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+);
+/** A glossy 3D icon from public/icons3d. */
+export type Icon3D = 'coin' | 'wallet' | 'megaphone' | 'eye' | 'shield' | 'calendar' | 'chart' | 'link' | 'people' | 'building' | 'trophy' | 'bell' | 'idcard' | 'bank' | 'plane' | 'gift';
+export const Ico3 = ({ n, size = 40 }: { n: Icon3D; size?: number }) => (
+  <img className="ico3" src={`/icons3d/${n}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+);
+export const Empty = ({ title, hint, action, art }: { title: string; hint?: string; action?: ReactNode; art?: Art }) => (
+  <div className={`empty${art ? ' has-art' : ''}`}>{art && <ArtImg art={art} />}<b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
 );
 
 export const Loading = () => <Skeleton kind="list" />;
@@ -235,7 +245,7 @@ export const PageLoading = () => (
   <div className="boot" role="status" aria-label="Loading"><LogoMark size={44} /><span className="bar" style={{ '--p': '60%' } as CSSProperties}><i /></span></div>
 );
 export const ErrorBox = ({ text, retry }: { text: string; retry?: () => void }) => (
-  <div className="note bad">{text} {retry && <button className="btn sm sec" onClick={retry} style={{ marginLeft: 8 }}>Try again</button>}</div>
+  <div className="errbox" role="alert"><ArtImg art="offline" size={140} /><div><b>This did not load</b><span>{text}</span>{retry && <button className="btn sm sec" onClick={retry}>Try again</button>}</div></div>
 );
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {

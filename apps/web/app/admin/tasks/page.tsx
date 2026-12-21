@@ -148,7 +148,7 @@ export default function AdminTasks() {
     <Page title="Tasks" icon="tasks" tone="work">
       <Pipeline label="Task stages" stages={stages} value={shown} onChange={(k) => { setStage(k); setOpen(null); }} />
       <Workspace open={!!openTask} onClose={() => setOpen(null)}
-        empty={open_.data && rows.length === 0 ? <div className="pempty"><Empty title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
+        empty={open_.data && rows.length === 0 ? <div className="pempty"><Empty art={shown === 'posted' ? 'all-caught-up' : 'empty-tasks'} title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
         list={!open_.data ? <Skeleton kind="cards" n={4} /> : rows.map((t) => <TaskCard key={t.id} t={t} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
         detail={openTask ? <TaskDetail key={openTask.id} t={openTask} sug={sugs.data?.find((s) => s.taskId === openTask.id)} people={creators.data ?? []} testTools={!!ov.data?.testTools} onChanged={reload} /> : null} />
     </Page>

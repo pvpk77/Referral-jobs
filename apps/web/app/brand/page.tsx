@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { date, daysLeft, inr, num } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
 import { bucket, guide, type BrandCampaign } from '@/lib/brand';
+import { Clip } from '@/components/Clip';
 import { Async, Card, CountUp, Empty, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
 
 export interface Wallet { balancePaise: number; heldPaise: number; subscription: null | { plan: string; expiresAt: string; campaignsUsed: number; campaignLimit: number | null; campaignsLeft: number | null }; transactions: { id: string; kind: string; at: string; amountPaise: number; note?: string | null }[] }
@@ -68,7 +69,7 @@ export default function BrandHome() {
             </div>
             {review.length > 0 && <><div className="band t-work"><Icon n="clock" />In review ({review.length})</div><div className="stack">{review.map(row)}</div></>}
             {running.length > 0 && <><div className="band t-brand"><Icon n="megaphone" />Running ({running.length})</div><div className="stack">{running.map(row)}</div></>}
-            {running.length + review.length === 0 && <Card><Empty title="Nothing running right now" hint="Start a new campaign, or run a finished one again." action={<Link className="btn" href="/brand/campaigns/new">New campaign</Link>} /></Card>}
+            {running.length + review.length === 0 && <Card><Empty art="empty-campaigns" title="Nothing running right now" hint="Start a new campaign, or run a finished one again." action={<Link className="btn" href="/brand/campaigns/new">New campaign</Link>} /></Card>}
             {finished.length > 0 && (
               <>
                 <div className="band t-plain"><Icon n="check" />Finished ({finished.length})</div>
@@ -97,7 +98,8 @@ function FirstCampaign({ wallet }: { wallet: Wallet | null }) {
   return (
     <Card title="Get your first campaign live">
       <div className="col" style={{ gap: 18 }}>
-        <Steps tone="brand" items={steps} />
+        <div className="explain"><Clip name="brand-explainer" label="How it works: your campaign goes to verified creators and real views fill up" className="wide cl-side" />
+        <div className="explain-steps"><Steps tone="brand" items={steps} /></div></div>
         {has
           ? <div><Link className="btn" href="/brand/campaigns/new"><Icon n="plus" />Create your first campaign</Link></div>
           : <div className="tip"><Icon n="flag" /><span>Start with a plan. Its price becomes wallet credit that you spend on campaigns. <Link href="/brand/plans" className="strong" style={{ color: 'var(--br)' }}>See plans</Link></span></div>}

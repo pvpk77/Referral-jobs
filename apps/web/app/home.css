@@ -277,3 +277,48 @@
 @media (max-width:980px){.hm-final-in{flex-direction:column}.hm-final-aj{margin:16px auto -72px}}
 /* Blurry preview of the pose until the full picture loads. */
 .arjun.lq{background-size:100% 100%;background-repeat:no-repeat}
+
+/* ===== Hero v2: looping scene behind, Arjun in front ===== */
+.hv-hero{position:relative;isolation:isolate;min-height:640px;display:flex;align-items:center}
+.hv-hero .hm-hero-in{position:relative;z-index:1;width:100%}
+.hv{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.hv picture,.hv img,.hv video{position:absolute;top:0;right:0;height:100%;width:70%;object-fit:cover;object-position:85% 55%}
+.hv img{display:block}
+.hv video{opacity:0;transition:opacity 1s ease}
+.hv.on video{opacity:1}
+.hv picture img{width:100%}
+.hv-shade{position:absolute;inset:0;background:linear-gradient(90deg,#071D16 0%,#071D16 30%,rgba(7,29,22,.72) 42%,rgba(7,29,22,0) 62%),linear-gradient(0deg,#071D16 0%,rgba(7,29,22,0) 22%),linear-gradient(180deg,rgba(7,29,22,.6) 0%,rgba(7,29,22,0) 16%)}
+.hv-stage{position:relative;min-height:520px}
+.hv-arjun{position:absolute;left:-40px;bottom:-60px;z-index:2}
+.hv-arjun .arjun{filter:drop-shadow(0 30px 34px rgba(0,0,0,.5));animation:bob 5s ease-in-out infinite}
+.hv-arjun::before{content:"";position:absolute;left:50%;bottom:8px;width:240px;height:40px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(94,190,151,.38),transparent)}
+.hv-bubble{position:absolute;left:175px;top:-8px;width:224px;background:#fff;color:var(--ink);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 20px 40px -14px rgba(0,0,0,.55)}
+.hv-chip{position:absolute;z-index:3;background:rgba(7,29,22,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);color:#E9F4EF;border-radius:99px;padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 14px 30px -14px rgba(0,0,0,.6);animation:float 6s ease-in-out infinite}
+.hv-chip b{color:#fff}.hv-chip.c2 b{color:var(--gold)}.hv-chip.c2{border-color:rgba(230,161,43,.5)}
+.hv-chip .ok{width:18px;height:18px;border-radius:50%;background:var(--em-4);color:#06281B;display:grid;place-items:center;font-size:11px;font-weight:800}
+.hv-chip.c1{right:0;top:10px}.hv-chip.c2{right:40px;bottom:70px;animation-delay:-2s}.hv-chip.c3{right:150px;top:170px;animation-delay:-4s}
+@keyframes float{50%{transform:translateY(-8px)}}
+@media (max-width:900px){
+  .hv-hero{display:block;min-height:0;padding-bottom:0!important}
+  .hv{top:auto;bottom:0;height:520px}
+  .hv picture,.hv img,.hv video{width:100%;object-position:50% 80%}
+  .hv-shade{background:linear-gradient(180deg,#0B2A20 0%,rgba(7,29,22,.7) 18%,rgba(7,29,22,0) 42%),linear-gradient(0deg,#071D16 0%,rgba(7,29,22,0) 16%)}
+  .hv-stage{min-height:470px;margin-top:8px}
+  .hv-arjun{left:-8px;bottom:0}.hv-arjun .arjun{height:330px;width:auto}
+  .hv-bubble{left:132px;top:96px;width:min(200px,50vw);font-size:13px;border-radius:4px 16px 16px 16px}
+  .hv-chip{font-size:12px;padding:6px 11px}
+  .hv-chip.c1{right:4px;top:30px}.hv-chip.c2{right:4px;bottom:40px}.hv-chip.c3{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hv-chip,.hv-arjun .arjun{animation:none}}
+.hv-chip.c3{right:auto;top:auto;left:210px;bottom:24px}
+@media (max-width:900px){
+  .hv{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%);mask-image:linear-gradient(180deg,transparent 0,#000 34%)}
+  .hv-shade{background:linear-gradient(0deg,#071D16 0%,rgba(7,29,22,0) 16%)}
+}
+.hm-ink.dark,.hm-final.dark{background:linear-gradient(180deg,rgba(7,29,22,.35),rgba(7,29,22,.7)),url(/scene/bg-emerald-dark.webp) center/cover}
+.hm-final.dark{position:relative;overflow:hidden}
+.hm-final.dark::after{content:'';position:absolute;right:-60px;top:-50px;width:340px;height:320px;background:url(/art/shapes.webp) center/contain no-repeat;opacity:.9;pointer-events:none;transform:rotate(-8deg)}
+.hm-final-in{position:relative;z-index:1}
+.hm-facts li .ico3{margin-bottom:10px}
+.hm-plan .ico3{margin-bottom:8px}
+.hm-final.dark::after{right:-190px;top:-30px;width:320px;height:300px;opacity:.75}

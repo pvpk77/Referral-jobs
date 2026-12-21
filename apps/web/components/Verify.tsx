@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useApi, useAction, useToast, type Me } from '@/lib/hooks';
 import { uploadPicture } from '@/lib/upload';
-import { Avatar, Card, Icon, Page, Steps, type StepItem } from './ui';
+import { ArtImg, Avatar, Card, Icon, Page, Steps, type StepItem } from './ui';
 import { useMe } from './Shell';
 
 /** A photo (creators) or logo (brands) with one button to change it. Opens the camera on phones. */
@@ -54,8 +54,8 @@ export function VerifyPage() {
   return (
     <Page title="Verify your account" icon="shield" tone={role}>
       <Card><Steps tone={role} items={steps} /></Card>
-      {me.status === 'approved' && <div className="statuscard ok"><Icon n="check" /><div><b>Your account is verified</b><p>Everything is unlocked. <Link href={`/${role}`} className="strong">Go to your dashboard</Link></p></div></div>}
-      {sent && <div className="statuscard warn"><Icon n="clock" /><div><b>Sent. Our team is checking your details</b><p>This usually takes a day. We will email you and you will see it here. You can keep looking around meanwhile.</p></div></div>}
+      {me.status === 'approved' && <div className="statuscard ok"><ArtImg art="account-approved" size={88} /><div><b>Your account is verified</b><p>Everything is unlocked. <Link href={`/${role}`} className="strong">Go to your dashboard</Link></p></div></div>}
+      {sent && <div className="statuscard warn"><ArtImg art="verify-pending" size={88} /><div><b>Sent. Our team is checking your details</b><p>This usually takes a day. We will email you and you will see it here. You can keep looking around meanwhile.</p></div></div>}
       {me.status === 'rejected' && <div className="statuscard bad"><Icon n="flag" /><div><b>We could not verify your account yet</b><p>{me.reason ? `Reason: ${me.reason}. ` : ''}Fix the details below and send them again.</p></div></div>}
       {me.status !== 'approved' && (
         <div className="grid g2" style={{ alignItems: 'start' }}>

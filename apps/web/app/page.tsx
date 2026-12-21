@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoMark } from '@/components/Logo';
-import { Icon } from '@/components/ui';
+import { Ico3, Icon, type Icon3D } from '@/components/ui';
 import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
-import { Hero } from '@/components/home/Hero';
+import { Hero, HeroBackdrop } from '@/components/home/Hero';
 import { Story } from '@/components/home/Story';
 import { Arjun } from '@/components/home/Arjun';
 import { Plans } from '@/components/home/Plans';
@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   description: 'A managed marketplace. Brands fund campaigns, each task goes to one creator, every visit is verified, and creators are paid by UPI or bank transfer on the 25th.',
 };
 
-const FACTS = [
-  ['One view per visitor per day', 'Repeat visits, bots and traffic from other countries do not count.'],
-  ['One creator per task', 'Nobody else gets the same task, so views are never split or paid twice.'],
-  ['A person checks every claim', 'We review the traffic before any reward is approved.'],
-  ['Paid on the 25th', 'Request a payout on the 24th or 25th. UPI or bank transfer, in rupees.'],
+const FACTS: [string, string, Icon3D][] = [
+  ['One view per visitor per day', 'Repeat visits, bots and traffic from other countries do not count.', 'eye'],
+  ['One creator per task', 'Nobody else gets the same task, so views are never split or paid twice.', 'people'],
+  ['A person checks every claim', 'We review the traffic before any reward is approved.', 'shield'],
+  ['Paid on the 25th', 'Request a payout on the 24th or 25th. UPI or bank transfer, in rupees.', 'coin'],
 ];
 
 const FAQ = [
@@ -49,7 +49,8 @@ export default function Home() {
       </header>
 
       <main id="main">
-        <section className="hm-hero dark">
+        <section className="hm-hero dark hv-hero">
+          <HeroBackdrop />
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-copy">
               <h1>Brands pay for <span className="hl">real views</span>. Creators get paid for bringing them.</h1>
@@ -66,7 +67,7 @@ export default function Home() {
 
         <section className="hm-facts" aria-label="How we keep it honest">
           <div className="hm-wrap">
-            <ul>{FACTS.map(([t, d]) => <li key={t}><h2>{t}</h2><p>{d}</p></li>)}</ul>
+            <ul>{FACTS.map(([t, d, ic]) => <li key={t}><Ico3 n={ic} size={52} /><h2>{t}</h2><p>{d}</p></li>)}</ul>
           </div>
         </section>
 
@@ -97,7 +98,7 @@ export default function Home() {
         <section className="hm-sec" id="for">
           <div className="hm-wrap hm-two">
             <article className="hm-aud hm-cr">
-              <span className="rc-ic cr big"><Icon n="person" /></span>
+              <Ico3 n="people" size={64} />
               <h2 className="hm-h2 sm">For creators</h2>
               <p className="hm-sub">You already have an audience. Get paid when it shows up.</p>
               <ul className="hm-list">
@@ -109,7 +110,7 @@ export default function Home() {
               <Link className="btn cr" href="/register?as=creator">Join as a creator</Link>
             </article>
             <article className="hm-aud hm-br">
-              <span className="rc-ic br big"><Icon n="building" /></span>
+              <Ico3 n="building" size={64} />
               <h2 className="hm-h2 sm">For brands</h2>
               <p className="hm-sub">Traffic you can trust, and you only pay for what arrives.</p>
               <ul className="hm-list">

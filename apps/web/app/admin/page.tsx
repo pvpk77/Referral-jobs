@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { compact, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Avatar, CountUp, Icon, Skeleton } from '@/components/ui';
+import { ArtImg, Avatar, CountUp, Ico3, Icon, Skeleton, type Icon3D } from '@/components/ui';
 import { useMe } from '@/components/Shell';
 
 type Period = 'day' | 'week' | 'month';
@@ -135,13 +135,13 @@ export default function AdminHome() {
         <div className="ox-grid">
           <div className="ox-main">
             <section className="ox-kpis">
-              {([['earned', 'Platform earned', 'em', inr], ['moneyIn', 'Money in from brands', 'blue', inr], ['views', 'Real views delivered', 'gold', compact], ['campaigns', 'New campaigns', 'violet', num]] as const).map(([k, l, tone, f]) => {
+              {([['earned', 'Platform earned', 'em', inr, 'coin'], ['moneyIn', 'Money in from brands', 'blue', inr, 'wallet'], ['views', 'Real views delivered', 'gold', compact, 'eye'], ['campaigns', 'New campaigns', 'violet', num, 'megaphone']] as const).map(([k, l, tone, f, ic]) => {
                 const m = x.pulse[k]; return (
                   <div key={k} className={`kpi t-${tone}`}>
-                    <small>{l}</small><b><CountUp value={m.current} format={f} step={f === inr ? 100 : 1} /></b><Change m={m} period={period} /><Bars data={m.series ?? []} tone={tone} />
+                    <Ico3 n={ic as Icon3D} size={34} /><small>{l}</small><b><CountUp value={m.current} format={f} step={f === inr ? 100 : 1} /></b><Change m={m} period={period} /><Bars data={m.series ?? []} tone={tone} />
                   </div>); })}
               <div className="kpi live">
-                <small>Live right now</small><b><CountUp value={x.live.running} /></b>
+                <Ico3 n="chart" size={34} /><small>Live right now</small><b><CountUp value={x.live.running} /></b>
                 <span className="chg flat">Tasks running</span>
                 <span className="kpi-mini"><span><i className="ok" />{x.live.onTrack} on track</span><span><i className={x.live.behind ? 'bad' : ''} />{x.live.behind} behind</span><span><i />{x.pulse.activeCreators.current} creators, {x.pulse.activeBrands.current} brands</span></span>
               </div>
@@ -201,7 +201,7 @@ export default function AdminHome() {
 
             <section className="ovc">
               <header><h2>Needs attention</h2>{x.attentionTotal > 0 && <span className="ov-count warn">{x.attentionTotal}</span>}</header>
-              {groups.length === 0 ? <div className="ov-clear"><span className="ic"><Icon n="shield" /></span><div><b>Nothing looks wrong</b><small>Tasks are on pace and traffic looks real.</small></div></div> : (
+              {groups.length === 0 ? <div className="ov-clear"><ArtImg art="claim-approved" size={64} /><div><b>Nothing looks wrong</b><small>Tasks are on pace and traffic looks real.</small></div></div> : (
                 <div className="sgr">{groups.map(([kind, items]) => { const g = GROUP[kind]; const high = items.some((i) => i.severity === 'high'); return (
                   <div key={kind} className={`sg${high ? ' high' : ''}`}>
                     <span className="sg-ic"><Icon n={g?.icon ?? 'flag'} /></span>

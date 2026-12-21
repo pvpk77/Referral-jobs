@@ -63,7 +63,7 @@ export function PeopleList({ role }: { role: Role }) {
             </div>
             <div className={`pwrap${open && !picking ? ' has-panel' : ''}${picking || picks.length ? ' with-bar' : ''}`}>
               {rows.length === 0
-                ? <div className="pempty"><Empty title={needle || st !== 'all' ? 'No one matches' : `No ${isC ? 'creators' : 'brands'} yet`} hint={needle || st !== 'all' ? 'Clear the search or pick another status.' : 'They appear here after they sign up.'} /></div>
+                ? <div className="pempty"><Empty art="no-results" title={needle || st !== 'all' ? 'No one matches' : `No ${isC ? 'creators' : 'brands'} yet`} hint={needle || st !== 'all' ? 'Clear the search or pick another status.' : 'They appear here after they sign up.'} /></div>
                 : <div className="pgrid">{rows.map((u) => <PersonCard key={u.id} u={u} on={!picking && open === u.id} picking={picking} picked={picks.includes(u.id)} onOpen={() => (picking ? togglePick(u.id) : setOpen(open === u.id ? null : u.id))} />)}</div>}
               {open && !picking && <PersonPanel id={open} role={role} onClose={close} onChanged={list.reload} compare={isC ? { on: picks.includes(open), toggle: () => togglePick(open) } : undefined} />}
             </div>

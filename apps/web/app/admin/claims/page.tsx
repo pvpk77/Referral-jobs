@@ -116,7 +116,7 @@ export default function Claims() {
           <div><b>{rows.filter((c) => c.quote.belowMinimum || c.systemCreated).length}</b><small>Raised at deadline or below minimum</small></div>
         </div>)}
       <Workspace open={!!sel} onClose={() => setOpen(null)}
-        empty={list.data && rows.length === 0 ? <div className="pempty"><Empty title="No claims waiting" hint="Claims appear when a creator reaches the target or a task passes its deadline." /></div> : undefined}
+        empty={list.data && rows.length === 0 ? <div className="pempty"><Empty art="all-caught-up" title="No claims waiting" hint="Claims appear when a creator reaches the target or a task passes its deadline." /></div> : undefined}
         list={!list.data ? <Skeleton kind="cards" n={4} /> : rows.map((c) => <ClaimCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} pic={pics.get(c.creatorId)} />)}
         detail={sel ? <ClaimDetail key={sel.id} c={sel} pic={pics.get(sel.creatorId)} after={list.reload}
           onDecided={() => { const next = rows.find((r) => r.id !== sel.id); setOpen(next && window.innerWidth > 1200 ? next.id : null); }} /> : null} />

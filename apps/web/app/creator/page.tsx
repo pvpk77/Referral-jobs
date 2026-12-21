@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, daysLeft, inr, num, payoutWindow, ordinal } from '@/lib/format';
 import { useAction, useApi, useToast, usePayoutDays } from '@/lib/hooks';
+import { Clip } from '@/components/Clip';
 import { Async, Card, CountUp, Icon, Page, Pill, Progress, Ring, Steps } from '@/components/ui';
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
 
@@ -113,12 +114,13 @@ function FirstTask() {
   return (
     <Card title="Your first task is on its way">
       <div className="col" style={{ gap: 20 }}>
+        <div className="explain"><Clip name="creator-explainer" label="How it works: share your link, real views fill the bar, coins go to your wallet" className="tall" /><div className="explain-steps">
         <Steps tone="creator" items={[
           { label: 'We assign a task', note: 'Matched to your profile', state: 'now' },
           { label: 'Share your link', note: 'Post it where your audience is', state: 'todo' },
           { label: 'Views fill the bar', note: 'Only real visitors count', state: 'todo' },
           { label: 'Claim your reward', note: `Withdraw on the ${ordinal(pd.startDay)}${pd.endDay !== pd.startDay ? ` to ${ordinal(pd.endDay)}` : ''}`, state: 'todo' },
-        ]} />
+        ]} /></div></div>
         {checks.length > 0 && (
           <div className="firstcheck">
             <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>Complete your profile to get matched sooner</b><div className="mut">{checks.filter((c) => !c.done).length} steps left</div></div></div>
