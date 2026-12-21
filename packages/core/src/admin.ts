@@ -43,7 +43,7 @@ export async function adminOverview(pool: Pool, admin: SessionUser) {
          left join (select (created_at at time zone 'Asia/Kolkata')::date as day, count(*) as clicks, count(*) filter (where eligible) as eligible
                       from view_events where created_at >= now() - interval '15 days' group by 1) v on v.day = d::date order by d`)).rows
       .map((x) => ({ day: x.day as string, clicks: x.clicks as number, eligible: x.eligible as number })),
-    recent: await listAudit(pool, admin, { limit: 6 }),
+    recent: await listAudit(pool, admin, { limit: 25 }),
     activity: {
       liveCampaigns: await q(`select count(*) as n from campaigns where status = 'live'`),
       creators: await q(`select count(*) as n from users where role = 'creator' and status = 'approved'`),

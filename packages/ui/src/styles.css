@@ -1024,3 +1024,10 @@ label.btn{cursor:pointer}
   .hero-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .head h1{font-size:24px}
 }
+
+/* v13 admin overview: status chip instead of the all-clear banner; activity list scrolls inside its card */
+.okchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;background:var(--pri-t);color:var(--pri-d);font-size:13px;font-weight:600;white-space:nowrap}
+.okchip svg{width:15px;height:15px}
+.feed.scroll{max-height:262px;overflow-y:auto;margin-right:-10px;padding-right:10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#C3D3CB transparent}
+.feed.scroll::-webkit-scrollbar{width:6px}.feed.scroll::-webkit-scrollbar-thumb{background:#C3D3CB;border-radius:6px}.feed.scroll::-webkit-scrollbar-track{background:transparent}
+@media (max-width:600px){.okchip{display:none}.feed.scroll{max-height:380px}}

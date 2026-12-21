@@ -28,7 +28,7 @@ export default function AdminHome() {
   const r = useApi<Report>(`/admin/reports/${period}`);
   const { run, busy } = useAction();
   return (
-    <Page title="Overview" icon="chart" actions={<><button className="btn sec" disabled={busy} onClick={() => run(() => api('/admin/jobs/run', { body: {} }), 'Daily checks done').then(o.reload)}>Run daily checks now</button></>}>
+    <Page title="Overview" icon="chart" actions={<>{o.data && ['registrations', 'campaigns', 'unassignedTasks', 'claims', 'redemptions', 'toPay', 'tickets'].every((k) => !(o.data!.waiting as Record<string, number | undefined>)[k]) && <span className="okchip"><Icon n="check" />Nothing waiting for you</span>}<button className="btn sec" disabled={busy} onClick={() => run(() => api('/admin/jobs/run', { body: {} }), 'Daily checks done').then(o.reload)}>Run daily checks now</button></>}>
       <Async state={o}>{(d) => {
         const w = d.waiting;
         const queues: Q[] = [
@@ -43,9 +43,7 @@ export default function AdminHome() {
         const hot = queues.filter((q) => q.n > 0);
         return (
           <>
-            {hot.length === 0 ? (
-              <div className="allclear"><span className="ic3"><Icon n="check" /></span><div><b>You are all caught up</b><small>Nothing is waiting for a decision.</small></div></div>
-            ) : (
+            {hot.length > 0 && (
               <div className="queue">{hot.map((q) => (
                 <Link key={q.label} href={q.href} className={`qi ${q.tone} hot`}>
                   <span className="n">{q.n}</span><span style={{ flex: 1 }}>{q.label}</span><span className="ic3"><Icon n={q.icon} /></span>
@@ -90,9 +88,9 @@ export default function AdminHome() {
               </Card>
               <Card title="Recent activity" actions={<Link href="/admin/audit" className="strong" style={{ color: 'var(--pri)' }}>See all</Link>}>
                 {d.recent.length === 0 ? <p className="mut" style={{ margin: 0 }}>Nothing yet.</p> : (
-                  <div className="feed">{d.recent.map((e) => { const a = describeAction(e.action); return (
+                  <div className="feed scroll">{d.recent.map((e) => { const a = describeAction(e.action); const self = e.target && e.target === e.actor; return (
                     <div key={e.id} className="fi"><span className={`ic2 ac-${a.icon}`}><Icon n={a.icon} /></span>
-                      <div><div><b>{e.actor ?? 'System'}</b> {a.verb} {e.target && (e.targetUserId && e.targetRole ? <Link href={profileHref(e.targetRole, e.targetUserId)} className="strong" style={{ color: 'var(--pri)' }}>{e.target}</Link> : <b>{e.target}</b>)}</div><small>{ago(e.at)}</small></div>
+                      <div><div><b>{e.actor ?? 'System'}</b> {a.verb} {!self && e.target && (e.targetUserId && e.targetRole ? <Link href={profileHref(e.targetRole, e.targetUserId)} className="strong" style={{ color: 'var(--pri)' }}>{e.target}</Link> : <b>{e.action === 'setting.update' ? e.target.replace(/_paise$/, '').replace(/_/g, ' ') : e.target}</b>)}</div><small>{ago(e.at)}</small></div>
                     </div>); })}</div>)}
               </Card>
             </div>

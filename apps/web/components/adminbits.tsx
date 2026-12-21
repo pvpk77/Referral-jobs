@@ -125,7 +125,7 @@ export function BarChart({ data, days = 14 }: { data: { label: string; a: number
 }
 
 const WHAT: Record<string, [string, string]> = {
-  'user.approve': ['approved', 'check'], 'user.reject': ['rejected', 'x'], 'user.suspend': ['suspended', 'flag'], 'user.restore': ['restored', 'check'],
+  'user.signup': ['signed up', 'person'], 'user.submit_verification': ['sent details to verify', 'inbox'], 'user.approve': ['approved', 'check'], 'user.reject': ['rejected', 'x'], 'user.suspend': ['suspended', 'flag'], 'user.restore': ['restored', 'check'],
   'creator.profile_strength': ['set the profile strength of', 'star'], 'campaign.approve': ['approved the campaign', 'megaphone'], 'campaign.reject': ['rejected the campaign', 'x'],
   'campaign.withdraw': ['withdrew the campaign', 'x'], 'task.assign': ['assigned the task', 'tasks'], 'task.test_views': ['added test views to', 'eye'], 'task.test_end': ['ended the deadline early on', 'clock'], 'claim.approve': ['approved the claim for', 'shield'], 'claim.reject': ['rejected the claim for', 'x'],
   'claim.request': ['requested a claim for', 'shield'], 'redemption.approve': ['approved the payout request of', 'bank'], 'redemption.reject': ['rejected the payout request of', 'x'],
