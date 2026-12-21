@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LogoMark } from './Logo';
 
 const ICONS: Record<string, string> = {
@@ -73,10 +73,43 @@ export type Role = 'creator' | 'brand' | 'admin';
 const initialsOf = (name: string) => name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 
 /** A person or business. Creators are violet circles, brands blue rounded squares: colour, shape, glyph and label all say which. */
+/** A number that counts up to its value the first time it appears, then follows later changes.
+ *  Stays still for people who turn off motion. Screen readers get the final value. */
+export function CountUp({ value, format = (n: number) => n.toLocaleString('en-IN'), ms = 900, step = 1 }: { value: number; format?: (n: number) => string; ms?: number; step?: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef<number | null>(null);
+  useEffect(() => {
+    const still = typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = from.current ?? 0; from.current = value;
+    if (still || start === value) { setShown(value); return; }
+    let raf = 0; const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3);
+      const v = start + (value - start) * e;
+      setShown(k >= 1 ? value : Math.round(v / step) * step);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms, step]);
+  return <span className="cu" aria-label={format(value)}><span aria-hidden="true">{format(shown)}</span></span>;
+}
+
+/** A picture that shows a tiny blurred preview first, then fades in sharp once it has loaded. */
+export function Img({ src, alt, className = '', eager }: { src: string; alt: string; className?: string; eager?: boolean }) {
+  const [ok, setOk] = useState(false);
+  const lq = src.startsWith('/api/media/') ? `${src}?lq=1` : null;
+  return (
+    <span className={`bu${ok ? ' in' : ''} ${className}`} style={lq ? ({ '--lq': `url("${lq}")` } as CSSProperties) : undefined}>
+      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={() => setOk(true)} ref={(el) => { if (el?.complete && el.naturalWidth) setOk(true); }} />
+    </span>
+  );
+}
+
 export function Avatar({ role, name, size = 40, src }: { role: Role; name: string; size?: number; src?: string | null }) {
   return (
     <span className={`av av-${role}${src ? ' pic' : ''}`} style={{ '--s': `${size}px` } as CSSProperties} aria-hidden="true">
-      {src ? <img src={src} alt="" loading="lazy" /> : initialsOf(name)}
+      {src ? <><i className="av-i">{initialsOf(name)}</i><img src={src} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('in')} ref={(el) => { if (el?.complete && el.naturalWidth) el.classList.add('in'); }} /></> : initialsOf(name)}
       {role !== 'admin' && size >= 36 && <span className="g"><Icon n={role === 'creator' ? 'person' : 'building'} /></span>}
     </span>
   );
@@ -148,7 +181,7 @@ export const Meter = ({ pct }: { pct: number }) => {
 export function Ring({ pct, label }: { pct: number; label?: string }) {
   const c = 2 * Math.PI * 22;
   return (
-    <div className="rw"><svg className="ring" viewBox="0 0 56 56" aria-hidden="true"><circle className="rt" cx="28" cy="28" r="22" /><circle className={`rv ${pct >= 70 ? "hi" : pct >= 40 ? "mid" : "lo"}`} cx="28" cy="28" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} /></svg><span>{label ?? `${Math.round(pct)}%`}</span></div>
+    <div className="rw"><svg className="ring" viewBox="0 0 56 56" aria-hidden="true"><circle className="rt" cx="28" cy="28" r="22" /><circle className={`rv ${pct >= 70 ? "hi" : pct >= 40 ? "mid" : "lo"}`} cx="28" cy="28" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} style={{ '--c': c } as CSSProperties} /></svg><span>{label ?? `${Math.round(pct)}%`}</span></div>
   );
 }
 
@@ -167,9 +200,37 @@ export const Empty = ({ title, hint, action }: { title: string; hint?: string; a
   <div className="empty"><b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
 );
 
-export const Loading = () => (
-  <div className="skel" role="status" aria-label="Loading"><i style={{ width: '38%' }} /><i /><i style={{ width: '72%' }} /></div>
+export const Loading = () => <Skeleton kind="list" />;
+
+/** Grey shapes in the layout of what is loading, so the page feels ready before the data arrives. */
+export type SkKind = 'list' | 'cards' | 'stats' | 'detail' | 'panel' | 'dashboard' | 'block';
+const L = ({ w, h, r }: { w?: string | number; h?: number; r?: number }) => <i className="sk-b" style={{ width: w ?? '100%', height: h ?? 12, borderRadius: r }} />;
+const Row = () => <div className="sk-row"><L w={40} h={40} r={99} /><div className="sk-col"><L w="46%" h={13} /><L w="28%" h={10} /></div><L w={64} h={14} /></div>;
+const CardSk = () => (
+  <div className="sk-card"><div className="sk-row0"><L w={44} h={44} r={99} /><div className="sk-col"><L w="62%" h={13} /><L w="38%" h={10} /></div></div>
+    <L h={54} r={12} /><div className="sk-row0"><L w={72} h={22} r={99} /><L w={56} h={22} r={99} /></div></div>
 );
+export function Skeleton({ kind = 'list', n }: { kind?: SkKind; n?: number }) {
+  const many = (k: number, el: (i: number) => ReactNode) => Array.from({ length: n ?? k }, (_, i) => el(i));
+  let body: ReactNode;
+  switch (kind) {
+    case 'cards': body = <div className="sk-grid">{many(6, (i) => <CardSk key={i} />)}</div>; break;
+    case 'stats': body = <><div className="sk-kpis">{many(4, (i) => <div key={i} className="sk-kpi"><L w="50%" h={10} /><L w="70%" h={26} /><L w="40%" h={10} /></div>)}</div><div className="sk-card"><L w="30%" h={14} /><L h={180} r={12} /></div></>; break;
+    case 'dashboard': body = (
+      <div className="sk-dash"><div className="sk-col" style={{ gap: 18 }}>
+        <div className="sk-kpis">{many(5, (i) => <div key={i} className="sk-kpi"><L w="55%" h={10} /><L w="65%" h={26} /><L h={28} r={6} /></div>)}</div>
+        <div className="sk-card"><L w="22%" h={16} /><L h={220} r={12} /></div>
+        <div className="sk-card">{[0, 1, 2].map((i) => <Row key={i} />)}</div></div>
+        <div className="sk-col sk-side" style={{ gap: 14 }}>{[0, 1].map((i) => <div key={i} className="sk-card">{[0, 1, 2].map((j) => <Row key={j} />)}</div>)}</div></div>); break;
+    case 'detail': body = (
+      <div className="sk-col" style={{ gap: 18 }}><div className="sk-card sk-row0" style={{ flexDirection: 'row' }}><L w={72} h={72} r={20} /><div className="sk-col"><L w="34%" h={20} /><L w="22%" h={12} /><L w="48%" h={10} /></div></div>
+        <div className="sk-two"><div className="sk-card"><L w="40%" h={14} /><L h={120} r={12} /><L w="70%" /></div><div className="sk-card"><L w="40%" h={14} /><L /><L w="80%" /><L w="60%" /></div></div></div>); break;
+    case 'panel': body = <div className="sk-col" style={{ gap: 16, padding: 22 }}><div className="sk-row0"><L w={72} h={72} r={99} /><div className="sk-col"><L w="60%" h={18} /><L w="40%" h={11} /></div></div><L h={90} r={12} /><L w="70%" /><L w="55%" /><L h={60} r={12} /></div>; break;
+    case 'block': body = <div className="sk-card"><L w="35%" h={13} /><L h={110} r={10} /></div>; break;
+    default: body = <div className="sk-card">{many(5, (i) => <Row key={i} />)}</div>;
+  }
+  return <div className={`sk sk-${kind}`} role="status" aria-label="Loading" aria-busy="true">{body}</div>;
+}
 export const PageLoading = () => (
   <div className="boot" role="status" aria-label="Loading"><LogoMark size={44} /><span className="bar" style={{ '--p': '60%' } as CSSProperties}><i /></span></div>
 );
@@ -207,8 +268,8 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 /** Wraps data loading states so each screen only handles the happy path. */
-export function Async<T>({ state, children }: { state: { data: T | null; error: string | null; loading: boolean; reload: () => void }; children: (d: T) => ReactNode }) {
-  if (state.loading && !state.data) return <Loading />;
+export function Async<T>({ state, children, sk = 'list' }: { state: { data: T | null; error: string | null; loading: boolean; reload: () => void }; children: (d: T) => ReactNode; sk?: SkKind }) {
+  if (state.loading && !state.data) return <Skeleton kind={sk} />;
   if (state.error && !state.data) return <ErrorBox text={state.error} retry={state.reload} />;
   if (!state.data) return null;
   return <>{children(state.data)}</>;

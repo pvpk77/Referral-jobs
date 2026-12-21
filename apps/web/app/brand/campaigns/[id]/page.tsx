@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { date, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Avatar, Async, Card, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
+import { Avatar, Async, Card, Icon, Img, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
 import { BarChart } from '@/components/adminbits';
 import type { BrandCampaign } from '@/lib/brand';
 
@@ -28,7 +28,7 @@ export default function CampaignDetail() {
   const { run, busy } = useAction();
   return (
     <Page title="Campaign" icon="megaphone" tone="brand" actions={<Link className="btn sec" href="/brand">Back</Link>}>
-      <Async state={list}>{(rows) => {
+      <Async state={list} sk="detail">{(rows) => {
         const c = rows.find((x) => x.id === id);
         if (!c) return <div className="note bad">Campaign not found.</div>;
         const got = c.task?.eligibleViews ?? 0;
@@ -46,7 +46,7 @@ export default function CampaignDetail() {
                 {(c.preferred?.length ?? 0) > 0 && <div className="asked"><small className="mut">Creators you requested</small><div className="avs">{c.preferred!.map((p) => <Link key={p.id} href={`/brand/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={32} src={p.avatarUrl} /></Link>)}</div></div>}
                 {c.rejectionReason && <div className="note bad">Rejected: {c.rejectionReason}. Nothing was charged.</div>}
                 {c.status === 'submitted' && <div className="note info">Waiting for our team to review. Your offer stays reserved in your wallet until then.</div>}
-                {(c.description || c.imageUrl) && <div className="brief">{c.imageUrl && <img src={c.imageUrl} alt="Campaign picture" />}{c.description && <div className="caption"><small className="mut">Your note to creators</small><p>{c.description}</p></div>}</div>}
+                {(c.description || c.imageUrl) && <div className="brief">{c.imageUrl && <Img src={c.imageUrl} alt="Campaign picture" />}{c.description && <div className="caption"><small className="mut">Your note to creators</small><p>{c.description}</p></div>}</div>}
               </div>
             </Card>
             {c.result && (
@@ -66,7 +66,7 @@ export default function CampaignDetail() {
             </div>
             <div className="grid g2">
               <Card title="Visits by day">
-                <Async state={stats}>{(s) => s.byDay.length === 0 ? <span className="mut">No visits yet.</span> : <BarChart data={s.byDay.slice(-14).map((d) => ({ label: d.day, a: d.clicks, b: d.eligible }))} />}</Async>
+                <Async state={stats} sk="block">{(s) => s.byDay.length === 0 ? <span className="mut">No visits yet.</span> : <BarChart data={s.byDay.slice(-14).map((d) => ({ label: d.day, a: d.clicks, b: d.eligible }))} />}</Async>
               </Card>
               <Card title="What happened to each visit">
                 <Async state={stats}>{(s) => <div className="col" style={{ gap: 6 }}>{Object.entries(s.reasons).map(([k, n]) => <div key={k} className="row"><span>{WHY[k] ?? k}</span><div className="sp" /><b>{num(n)}</b></div>)}{Object.keys(s.reasons).length === 0 && <span className="mut">No visits yet.</span>}</div>}</Async>

@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ago, daysLeft, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
-import { useAction, useApi } from '@/lib/hooks';
+import { useApi, useDeferred } from '@/lib/hooks';
 import { safeHref } from '@/lib/safe';
-import { Avatar, Empty, Icon, Page, Pill } from '@/components/ui';
+import { Avatar, Empty, Icon, Img, Page, Pill, Skeleton } from '@/components/ui';
 import { Donut, Pipeline, RateGauge, Section, SplitBar, Workspace, useSelected, type Stage } from '@/components/work';
 
 interface Camp { id: string; title: string; targetUrl: string; category: string | null; viewsTarget: number; budgetPaise: number; businessName: string | null; brandId: string; website: string | null; plan: string; createdAt: string; minBudgetPaise: number; targetBudgetPaise: number; imageUrl: string | null; brandAvatarUrl: string | null; preferred: { id: string; name: string; avatarUrl: string | null }[]; walletPaise: number; pastCampaigns: number }
@@ -69,21 +69,23 @@ function RowCard({ r, on, onOpen }: { r: Row; on: boolean; onOpen: () => void })
   );
 }
 
-function ReviewDetail({ c, onDone }: { c: Camp; onDone: () => void }) {
+function ReviewDetail({ c, onDecided, after }: { c: Camp; onDecided: () => void; after: () => unknown }) {
   const [mode, setMode] = useState<'approve' | 'reject'>('approve');
   const [reward, setReward] = useState(paiseToRupees(Math.floor(c.budgetPaise * 0.75)));
   const [days, setDays] = useState('14'); const [pct, setPct] = useState('30'); const [reason, setReason] = useState('');
-  const { run, busy } = useAction();
+  const { defer } = useDeferred();
   const rp = reward ? rupeesToPaise(reward) : 0;
   const share = c.budgetPaise ? Math.round((rp / c.budgetPaise) * 100) : 0;
   const t = rateTone(c);
-  const submit = async () => {
+  // The card leaves at once; the decision is sent after the Undo window.
+  const submit = () => {
     const body = mode === 'approve' ? { decision: 'approve', rewardPaise: rp, deadlineAt: new Date(Date.now() + Number(days) * 86400_000).toISOString(), minDeliveryPct: Number(pct) } : { decision: 'reject', reason };
-    if (await run(() => api(`/admin/campaigns/${c.id}/decision`, { body }), mode === 'approve' ? 'Approved. The task is ready to assign.' : 'Rejected. The budget went back to the brand.')) onDone();
+    defer({ id: c.id, label: mode === 'approve' ? `Approved "${c.title}". The task is ready to assign.` : `Rejected "${c.title}". The budget goes back to the brand.`, commit: () => api(`/admin/campaigns/${c.id}/decision`, { body }), after });
+    onDecided();
   };
   return (
     <div className="ws">
-      {c.imageUrl ? <a className="ws-cover" href={c.imageUrl} target="_blank" rel="noreferrer"><img src={c.imageUrl} alt="Campaign picture" /></a> : <div className="ws-cover ph"><Icon n={catIcon(c.category)} /></div>}
+      {c.imageUrl ? <a className="ws-cover" href={c.imageUrl} target="_blank" rel="noreferrer"><Img src={c.imageUrl} alt="Campaign picture" eager /></a> : <div className="ws-cover ph"><Icon n={catIcon(c.category)} /></div>}
       <div className="ws-in">
         <div className="ws-head">
           <h2>{c.title}</h2>
@@ -121,13 +123,13 @@ function ReviewDetail({ c, onDone }: { c: Camp; onDone: () => void }) {
                     <div><span className="lbl2">Deadline</span><div className="chipsel">{['7', '10', '14', '21'].map((d) => <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} days</button>)}</div></div>
                     <div><span className="lbl2">Minimum delivery</span><div className="chipsel">{['20', '30', '40', '50'].map((d) => <button key={d} className={pct === d ? 'on' : ''} onClick={() => setPct(d)}>{d}%</button>)}</div><small className="mut">Below this, the creator earns nothing.</small></div>
                     {rp > c.budgetPaise && <div className="warnline bad"><Icon n="x" />The reward cannot be more than the offer.</div>}
-                    <button className="btn bigbtn" disabled={busy || !rp || rp > c.budgetPaise} onClick={submit}><Icon n="check" />Approve campaign</button>
+                    <button className="btn bigbtn" disabled={!rp || rp > c.budgetPaise} onClick={submit}><Icon n="check" />Approve campaign</button>
                   </div>
                 ) : (
                   <div className="decide-in">
                     <label><span className="lbl2">Reason shown to the brand</span><textarea className="in" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What should they change?" /></label>
                     <small className="mut">Their {inr(c.budgetPaise)} goes back to their wallet.</small>
-                    <button className="btn danger bigbtn" disabled={busy || !reason.trim()} onClick={submit}>Reject campaign</button>
+                    <button className="btn danger bigbtn" disabled={!reason.trim()} onClick={submit}>Reject campaign</button>
                   </div>)}
               </div>
             </Section>
@@ -142,7 +144,7 @@ function RowDetail({ r }: { r: Row }) {
   const pct = r.task ? Math.min(100, (r.task.eligibleViews / Math.max(1, r.viewsTarget)) * 100) : 0;
   return (
     <div className="ws">
-      {r.imageUrl ? <div className="ws-cover"><img src={r.imageUrl} alt="Campaign picture" /></div> : <div className="ws-cover ph"><Icon n={catIcon(r.category)} /></div>}
+      {r.imageUrl ? <div className="ws-cover"><Img src={r.imageUrl} alt="Campaign picture" eager /></div> : <div className="ws-cover ph"><Icon n={catIcon(r.category)} /></div>}
       <div className="ws-in">
         <div className="ws-head"><h2>{r.title}</h2><div className="row wrap" style={{ gap: 8 }}><Pill s={r.task?.status ?? r.status} />{r.category && <span className="badge">{r.category}</span>}<span className="mut" style={{ fontSize: 13 }}>Sent {ago(r.createdAt)}</span></div></div>
         <div className="people2">
@@ -163,27 +165,29 @@ export default function AdminCampaigns() {
   const all = useApi<Row[]>('/admin/campaigns/list?filter=all');
   const [stage, setStage] = useState('review');
   const [open, setOpen] = useSelected();
+  const { hidden } = useDeferred();
+  const toReview = (review.data ?? []).filter((c) => !hidden.has(c.id));
   const rows = useMemo(() => (all.data ?? []).filter((r) => stageOf(r) === stage), [all.data, stage]);
   const n = (k: string) => (all.data ? all.data.filter((r) => stageOf(r) === k).length : null);
   const stages: Stage[] = [
-    { key: 'review', label: 'Needs review', count: review.data?.length ?? null, sub: review.data?.length ? `${inr(review.data.reduce((a, c) => a + c.budgetPaise, 0))} offered` : 'All reviewed', tone: 'warn' },
+    { key: 'review', label: 'Needs review', count: review.data ? toReview.length : null, sub: toReview.length ? `${inr(toReview.reduce((a, c) => a + c.budgetPaise, 0))} offered` : 'All reviewed', tone: 'warn' },
     { key: 'running', label: 'Running', count: n('running'), sub: all.data ? `${all.data.filter((r) => stageOf(r) === 'running' && r.task?.creator).length} with a creator` : undefined, tone: 'info' },
     { key: 'finished', label: 'Finished', count: n('finished'), tone: 'ok' },
     { key: 'rejected', label: 'Rejected', count: n('rejected'), tone: 'bad' },
   ];
-  const reload = () => { review.reload(); all.reload(); setOpen(null); };
-  const selReview = stage === 'review' ? review.data?.find((c) => c.id === open) : undefined;
+  const after = () => Promise.all([review.reload(), all.reload()]);
+  const selReview = stage === 'review' ? toReview.find((c) => c.id === open) : undefined;
   const selRow = stage !== 'review' ? all.data?.find((r) => r.id === open) : undefined;
-  const items = stage === 'review' ? review.data ?? [] : rows;
+  const items = stage === 'review' ? toReview : rows;
   return (
     <Page title="Campaigns" icon="megaphone" tone="work">
       <Pipeline label="Campaign stages" stages={stages} value={stage} onChange={(k) => { setStage(k); setOpen(null); }} />
       <Workspace open={!!(selReview || selRow)} onClose={() => setOpen(null)}
-        empty={items.length === 0 ? <div className="pempty"><Empty title={stage === 'review' ? 'Nothing to review' : 'No campaigns here'} hint={stage === 'review' ? 'Campaigns brands send appear here.' : undefined} /></div> : undefined}
-        list={stage === 'review'
-          ? (review.data ?? []).map((c) => <ReviewCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} />)
+        empty={(stage === 'review' ? review.data : all.data) && items.length === 0 ? <div className="pempty"><Empty title={stage === 'review' ? 'Nothing to review' : 'No campaigns here'} hint={stage === 'review' ? 'Campaigns brands send appear here.' : undefined} /></div> : undefined}
+        list={!(stage === 'review' ? review.data : all.data) ? <Skeleton kind="cards" n={4} /> : stage === 'review'
+          ? toReview.map((c) => <ReviewCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} />)
           : rows.map((r) => <RowCard key={r.id} r={r} on={open === r.id} onOpen={() => setOpen(open === r.id ? null : r.id)} />)}
-        detail={selReview ? <ReviewDetail key={selReview.id} c={selReview} onDone={reload} /> : selRow ? <RowDetail r={selRow} /> : null} />
+        detail={selReview ? <ReviewDetail key={selReview.id} c={selReview} after={after} onDecided={() => { const next = toReview.find((x) => x.id !== selReview.id); setOpen(next && window.innerWidth > 1200 ? next.id : null); }} /> : selRow ? <RowDetail r={selRow} /> : null} />
     </Page>
   );
 }

@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ago, compact, date, inr, num } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
 import { safeHref } from '@/lib/safe';
-import { Avatar, Icon, Meter, Pill, RoleBadge } from './ui';
+import { Avatar, Icon, Meter, Pill, RoleBadge, Skeleton } from './ui';
 import { DecisionModal, SuspendModal } from './adminbits';
 
 export type Role = 'creator' | 'brand';
@@ -186,12 +186,12 @@ export function Facts({ x }: { x: Detail }) {
 }
 
 /** Approve, reject, suspend and restore, with their confirmation dialogs. */
-export function useDecisions(x: Detail | null, onDone: () => void) {
+export function useDecisions(x: Detail | null, onDone: () => unknown, onDecided?: () => void) {
   const [act, setAct] = useState<null | 'approve' | 'reject' | 'suspend' | 'restore'>(null);
   const modal = x && act ? (() => {
     const who = { id: x.user.id, role: x.user.role, name: displayName(x) };
     return act === 'approve' || act === 'reject'
-      ? <DecisionModal who={who} mode={act} onClose={() => setAct(null)} onDone={onDone} />
+      ? <DecisionModal who={who} mode={act} onClose={() => setAct(null)} onDone={onDone} onDecided={onDecided} />
       : <SuspendModal who={who} restore={act === 'restore'} onClose={() => setAct(null)} onDone={onDone} />;
   })() : null;
   return { setAct, modal };
@@ -202,7 +202,7 @@ export function useDecisions(x: Detail | null, onDone: () => void) {
 export function PersonPanel({ id, role, onClose, onChanged, compare }: { id: string; role: Role; onClose: () => void; onChanged: () => void; compare?: { on: boolean; toggle: () => void } }) {
   const d = useApi<Detail>(`/admin/users/${id}`);
   const x = d.data && d.data.user.id === id ? d.data : null;
-  const { setAct, modal } = useDecisions(x, () => { d.reload(); onChanged(); });
+  const { setAct, modal } = useDecisions(x, () => { d.reload(); onChanged(); }, onClose);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc);
@@ -214,7 +214,7 @@ export function PersonPanel({ id, role, onClose, onChanged, compare }: { id: str
       <aside className="ppanel" aria-label="Profile preview">
         <div className="pp-grip" aria-hidden="true" />
         <button className="pp-x" onClick={onClose} aria-label="Close"><Icon n="x" /></button>
-        {!x ? <div className="pp-load">{d.error ? <p className="nil">{d.error}</p> : <span className="spin" />}</div> : (
+        {!x ? (d.error ? <div className="pp-load"><p className="nil">{d.error}</p></div> : <Skeleton kind="panel" />) : (
           <div className="pp-in">
             <div className="pp-a">
               <div className="pp-head">

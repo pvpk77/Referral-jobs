@@ -22,7 +22,7 @@ export default function EarningsPage() {
   const e = useApi<Earnings>('/creator/earnings');
   return (
     <Page title="Earnings" icon="receipt" tone="creator">
-      <Async state={e}>{(x) => (
+      <Async state={e} sk="stats">{(x) => (
         <div className="grid g4">
           <Stat label="Ready to withdraw" value={inr(x.availablePaise)} icon="wallet" tone="creator" />
           <Stat label="Being earned on tasks" value={inr(x.pendingPaise)} icon="tasks" />

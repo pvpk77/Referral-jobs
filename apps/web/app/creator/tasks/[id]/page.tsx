@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { date, daysLeft, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Card, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
+import { Async, Card, Icon, Img, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
 import { ShareTools } from '@/components/Share';
 import { BarChart } from '@/components/adminbits';
 import type { Task } from '../../page';
@@ -25,7 +25,7 @@ export default function TaskDetail() {
   const { run, busy } = useAction();
   return (
     <Page title="Task" icon="megaphone" tone="creator" actions={<Link className="btn sec" href="/creator">Back to tasks</Link>}>
-      <Async state={d}>{({ task: t, stats: s }) => {
+      <Async state={d} sk="detail">{({ task: t, stats: s }) => {
         const live = ['assigned', 'in_progress'].includes(t.status);
         const dl = daysLeft(t.deadlineAt);
         const days = s.byDay.slice(-14).map((x) => ({ label: x.day, a: x.clicks, b: x.eligible }));
@@ -54,7 +54,7 @@ export default function TaskDetail() {
                 {(t.brief || t.destination || t.imageUrl) && (
                   <Card title="What to post">
                     <div className="col">
-                      {t.imageUrl && <div className="brief-img"><img src={t.imageUrl} alt="Picture to post" /><a className="btn sec sm" href={t.imageUrl} download={`${t.title.replace(/[^A-Za-z0-9]+/g, '-')}.webp`}><Icon n="download" />Save picture</a></div>}
+                      {t.imageUrl && <div className="brief-img"><Img src={t.imageUrl} alt="Picture to post" /><a className="btn sec sm" href={t.imageUrl} download={`${t.title.replace(/[^A-Za-z0-9]+/g, '-')}.webp`}><Icon n="download" />Save picture</a></div>}
                       {t.brief && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{t.brief}</p>}
                       {t.destination && <div className="row" style={{ gap: 8 }}><Icon n="globe" /><span>Your link opens <b>{t.destination}</b></span></div>}
                     </div>

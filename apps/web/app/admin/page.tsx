@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { compact, inr, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Avatar, Icon } from '@/components/ui';
+import { Avatar, CountUp, Icon, Skeleton } from '@/components/ui';
 import { useMe } from '@/components/Shell';
 
 type Period = 'day' | 'week' | 'month';
@@ -88,9 +88,9 @@ function ViewsChart({ labels, views, visits, period }: { labels: string[]; views
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Real views, ${num(views.reduce((a, b) => a + b, 0))} in this period`} onMouseLeave={() => setHover(null)}>
         <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2E7D5B" stopOpacity=".28" /><stop offset="1" stopColor="#2E7D5B" stopOpacity="0" /></linearGradient></defs>
         {[0, .25, .5, .75, 1].map((f) => <g key={f}><line x1={L} x2={W} y1={y(nice * f)} y2={y(nice * f)} className="vgrid" /><text x={L - 8} y={y(nice * f) + 4} className="vax" textAnchor="end">{compact(nice * f)}</text></g>)}
-        {visits.map((v, i) => <rect key={i} x={L + cw * i + cw * .22} width={cw * .56} y={y(v)} height={Math.max(0, y(0) - y(v))} rx={3} className={`vbar${i === h ? ' on' : ''}`} />)}
+        {visits.map((v, i) => <rect key={i} x={L + cw * i + cw * .22} width={cw * .56} y={y(v)} height={Math.max(0, y(0) - y(v))} rx={3} className={`vbar${i === h ? ' on' : ''}`} style={{ animationDelay: `${i * 35}ms` }} />)}
         <path d={`${smooth} L${pts[n - 1]?.[0] ?? L},${y(0)} L${pts[0]?.[0] ?? L},${y(0)} Z`} fill="url(#vg)" />
-        <path d={smooth} className="vline" />
+        <path d={smooth} className="vline" pathLength={1} />
         {pts[h] && <><line x1={pts[h]![0]} x2={pts[h]![0]} y1={T} y2={y(0)} className="vcur" /><circle cx={pts[h]![0]} cy={pts[h]![1]} r={5} className="vdot" /></>}
         {labels.map((l, i) => (i % every === 0 || i === n - 1) && <text key={i} x={L + cw * (i + 0.5)} y={H - 6} className="vax" textAnchor="middle">{label(l, period)}</text>)}
         {labels.map((_, i) => <rect key={`h${i}`} x={L + cw * i} y={0} width={cw} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />)}
@@ -104,7 +104,7 @@ function Ring2({ parts, label: lb, sub }: { parts: { v: number; c: string }[]; l
   const r = 52, c = 2 * Math.PI * r, total = parts.reduce((a, p) => a + p.v, 0) || 1; let off = 0;
   return (
     <span className="ring2"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r={r} className="r2t" />
-      {parts.map((p, i) => { const len = (p.v / total) * c; const el = <circle key={i} cx="60" cy="60" r={r} stroke={p.c} strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-off} className="r2v" />; off += len; return el; })}
+      {parts.map((p, i) => { const len = (p.v / total) * c; const el = <circle key={i} cx="60" cy="60" r={r} stroke={p.c} strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-off} className="r2v" style={{ animationDelay: `${i * 120}ms` }} />; off += len; return el; })}
     </svg><span><b>{lb}</b><small>{sub}</small></span></span>
   );
 }
@@ -131,17 +131,17 @@ export default function AdminHome() {
         </div>
       </section>
 
-      {!x ? <div className="ov-load"><span className="spin" /></div> : (
+      {!x ? <Skeleton kind="dashboard" /> : (
         <div className="ox-grid">
           <div className="ox-main">
             <section className="ox-kpis">
               {([['earned', 'Platform earned', 'em', inr], ['moneyIn', 'Money in from brands', 'blue', inr], ['views', 'Real views delivered', 'gold', compact], ['campaigns', 'New campaigns', 'violet', num]] as const).map(([k, l, tone, f]) => {
                 const m = x.pulse[k]; return (
                   <div key={k} className={`kpi t-${tone}`}>
-                    <small>{l}</small><b>{f(m.current)}</b><Change m={m} period={period} /><Bars data={m.series ?? []} tone={tone} />
+                    <small>{l}</small><b><CountUp value={m.current} format={f} step={f === inr ? 100 : 1} /></b><Change m={m} period={period} /><Bars data={m.series ?? []} tone={tone} />
                   </div>); })}
               <div className="kpi live">
-                <small>Live right now</small><b>{x.live.running}</b>
+                <small>Live right now</small><b><CountUp value={x.live.running} /></b>
                 <span className="chg flat">Tasks running</span>
                 <span className="kpi-mini"><span><i className="ok" />{x.live.onTrack} on track</span><span><i className={x.live.behind ? 'bad' : ''} />{x.live.behind} behind</span><span><i />{x.pulse.activeCreators.current} creators, {x.pulse.activeBrands.current} brands</span></span>
               </div>

@@ -43,7 +43,7 @@ export function PeopleList({ role }: { role: Role }) {
 
   return (
     <Page title={isC ? 'Creators' : 'Brands'} icon={isC ? 'person' : 'building'} tone={role}>
-      <Async state={list}>{(all) => {
+      <Async state={list} sk="cards">{(all) => {
         const needle = q.trim().toLowerCase();
         const counts = Object.fromEntries(STATUS.map(([s]) => [s, all.filter((u) => (s === 'all' ? inAll(u.status) : u.status === s)).length]));
         const rows = all

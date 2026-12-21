@@ -2010,3 +2010,74 @@ label.btn{cursor:pointer}
 .dcurve-box{min-width:0;width:100%}
 .pscale .hdl.f span{left:auto;right:50%;transform:none;margin-right:-4px}
 .pscale .hdl.t span{left:50%;transform:none;margin-left:-4px}
+
+/* ================= v19: polish (undo, skeletons, blur-up, motion) ================= */
+.toast.undo{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;background:var(--em-0);border-left-color:var(--gold);padding:12px 12px 14px 16px;min-width:min(340px,calc(100vw - 32px))}
+.toast.undo span{flex:1;font-weight:600;font-size:14px;line-height:1.35}
+.toast.undo button{border:0;background:var(--gold);color:var(--em-0);font:inherit;font-weight:750;font-size:13.5px;padding:7px 14px;border-radius:9px;cursor:pointer;flex:none}
+.toast.undo button:hover{filter:brightness(1.06)}
+.undo-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left;animation:undoBar linear forwards}
+@keyframes undoBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.toast{animation:toastIn .32s var(--ease)}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@media (max-width:900px){.toasts{left:12px;right:12px;align-items:stretch}.toast{max-width:none}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.undo-bar{animation:none;opacity:.6}}
+
+/* skeletons */
+.sk{width:100%;animation:skIn .2s ease both}
+@keyframes skIn{from{opacity:0}}
+.sk-b{display:block;flex:none;max-width:100%;background:linear-gradient(90deg,#E9EEEB 0%,#F4F7F5 40%,#E9EEEB 80%);background-size:300% 100%;animation:skShine 1.4s ease-in-out infinite;border-radius:6px}
+@keyframes skShine{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sk-row{display:flex;align-items:center;gap:12px;padding:8px 0}
+.sk-row0{display:flex;align-items:center;gap:12px}
+.sk-col{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.sk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sk-kpi{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sk-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sk-dash{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;max-width:1320px;margin:0 auto}
+.wb-list>.sk,.paylist>.sk{grid-column:1 / -1}
+@media (max-width:1100px){.sk-dash{grid-template-columns:1fr}.sk-side{display:none}}
+@media (max-width:760px){.sk-two{grid-template-columns:1fr}.sk-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.sk-b{animation:none}.sk{animation:none}}
+
+/* blur-up pictures */
+.bu{position:relative;display:inline-block;line-height:0;overflow:hidden;border-radius:10px;background:#E9EEEB;max-width:100%}
+.bu::before{content:'';position:absolute;inset:-12px;background-image:var(--lq);background-size:cover;background-position:center;filter:blur(14px) saturate(1.15);transform:scale(1.05);transition:opacity .45s ease}
+.bu img{position:relative;opacity:0;transition:opacity .45s ease}
+.bu.in img{opacity:1}.bu.in::before{opacity:0}
+.ws-cover .bu{display:block;width:100%;height:100%;border-radius:0}
+.brief .bu{flex:none}.brief .bu img{display:block}
+.brief-img .bu{min-height:120px;min-width:160px}
+.av.pic{position:relative}
+.av.pic .av-i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal}
+.av.pic img{position:relative;opacity:0;transition:opacity .35s ease}
+.av.pic img.in{opacity:1}
+@media (prefers-reduced-motion:reduce){.bu img,.bu::before,.av.pic img{transition:none}}
+
+/* motion: things fill and draw in once, when they arrive; touch and hover answer back */
+@media (prefers-reduced-motion:no-preference){
+  .page{animation:pageIn .34s var(--ease) both}
+  @keyframes pageIn{from{opacity:0;transform:translateY(6px)}}
+  .vline{stroke-dasharray:1;animation:drawLine 1.2s var(--ease) both .15s}
+  @keyframes drawLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  .vbar{transform-box:fill-box;transform-origin:bottom;animation:growY .6s var(--ease) both}
+  .mbars i{transform-origin:bottom;animation:growY .55s var(--ease) both}
+  .mbars i:nth-child(2){animation-delay:40ms}.mbars i:nth-child(3){animation-delay:80ms}.mbars i:nth-child(4){animation-delay:120ms}.mbars i:nth-child(5){animation-delay:160ms}.mbars i:nth-child(6){animation-delay:200ms}.mbars i:nth-child(7){animation-delay:240ms}
+  @keyframes growY{from{transform:scaleY(0)}}
+  .donut .dv,.ring .rv{animation:ringIn 1s var(--ease) both .1s}
+  @keyframes ringIn{from{stroke-dashoffset:var(--c)}}
+  .r2v{animation:segIn .9s var(--ease) both}
+  @keyframes segIn{from{stroke-dasharray:0 400}}
+  .lv-bar i,.meter i{transform-origin:left;animation:fillX .9s var(--ease) both .1s}
+  @keyframes fillX{from{transform:scaleX(0)}}
+  .bar i{animation:barIn 1s var(--ease) both .1s}
+  @keyframes barIn{from{clip-path:inset(0 100% 0 0)}}
+  .wcard:hover,.pcard:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(7,29,22,.35)}
+  .wcard:active,.pcard:active,.plc:active,.ovtp:active,.lvr:active{transform:scale(.985)}
+  .ovtp,.lvr,.plc{transition:transform .16s var(--ease),background .15s}
+  .kpi b,.big{font-variant-numeric:tabular-nums}
+}
+.sk-dash .sk-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:760px){.sk-dash .sk-kpis{grid-template-columns:1fr 1fr}}

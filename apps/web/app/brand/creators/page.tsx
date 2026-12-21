@@ -29,7 +29,7 @@ export default function FindCreators() {
         <button type="button" className={!niche ? 'on' : ''} onClick={() => setNiche('')}>All topics</button>
         {NICHES.map((n) => <button type="button" key={n} className={niche === n ? 'on' : ''} onClick={() => setNiche(niche === n ? '' : n)}>{n}</button>)}
       </div>
-      <Async state={{ ...list, data: rows }}>{(r) => r.length === 0
+      <Async state={{ ...list, data: rows }} sk="cards">{(r) => r.length === 0
         ? <Card><Empty title={saved ? 'No saved creators yet' : 'No creators match'} hint={saved ? 'Tap the heart on a creator to save them for your campaigns.' : 'Try another topic or language.'} /></Card>
         : <><small className="mut">{r.length} verified creator{r.length === 1 ? '' : 's'}</small><div className="cgrid">{r.map((c) => <CreatorTile key={c.id} c={c} onSaved={(s) => mark(c.id, s)} />)}</div></>}
       </Async>

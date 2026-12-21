@@ -1,3 +1,7 @@
+'use client';
+import { useState } from 'react';
+import { ARJUN_LQ } from './arjunLq';
+
 /** Arjun, who built CreatorPayin and walks visitors through it. 3D character art, one WebP per pose. */
 const POSES = {
   wave: [221, 492], point: [588, 1200], phone: [524, 1200], magnify: [469, 1200],
@@ -15,8 +19,12 @@ const SCALE: Partial<Record<Pose, number>> = { laptop: 0.72, cheer: 0.95 };
 export function Arjun({ pose = 'wave', height = 300, eager = false, className = '' }: { pose?: Pose; height?: number; eager?: boolean; className?: string }) {
   const [w, h] = POSES[pose];
   const H = Math.round(height * (SCALE[pose] ?? 1));
+  // A tiny preview fills the box until the full picture arrives, then it is removed.
+  const [ld, setLd] = useState(false);
   return (
-    <img className={`arjun ${className}`} src={`/arjun/${pose}.webp`} width={Math.round((w * H) / h)} height={H}
+    <img className={`arjun${ld ? ' ld' : ' lq'} ${className}`} src={`/arjun/${pose}.webp`} width={Math.round((w * H) / h)} height={H}
+      style={ld ? undefined : { backgroundImage: `url(${ARJUN_LQ[pose]})` }}
+      onLoad={() => setLd(true)} ref={(el) => { if (el?.complete && el.naturalWidth) setLd(true); }}
       alt={SAYS[pose]} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />
   );
 }

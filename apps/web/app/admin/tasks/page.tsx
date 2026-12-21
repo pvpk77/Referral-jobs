@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { compact, daysLeft, inr, num } from '@/lib/format';
 import { useApi, useToast } from '@/lib/hooks';
-import { Avatar, Empty, Icon, Meter, Page, Pill } from '@/components/ui';
+import { Avatar, Empty, Icon, Meter, Page, Pill, Skeleton } from '@/components/ui';
 import type { ListUser } from '@/components/people';
 import { Donut, Pipeline, Section, SplitBar, Traffic, Workspace, useSelected, type Stage } from '@/components/work';
 
@@ -148,8 +148,8 @@ export default function AdminTasks() {
     <Page title="Tasks" icon="tasks" tone="work">
       <Pipeline label="Task stages" stages={stages} value={shown} onChange={(k) => { setStage(k); setOpen(null); }} />
       <Workspace open={!!openTask} onClose={() => setOpen(null)}
-        empty={rows.length === 0 ? <div className="pempty"><Empty title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
-        list={rows.map((t) => <TaskCard key={t.id} t={t} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
+        empty={open_.data && rows.length === 0 ? <div className="pempty"><Empty title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
+        list={!open_.data ? <Skeleton kind="cards" n={4} /> : rows.map((t) => <TaskCard key={t.id} t={t} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
         detail={openTask ? <TaskDetail key={openTask.id} t={openTask} sug={sugs.data?.find((s) => s.taskId === openTask.id)} people={creators.data ?? []} testTools={!!ov.data?.testTools} onChanged={reload} /> : null} />
     </Page>
   );

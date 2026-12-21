@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { date, daysLeft, inr, num, payoutWindow, ordinal } from '@/lib/format';
 import { useAction, useApi, useToast, usePayoutDays } from '@/lib/hooks';
-import { Async, Card, Icon, Page, Pill, Progress, Ring, Steps } from '@/components/ui';
+import { Async, Card, CountUp, Icon, Page, Pill, Progress, Ring, Steps } from '@/components/ui';
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
 
 export interface Task {
@@ -54,10 +54,10 @@ export default function CreatorHome() {
 
   return (
     <Page title="My tasks" icon="tasks" tone="creator">
-      <Async state={earn}>{(e) => (
+      <Async state={earn} sk="block">{(e) => (
         <section className="card hero t-creator" aria-label="Your earnings">
           <div className="hero-top">
-            <div><span className="lbl">Ready to withdraw</span><div className="big">{inr(e.availablePaise)}</div></div>
+            <div><span className="lbl">Ready to withdraw</span><div className="big"><CountUp value={e.availablePaise} format={inr} step={100} /></div></div>
             <div className="col" style={{ alignItems: 'flex-end', gap: 10 }}>
               <span className={`chipnote${win.open ? ' open' : ''}`}><Icon n="clock" />{win.open ? 'Withdrawals are open today' : `Withdrawals open ${date(win.on)}, in ${win.days} ${win.days === 1 ? 'day' : 'days'}`}</span>
               <div className="hero-act">
@@ -73,7 +73,7 @@ export default function CreatorHome() {
           </div>
         </section>)}
       </Async>
-      <Async state={tasks}>{(rows) => {
+      <Async state={tasks} sk="cards">{(rows) => {
         if (rows.length === 0) return <FirstTask />;
         const ready = rows.filter((t) => t.status === 'target_reached');
         const running = rows.filter((t) => RUNNING.includes(t.status));

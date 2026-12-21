@@ -19,7 +19,7 @@ export default function CreatorProfile() {
   useEffect(() => { if (d.data) setC(d.data); }, [d.data]);
   return (
     <Page title="Creator" icon="person" tone="brand" actions={<Link className="btn sec" href="/brand/creators">All creators</Link>}>
-      <Async state={{ ...d, data: c }}>{(x) => (
+      <Async state={{ ...d, data: c }} sk="detail">{(x) => (
         <>
           <section className="card cprof">
             <div className={`cp-band n${(x.niches[0]?.length ?? 0) % 4}`} aria-hidden="true" />

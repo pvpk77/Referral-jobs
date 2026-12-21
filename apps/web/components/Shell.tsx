@@ -1,8 +1,10 @@
 'use client';
+import { installPrefetch } from '@/lib/prefetch';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
+import { clearApiCache } from '@/lib/hooks';
 import type { Me } from '@/lib/hooks';
 import { Avatar, Icon, PageLoading } from './ui';
 import { LogoMark } from './Logo';
@@ -113,7 +115,8 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
   }, [role, router]);
   useEffect(() => { load(); }, [load]);
   useStackedTables(!!me);
-  const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); router.replace('/login'); };
+  useEffect(() => (me ? installPrefetch(me.role) : undefined), [me]);
+  const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); clearApiCache(); router.replace('/login'); };
 
   // Where are we? Used for the breadcrumb and the browser tab title.
   let crumb: string[] = [];

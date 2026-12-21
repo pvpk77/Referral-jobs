@@ -16,7 +16,7 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
   return (
     <div className="page">
       <Back href={role === 'brand' ? '/admin/brands' : '/admin/creators'} label={role === 'brand' ? 'Brands' : 'Creators'} />
-      <Async state={d}>{(x) => {
+      <Async state={d} sk="detail">{(x) => {
         const u = x.user; const name = displayName(x);
         return (
           <>

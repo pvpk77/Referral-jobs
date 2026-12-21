@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { date, daysLeft, inr, num } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
 import { bucket, guide, type BrandCampaign } from '@/lib/brand';
-import { Async, Card, Empty, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
+import { Async, Card, CountUp, Empty, Icon, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
 
 export interface Wallet { balancePaise: number; heldPaise: number; subscription: null | { plan: string; expiresAt: string; campaignsUsed: number; campaignLimit: number | null; campaignsLeft: number | null }; transactions: { id: string; kind: string; at: string; amountPaise: number; note?: string | null }[] }
 
@@ -32,13 +32,13 @@ export default function BrandHome() {
 
   return (
     <Page title="Dashboard" icon="home" tone="brand" actions={<Link className="btn" href="/brand/campaigns/new"><Icon n="plus" />New campaign</Link>}>
-      <Async state={wallet}>{(w) => {
+      <Async state={wallet} sk="stats">{(w) => {
         const days = w.subscription ? Math.ceil((new Date(w.subscription.expiresAt).getTime() - Date.now()) / 86400_000) : null;
         return (
           <>
             <section className="card hero t-brand" aria-label="Wallet">
               <div className="hero-top">
-                <div><span className="lbl">Wallet</span><div className="big">{inr(w.balancePaise + w.heldPaise)}</div></div>
+                <div><span className="lbl">Wallet</span><div className="big"><CountUp value={w.balancePaise + w.heldPaise} format={inr} step={100} /></div></div>
                 <div className="hero-act"><Link className="btn w" href="/brand/plans">{w.subscription ? 'Add credit' : 'Choose a plan'}</Link><Link className="btn ghost" href="/brand/plans#history">Wallet history</Link></div>
               </div>
               <div className="minis">
@@ -51,7 +51,7 @@ export default function BrandHome() {
             {days !== null && days <= 14 && <div className="note warn">Your {w.subscription!.plan} plan ends on {date(w.subscription!.expiresAt)} ({days <= 0 ? 'today' : `in ${days} ${days === 1 ? 'day' : 'days'}`}). <Link href="/brand/plans" className="strong">Renew or upgrade</Link></div>}
           </>);
       }}</Async>
-      <Async state={camps}>{(rows) => {
+      <Async state={camps} sk="cards">{(rows) => {
         const running = rows.filter((c) => bucket(c) === 'running');
         const review = rows.filter((c) => bucket(c) === 'review');
         const finished = rows.filter((c) => bucket(c) === 'finished');

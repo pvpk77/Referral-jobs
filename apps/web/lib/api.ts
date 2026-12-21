@@ -2,9 +2,14 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
+/** While the page is closing, pending requests are sent with keepalive so they still arrive. */
+let closing = false;
+export const setClosing = (v: boolean) => { closing = v; };
+
 /** Calls the API through the same-origin /api proxy so the session cookie is sent automatically. */
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
+    keepalive: closing,
     method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
     headers: init.body !== undefined ? { 'content-type': 'application/json' } : undefined,
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,

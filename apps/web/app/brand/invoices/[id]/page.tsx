@@ -11,7 +11,7 @@ export default function InvoicePage() {
   return (
     <Page title="Invoice" sub="Print this page or choose Save as PDF in the print window."
       actions={<div className="row noprint"><Link className="btn sec" href="/brand/invoices">All invoices</Link><button className="btn" onClick={() => window.print()}>Print or save PDF</button></div>}>
-      <Async state={inv}>{(i) => <InvoiceView i={i} />}</Async>
+      <Async state={inv} sk="detail">{(i) => <InvoiceView i={i} />}</Async>
     </Page>
   );
 }

@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ago, inr, num } from '@/lib/format';
-import { useAction, useApi } from '@/lib/hooks';
-import { Avatar, Empty, Icon, Meter, Page } from '@/components/ui';
+import { useApi, useDeferred } from '@/lib/hooks';
+import { Avatar, Empty, Icon, Meter, Page, Skeleton } from '@/components/ui';
 import type { ListUser } from '@/components/people';
 import { Donut, Section, SplitBar, Traffic, Workspace, useSelected } from '@/components/work';
 
@@ -33,14 +33,16 @@ function ClaimCard({ c, on, onOpen, pic }: { c: Claim; on: boolean; onOpen: () =
   );
 }
 
-function ClaimDetail({ c, pic, onDone }: { c: Claim; pic?: string | null; onDone: () => void }) {
+function ClaimDetail({ c, pic, onDecided, after }: { c: Claim; pic?: string | null; onDecided: () => void; after: () => unknown }) {
   const [mode, setMode] = useState<'approve' | 'reject'>('approve');
   const [reason, setReason] = useState(''); const [invalid, setInvalid] = useState(false);
-  const { run, busy } = useAction();
+  const { defer } = useDeferred();
   const q = c.quote;
-  const decide = async () => {
+  // The card leaves at once; the decision is sent after the Undo window.
+  const decide = () => {
     const body = mode === 'approve' ? { decision: 'approve' } : { decision: 'reject', reason, invalidTraffic: invalid };
-    if (await run(() => api(`/admin/claims/${c.id}/decision`, { body }), mode === 'approve' ? 'Claim approved. The reward is in the creator\'s wallet.' : 'Claim rejected')) onDone();
+    defer({ id: c.id, label: mode === 'approve' ? `Approved ${c.creator}'s claim, ${inr(q.rewardPaise)}` : `Rejected ${c.creator}'s claim`, commit: () => api(`/admin/claims/${c.id}/decision`, { body }), after });
+    onDecided();
   };
   return (
     <div className="ws"><div className="ws-in">
@@ -76,14 +78,14 @@ function ClaimDetail({ c, pic, onDone }: { c: Claim; pic?: string | null; onDone
               {mode === 'approve' ? (
                 <div className="decide-in">
                   <p style={{ margin: 0, fontSize: 14 }}><b>{c.creator}</b> gets <b>{inr(q.rewardPaise)}</b> in their wallet. <b>{c.brand ?? 'The brand'}</b> pays <b>{inr(q.chargePaise)}</b> and gets <b>{inr(q.refundPaise)}</b> back.</p>
-                  <button className="btn bigbtn" disabled={busy} onClick={decide}><Icon n="check" />Approve and pay</button>
+                  <button className="btn bigbtn" onClick={decide}><Icon n="check" />Approve and pay</button>
                 </div>
               ) : (
                 <div className="decide-in">
                   <label><span className="lbl2">Reason</span><textarea className="in" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What did you find?" /></label>
                   <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}><input type="checkbox" checked={invalid} onChange={(e) => setInvalid(e.target.checked)} style={{ marginTop: 3 }} /><span style={{ fontSize: 13.5 }}>The traffic was not real. Lowers {c.creator}&apos;s reliability by 15.</span></label>
                   <small className="mut">The brand gets its full {inr(q.chargePaise + q.refundPaise)} back and the creator earns nothing.</small>
-                  <button className="btn danger bigbtn" disabled={busy || !reason.trim()} onClick={decide}>Reject claim</button>
+                  <button className="btn danger bigbtn" disabled={!reason.trim()} onClick={decide}>Reject claim</button>
                 </div>)}
             </div>
           </Section>
@@ -98,7 +100,8 @@ export default function Claims() {
   const creators = useApi<ListUser[]>('/admin/users?role=creator');
   const pics = useMemo(() => new Map((creators.data ?? []).map((p) => [p.id, p.avatarUrl])), [creators.data]);
   const [open, setOpen] = useSelected();
-  const rows = list.data ?? [];
+  const { hidden } = useDeferred();
+  const rows = (list.data ?? []).filter((c) => !hidden.has(c.id));
   // On a wide screen, start with the oldest claim open: checking claims is the whole job of this page.
   useEffect(() => { if (!open && rows.length && window.innerWidth > 1200) setOpen(rows[0]!.id); }, [rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const sel = rows.find((c) => c.id === open);
@@ -114,8 +117,9 @@ export default function Claims() {
         </div>)}
       <Workspace open={!!sel} onClose={() => setOpen(null)}
         empty={list.data && rows.length === 0 ? <div className="pempty"><Empty title="No claims waiting" hint="Claims appear when a creator reaches the target or a task passes its deadline." /></div> : undefined}
-        list={rows.map((c) => <ClaimCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} pic={pics.get(c.creatorId)} />)}
-        detail={sel ? <ClaimDetail key={sel.id} c={sel} pic={pics.get(sel.creatorId)} onDone={() => { list.reload(); setOpen(null); }} /> : null} />
+        list={!list.data ? <Skeleton kind="cards" n={4} /> : rows.map((c) => <ClaimCard key={c.id} c={c} on={open === c.id} onOpen={() => setOpen(open === c.id ? null : c.id)} pic={pics.get(c.creatorId)} />)}
+        detail={sel ? <ClaimDetail key={sel.id} c={sel} pic={pics.get(sel.creatorId)} after={list.reload}
+          onDecided={() => { const next = rows.find((r) => r.id !== sel.id); setOpen(next && window.innerWidth > 1200 ? next.id : null); }} /> : null} />
     </Page>
   );
 }

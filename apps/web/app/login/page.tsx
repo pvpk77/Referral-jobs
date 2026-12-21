@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError, errorText } from '@/lib/api';
+import { clearApiCache } from '@/lib/hooks';
 import { AuthFrame } from '@/components/AuthFrame';
 import { Field, Icon, PasswordInput } from '@/components/ui';
 import { CodeStep } from '@/components/CodeStep';
@@ -21,7 +22,7 @@ export default function Login() {
     setBusy(true); setError(''); setState('');
     try {
       const { user } = await api<{ user: { role: string } }>('/auth/login', { body: { email, password } });
-      router.replace(`/${user.role}`);
+      clearApiCache(); router.replace(`/${user.role}`);
     } catch (err) {
       setError(errorText(err)); setBusy(false);
       if (err instanceof ApiError && err.code === 'email_unverified') {

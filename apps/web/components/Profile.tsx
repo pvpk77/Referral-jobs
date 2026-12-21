@@ -22,7 +22,7 @@ export function ProfilePage() {
   const p = useApi<P>('/me/profile');
   return (
     <Page title="Profile" icon={p.data?.role === 'brand' ? 'building' : 'person'} tone={p.data?.role === 'brand' ? 'brand' : 'creator'}>
-      <Async state={p}>{(d) => <Form key={d.email} d={d} reload={p.reload} />}</Async>
+      <Async state={p} sk="detail">{(d) => <Form key={d.email} d={d} reload={p.reload} />}</Async>
     </Page>
   );
 }

@@ -29,7 +29,7 @@ export default function PlansPage() {
 
   return (
     <Page title="Plan and wallet" icon="wallet" tone="brand">
-      <Async state={wallet}>{(w) => (
+      <Async state={wallet} sk="block">{(w) => (
         <section className="card hero t-brand" aria-label="Wallet">
           <div className="hero-top">
             <div><span className="lbl">Wallet</span><div className="big">{inr(w.balancePaise + (w.heldPaise ?? 0))}</div>{(w.heldPaise ?? 0) > 0 && <div className="lbl" style={{ marginTop: 4 }}>{inr(w.heldPaise ?? 0)} reserved for running campaigns, {inr(w.balancePaise)} free</div>}</div>
@@ -41,7 +41,7 @@ export default function PlansPage() {
           </div>
         </section>)}
       </Async>
-      <Async state={plans}>{(p) => (
+      <Async state={plans} sk="cards">{(p) => (
         <Async state={wallet}>{(w) => {
           const cur = w.subscription ? p.plans.find((x) => x.name === w.subscription!.plan) : null;
           const sorted = [...p.plans].sort((a, b) => a.pricePaise - b.pricePaise);

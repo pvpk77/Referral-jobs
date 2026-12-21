@@ -1,7 +1,7 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { useApi } from '@/lib/hooks';
+import { useApi, useDeferred } from '@/lib/hooks';
 import { Async, Empty, Icon, Page } from '@/components/ui';
 import { PersonCard, PersonPanel, type ListUser } from '@/components/people';
 
@@ -19,10 +19,11 @@ export default function Registrations() {
     router.replace(u.pathname + u.search, { scroll: false });
   }, [router]);
   const close = useCallback(() => setOpen(null), [setOpen]);
+  const { hidden } = useDeferred();
   return (
     <Page title="Registrations" icon="inbox">
-      <Async state={list}>{(raw) => {
-        const all = raw.filter((u) => u.emailVerified);
+      <Async state={list} sk="cards">{(raw) => {
+        const all = raw.filter((u) => u.emailVerified && !hidden.has(u.id));
         const sent = all.filter((u) => u.submittedAt).sort((a, b) => +new Date(a.submittedAt!) - +new Date(b.submittedAt!));
         const browsing = all.filter((u) => !u.submittedAt);
         const needle = q.trim().toLowerCase();

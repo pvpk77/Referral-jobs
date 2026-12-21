@@ -41,7 +41,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
     <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'}>
       <div className="grid g2" style={{ alignItems: 'start' }}>
         <Card title={role === 'creator' ? 'Request a payout' : 'Request a refund'}>
-          <Async state={reds}>{(r) => {
+          <Async state={reds} sk="block">{(r) => {
             const short = Math.max(0, r.minPaise - available);
             const amt = amount ? rupeesToPaise(amount) : 0;
             const bad = amt > 0 && (amt < r.minPaise || amt > available);

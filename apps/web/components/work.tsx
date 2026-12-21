@@ -4,8 +4,8 @@
  * a stage pipeline that doubles as the filter, a list + detail workspace, and small visuals.
  */
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, type ReactNode } from 'react';
-import { Icon } from './ui';
+import { useCallback, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { Icon, Skeleton } from './ui';
 import { BarChart } from './adminbits';
 import { useApi } from '@/lib/hooks';
 import { num } from '@/lib/format';
@@ -68,7 +68,7 @@ export function Donut({ pct, size = 64, tone }: { pct: number; size?: number; to
   const t = tone ?? (v >= 100 ? 'ok' : v >= 30 ? 'warn' : 'bad');
   return (
     <span className={`donut d-${t}`} style={{ width: size, height: size }} aria-label={`${Math.round(v)} percent`}>
-      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={r} className="dt" /><circle cx="32" cy="32" r={r} className="dv" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} /></svg>
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={r} className="dt" /><circle cx="32" cy="32" r={r} className="dv" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ '--c': c } as CSSProperties} /></svg>
       <b>{Math.round(v)}<small>%</small></b>
     </span>
   );
@@ -113,7 +113,7 @@ const WHY: [string, string, string][] = [['eligible', 'Counted', 'ok'], ['duplic
 /** Daily chart, where every visit went, and a warning when most views arrived on one day. */
 export function Traffic({ taskId }: { taskId: string }) {
   const s = useApi<TaskStats>(`/admin/tasks/${taskId}/stats`);
-  if (!s.data) return <div className="ws-box" style={{ minHeight: 120, display: 'grid', placeItems: 'center' }}><span className="spin" /></div>;
+  if (!s.data) return <Skeleton kind="block" />;
   const d = s.data;
   const peak = d.byDay.length > 0 && d.eligibleViews > 50 && Math.max(...d.byDay.map((x) => x.eligible)) > 0.6 * d.eligibleViews;
   const total = Object.values(d.reasons).reduce((a, b) => a + b, 0);

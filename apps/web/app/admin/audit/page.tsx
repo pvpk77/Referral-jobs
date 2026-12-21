@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { inr, num } from '@/lib/format';
-import { Avatar, Icon, Loading } from '@/components/ui';
+import { Avatar, Icon, Loading, Skeleton } from '@/components/ui';
 import { describeAction } from '@/components/adminbits';
 import { formatSetting, settingName as sName } from '@/components/settingsMeta';
 
@@ -152,7 +152,7 @@ function Audit() {
       <div className={`aux-grid${sel ? ' open' : ''}`}>
         <div className="aux-list">
           {error && <div className="aux-empty"><b>Could not load the log</b><span>{error}</span></div>}
-          {!feed && !error && <Loading />}
+          {!feed && !error && <Skeleton kind="list" n={8} />}
           {feed && feed.items.length === 0 && (
             <div className="aux-empty"><Icon n="search" /><b>{filtered ? 'Nothing matches these filters' : 'Nothing recorded yet'}</b>
               {filtered && <button className="btn sm sec" onClick={() => { setQ(''); router.replace('/admin/audit', { scroll: false }); }}>Clear filters</button>}</div>)}

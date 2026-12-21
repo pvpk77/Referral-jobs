@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { inr } from '@/lib/format';
-import { useAction } from '@/lib/hooks';
+import { useAction, useDeferred } from '@/lib/hooks';
 import { Avatar, Field, Icon, Modal, RoleBadge } from './ui';
 
 export const profileHref = (role: string, id: string) => `/admin/${role === 'brand' ? 'brands' : 'creators'}/${id}`;
@@ -34,23 +34,29 @@ export function Confirm({ title, children, confirm, danger, busy, onYes, onClose
 export interface PersonRef { id: string; role: 'creator' | 'brand'; name: string; status?: string }
 
 /** Approve or reject a waiting registration. Used from the inbox and from the profile. */
-export function DecisionModal({ who, mode, onClose, onDone }: { who: PersonRef; mode: 'approve' | 'reject'; onClose: () => void; onDone: () => void }) {
+export function DecisionModal({ who, mode, onClose, onDone, onDecided }: { who: PersonRef; mode: 'approve' | 'reject'; onClose: () => void; onDone: () => unknown; onDecided?: () => void }) {
   const [reason, setReason] = useState(''); const [strength, setStrength] = useState('60');
-  const { run, busy } = useAction();
+  const { defer } = useDeferred();
   const ok = mode === 'approve';
+  // The modal closes at once; the decision is sent after the Undo window.
+  const decide = () => {
+    const r = reason; const st = Number(strength);
+    defer({
+      id: who.id, label: ok ? `${who.name} approved` : `${who.name} rejected`, after: onDone,
+      commit: async () => {
+        await api(`/admin/users/${who.id}/decision`, { body: { decision: mode, reason: r || undefined } });
+        if (ok && who.role === 'creator') await api(`/admin/creators/${who.id}/profile-strength`, { method: 'PUT', body: { strength: st } });
+      },
+    });
+    onClose(); onDecided?.();
+  };
   return (
     <Modal title={`${ok ? 'Approve' : 'Reject'} ${who.name}`} onClose={onClose}>
       <PersonLink id={null} role={who.role} name={who.name} badge size={44} />
       {ok && who.role === 'creator' && <Field label="Profile strength (0 to 100)" hint="Your score after checking their channels. Higher scores are suggested for tasks first."><input className="in" type="number" min={0} max={100} value={strength} onChange={(e) => setStrength(e.target.value)} /></Field>}
       {!ok && <Field label="Reason" hint="Saved in the audit log."><textarea className="in" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
       <div className="row"><div className="sp" /><button className="btn sec" onClick={onClose}>Cancel</button>
-        <button className={ok ? 'btn' : 'btn danger'} disabled={busy || (!ok && !reason.trim())} onClick={async () => {
-          const done = await run(async () => {
-            await api(`/admin/users/${who.id}/decision`, { body: { decision: mode, reason: reason || undefined } });
-            if (ok && who.role === 'creator') await api(`/admin/creators/${who.id}/profile-strength`, { method: 'PUT', body: { strength: Number(strength) } });
-          }, ok ? `${who.name} approved` : `${who.name} rejected`);
-          if (done) { onDone(); onClose(); }
-        }}>{ok ? 'Approve' : 'Reject'}</button></div>
+        <button className={ok ? 'btn' : 'btn danger'} disabled={!ok && !reason.trim()} onClick={decide}>{ok ? 'Approve' : 'Reject'}</button></div>
     </Modal>
   );
 }

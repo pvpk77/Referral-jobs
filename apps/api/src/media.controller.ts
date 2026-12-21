@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -46,12 +46,21 @@ export class MediaController {
     return { key, url: `/api/media/${key}` };
   }
 
-  /** Keys are random, so pictures can be served without signing in, cached for a year. */
+  /** Keys are random, so pictures can be served without signing in, cached for a year.
+   *  `?lq=1` gives a tiny blurred preview (about 1 KB) that shows while the full picture loads. */
   @Public() @Get('media/:key')
-  async media(@Param('key') key: string, @Res() reply: FastifyReply) {
+  async media(@Param('key') key: string, @Query('lq') lq: string | undefined, @Res() reply: FastifyReply) {
     if (!KEY.test(key)) throw new NotFoundException();
     try {
-      const buf = await readFile(join(DIR(), key));
+      let buf: Buffer;
+      if (lq) {
+        const small = join(DIR(), `lq-${key}`);
+        buf = await readFile(small).catch(async () => {
+          const made = await sharp(await readFile(join(DIR(), key))).resize(24, 24, { fit: 'inside' }).webp({ quality: 40 }).toBuffer();
+          await writeFile(small, made).catch(() => {});
+          return made;
+        });
+      } else buf = await readFile(join(DIR(), key));
       reply.header('content-type', 'image/webp').header('cache-control', 'public, max-age=31536000, immutable').send(buf);
     } catch { throw new NotFoundException(); }
   }

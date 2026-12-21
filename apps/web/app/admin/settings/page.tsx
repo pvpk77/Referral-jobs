@@ -43,7 +43,7 @@ export default function Settings() {
   const v = useApi<View>('/admin/settings/view');
   return (
     <div className="page stx">
-      <Async state={v}>{(d) => <Editor d={d} reload={v.reload} />}</Async>
+      <Async state={v} sk="detail">{(d) => <Editor d={d} reload={v.reload} />}</Async>
     </div>
   );
 }
@@ -368,7 +368,7 @@ function Plans() {
     if (await run(() => api('/admin/plans', { body: { id: x.id, name: x.name.trim(), pricePaise: Math.round(parseFloat(x.price) * 100), validityMonths: Number(x.months), campaignLimit: x.limit ? Number(x.limit) : null, active: x.active } }), 'Plan saved')) { setEdit(null); p.reload(); }
   };
   return (
-    <Async state={p}>{(plans) => (
+    <Async state={p} sk="block">{(plans) => (
       <div className="plx">
         {plans.map((x) => edit === x.id
           ? <PlanForm key={x.id} init={{ id: x.id, name: x.name, price: String(x.pricePaise / 100), months: String(x.validityMonths), limit: x.campaignLimit ? String(x.campaignLimit) : '', active: x.active }} busy={busy} onCancel={() => setEdit(null)} onSave={save} />
