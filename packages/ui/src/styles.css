@@ -1189,3 +1189,47 @@ label.btn{cursor:pointer}
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}.pcard{min-width:0}
 @media (max-width:520px){.pgrid{grid-template-columns:minmax(0,1fr)}.pc-figs .fig+.fig{padding-left:8px}.fig.strong b{font-size:18px}}
 .ppanel .mstrip{background:#F5F9F7;border:0;box-shadow:none}
+
+/* v14 compare creators */
+.btn.gold{background:var(--gold);color:#1B1200;border-color:var(--gold)}.btn.gold:hover{background:#F0B347}.btn.gold:disabled{opacity:.5}
+.cmpbtn.on{background:var(--em-1);color:#fff;border-color:var(--em-1)}
+.pcard.picking{padding-left:18px}
+.pick{position:absolute;top:14px;left:14px;width:24px;height:24px;border-radius:50%;border:2px solid #B8C9C1;background:#fff;display:grid;place-items:center;z-index:1;transition:all .15s}
+.pick svg{width:14px;height:14px}
+.pcard.picking .pc-top{padding-left:22px}
+.pcard.picked{border-color:var(--em-3);box-shadow:0 0 0 3px rgba(46,125,91,.18)}
+.pcard.picked .pick{background:var(--em-2);border-color:var(--em-2);color:#fff}
+.cmpbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 14px;border-radius:99px;background:#0C2A20;color:#E9F4EF;box-shadow:0 20px 40px -14px rgba(0,0,0,.5);animation:pop .3s var(--ease);max-width:calc(100% - 24px)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,10px)}}
+.cb-avs{display:flex}.cb-avs span{margin-left:-8px;border-radius:50%;box-shadow:0 0 0 2px #0C2A20}.cb-avs span:first-child{margin-left:0}
+.cb-avs .av .g{display:none}
+.cb-t{font-weight:600;font-size:14px;white-space:nowrap}
+.cmpbar .linkbtn{color:#A9C2B8}
+.cmp-back{position:fixed;inset:0;z-index:70;background:rgba(7,29,22,.5);display:grid;place-items:center;padding:24px;animation:fade .2s}
+.cmp{background:var(--s1);border-radius:20px;width:min(1100px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-shadow:0 40px 80px -30px rgba(0,0,0,.5);animation:pop2 .3s var(--ease)}
+@keyframes pop2{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.cmp-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line-2)}
+.cmp-head h2{font-family:var(--f-d);font-weight:600;font-size:22px;margin:0;letter-spacing:-.02em}
+.cmp-scroll{overflow:auto}
+.cmp-t{border-collapse:separate;border-spacing:0;width:100%;min-width:calc(170px + var(--n) * 190px)}
+.cmp-t th,.cmp-t td{padding:12px 16px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle;font-size:14.5px}
+.cmp-t td{font-weight:600;font-variant-numeric:tabular-nums;position:relative}
+.cm-lab{position:sticky;left:0;background:var(--s1);z-index:1;width:170px;color:var(--mut);font-weight:600;font-size:13px}
+.cmp-t thead th{position:sticky;top:0;background:var(--s1);z-index:2;border-bottom:1px solid var(--line)}
+.cmp-t thead .cm-lab{z-index:3}
+.cm-who{display:flex;flex-direction:column;align-items:flex-start;gap:4px;position:relative;padding-top:2px}
+.cm-who b{font-size:15.5px;margin-top:6px}.cm-who small{color:var(--mut);font-weight:500}
+.cm-rm{position:absolute;top:0;right:0;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center;cursor:pointer;color:var(--mut)}.cm-rm:hover{color:var(--bad)}.cm-rm svg{width:14px;height:14px}
+.cmp-t td.win{background:linear-gradient(90deg,rgba(94,190,151,.16),rgba(94,190,151,.04));color:var(--em-1)}
+.cm-best{margin-left:8px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--em-2);color:#fff;vertical-align:2px}
+.cm-meter{display:flex;align-items:center;gap:8px}.cm-meter .meter{width:70px}
+.cmp-t tbody tr:last-child th,.cmp-t tbody tr:last-child td{border-bottom:0}
+@media (max-width:700px){
+  .cmp-back{padding:0;place-items:end stretch}.cmp{border-radius:20px 20px 0 0;max-height:92vh;width:100%}
+  .cmp-t{min-width:calc(120px + var(--n) * 150px)}.cm-lab{width:120px;font-size:12px}.cmp-t th,.cmp-t td{padding:10px 12px;font-size:13.5px}
+  .cmpbar{bottom:80px;gap:10px}.cb-t{font-size:13px}
+}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
+.btn.sec.cmpbtn.on,.btn.sec.cmpbtn.on:hover{background:var(--em-1);color:#fff;border-color:var(--em-1)}
+.cmpbar .btn{white-space:nowrap}
+.pwrap.with-bar{padding-bottom:96px}@media (max-width:700px){.pwrap.with-bar{padding-bottom:150px}}

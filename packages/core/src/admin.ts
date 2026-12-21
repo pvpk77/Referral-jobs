@@ -181,6 +181,7 @@ export async function listUsers(pool: Pool, admin: SessionUser, role?: 'creator'
             (select coalesce(sum(cl.reward_paise), 0) from claims cl where cl.creator_id = u.id and cl.status = 'approved') as earned,
             (select count(*) from task_assignments a where a.creator_id = u.id and a.status = 'active') as active_tasks,
             (select count(*) from task_assignments a where a.creator_id = u.id) as all_tasks,
+            (select coalesce(sum(t.eligible_views), 0) from task_assignments a join tasks t on t.id = a.task_id where a.creator_id = u.id) as delivered,
             (select balance_paise from accounts k where k.owner_user_id = u.id and k.kind = 'brand_wallet') as wallet,
             (select coalesce(sum(k.balance_paise), 0) from accounts k join campaigns c on c.id = k.campaign_id where k.kind = 'campaign_hold' and c.brand_id = u.id) as held,
             (select coalesce(sum(cl.charge_paise), 0) from claims cl join tasks t on t.id = cl.task_id join campaigns c on c.id = t.campaign_id where c.brand_id = u.id and cl.status = 'approved') as spent,
@@ -197,7 +198,7 @@ export async function listUsers(pool: Pool, admin: SessionUser, role?: 'creator'
     city: (x.city as string | null) ?? null, reliability: (x.reliability_score as number | null) ?? null, strength: (x.profile_strength as number | null) ?? null,
     niches: (x.niches as string[] | null) ?? [], languages: (x.languages as string[] | null) ?? [], avgViews: (x.avg_views as number | null) ?? null, followers: Number(x.followers ?? 0), listed: x.listed !== false,
     businessType: (x.business_type as string | null) ?? null,
-    earnedPaise: Number(x.earned), activeTasks: Number(x.active_tasks), allTasks: Number(x.all_tasks), walletPaise: x.wallet === null ? null : Number(x.wallet), heldPaise: Number(x.held), spentPaise: Number(x.spent),
+    earnedPaise: Number(x.earned), activeTasks: Number(x.active_tasks), allTasks: Number(x.all_tasks), deliveredViews: Number(x.delivered), walletPaise: x.wallet === null ? null : Number(x.wallet), heldPaise: Number(x.held), spentPaise: Number(x.spent),
     campaigns: Number(x.campaigns), running: Number(x.running), plan: (x.plan as string | null) ?? null,
   }));
 }

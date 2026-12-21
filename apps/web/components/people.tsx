@@ -15,7 +15,7 @@ export type Role = 'creator' | 'brand';
 export interface ListUser {
   id: string; role: Role; email: string; name: string; contact: string; status: string; createdAt: string; lastLogin: string | null; submittedAt: string | null; avatarUrl: string | null;
   city: string | null; reliability: number | null; strength: number | null; niches: string[]; languages: string[]; avgViews: number | null; followers: number; listed: boolean;
-  businessType: string | null; earnedPaise: number; activeTasks: number; allTasks: number; walletPaise: number | null; heldPaise: number; spentPaise: number; campaigns: number; running: number; plan: string | null;
+  businessType: string | null; earnedPaise: number; activeTasks: number; allTasks: number; deliveredViews: number; walletPaise: number | null; heldPaise: number; spentPaise: number; campaigns: number; running: number; plan: string | null;
 }
 export type Channel = { platform?: string; url: string; followers?: number };
 export type Payout = null | { method: 'upi'; upiId: string } | { method: 'bank'; accountName: string; accountNumber: string; ifsc: string; bankName?: string };
@@ -59,11 +59,12 @@ function Fig({ v, l, strong }: { v: ReactNode; l: string; strong?: boolean }) {
 
 /* ---------------------------------------------------------------- cards */
 
-export function PersonCard({ u, on, onOpen }: { u: ListUser; on: boolean; onOpen: () => void }) {
+export function PersonCard({ u, on, onOpen, picking, picked }: { u: ListUser; on: boolean; onOpen: () => void; picking?: boolean; picked?: boolean }) {
   const isC = u.role === 'creator';
   const note = standing(u.status, u.submittedAt);
   return (
-    <button type="button" className={`pcard st-${u.status}${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
+    <button type="button" className={`pcard st-${u.status}${on ? ' on' : ''}${picking ? ' picking' : ''}${picked ? ' picked' : ''}`} onClick={onOpen} aria-pressed={picking ? !!picked : on}>
+      {picking && <span className="pick" aria-hidden="true">{picked && <Icon n="check" />}</span>}
       <span className="pc-top">
         <Avatar role={u.role} name={u.name} size={52} src={u.avatarUrl} />
         <span className="pc-id">
@@ -198,7 +199,7 @@ export function useDecisions(x: Detail | null, onDone: () => void) {
 
 /* ---------------------------------------------------------------- preview panel */
 
-export function PersonPanel({ id, role, onClose, onChanged }: { id: string; role: Role; onClose: () => void; onChanged: () => void }) {
+export function PersonPanel({ id, role, onClose, onChanged, compare }: { id: string; role: Role; onClose: () => void; onChanged: () => void; compare?: { on: boolean; toggle: () => void } }) {
   const d = useApi<Detail>(`/admin/users/${id}`);
   const x = d.data && d.data.user.id === id ? d.data : null;
   const { setAct, modal } = useDecisions(x, () => { d.reload(); onChanged(); });
@@ -238,11 +239,69 @@ export function PersonPanel({ id, role, onClose, onChanged }: { id: string; role
             </section>
             <div className="pp-foot">
               <Link href={href} className="btn">Open full profile</Link>
+              {compare && <button className="btn sec" onClick={compare.toggle}><Icon n={compare.on ? 'check' : 'layers'} />{compare.on ? 'In compare' : 'Compare'}</button>}
               {x.user.status === 'approved' && <button className="btn sec dangertext" onClick={() => setAct('suspend')}>Suspend</button>}
             </div>
           </div>)}
       </aside>
       {modal}
     </>
+  );
+}
+
+/* ---------------------------------------------------------------- compare */
+
+type Row = { label: string; get: (u: ListUser) => number | null; show: (u: ListUser) => ReactNode; best?: 'high' | 'low' };
+const pctPer100 = (u: ListUser) => (u.followers && u.avgViews ? (u.avgViews * 100) / u.followers : null);
+const ROWS: Row[] = [
+  { label: 'Followers', get: (u) => u.followers || null, show: (u) => (u.followers ? compact(u.followers) : '—'), best: 'high' },
+  { label: 'Average views a post', get: (u) => u.avgViews, show: (u) => (u.avgViews ? compact(u.avgViews) : '—'), best: 'high' },
+  { label: 'Views per 100 followers', get: pctPer100, show: (u) => { const v = pctPer100(u); return v === null ? '—' : v.toFixed(1); }, best: 'high' },
+  { label: 'Reliability', get: (u) => u.reliability, show: (u) => (u.reliability === null ? '—' : <span className="cm-meter"><Meter pct={u.reliability} />{u.reliability}</span>), best: 'high' },
+  { label: 'Profile strength', get: (u) => u.strength, show: (u) => (u.strength === null ? '—' : `${u.strength}/100`), best: 'high' },
+  { label: 'Tasks taken', get: (u) => u.allTasks, show: (u) => num(u.allTasks), best: 'high' },
+  { label: 'Working on now', get: (u) => u.activeTasks, show: (u) => num(u.activeTasks), best: 'low' },
+  { label: 'Views delivered', get: (u) => u.deliveredViews, show: (u) => compact(u.deliveredViews), best: 'high' },
+  { label: 'Earned', get: (u) => u.earnedPaise, show: (u) => inr(u.earnedPaise), best: 'high' },
+];
+
+export function Compare({ people, onRemove, onClose, onOpen }: { people: ListUser[]; onRemove: (id: string) => void; onClose: () => void; onOpen: (id: string) => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const bestOf = (r: Row) => {
+    const vals = people.map(r.get).filter((v): v is number => v !== null);
+    if (vals.length < 2 || new Set(vals).size < 2) return null;
+    return r.best === 'low' ? Math.min(...vals) : Math.max(...vals);
+  };
+  return (
+    <div className="cmp-back" onClick={onClose}>
+      <div className="cmp" role="dialog" aria-modal="true" aria-label="Compare creators" onClick={(e) => e.stopPropagation()}>
+        <div className="cmp-head"><h2>Compare creators</h2><button className="pp-x" style={{ position: 'static' }} onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
+        <div className="cmp-scroll">
+          <table className="cmp-t" style={{ ['--n' as string]: people.length }}>
+            <thead><tr><th className="cm-lab" />{people.map((u) => (
+              <th key={u.id}>
+                <div className="cm-who">
+                  <button className="cm-rm" onClick={() => onRemove(u.id)} aria-label={`Remove ${u.name}`}><Icon n="x" /></button>
+                  <Avatar role="creator" name={u.name} size={64} src={u.avatarUrl} />
+                  <b>{u.name}</b><small>{u.city ?? 'City not added'}</small><Pill s={u.status} />
+                </div>
+              </th>))}</tr></thead>
+            <tbody>
+              {ROWS.map((r) => { const best = bestOf(r); return (
+                <tr key={r.label}><th className="cm-lab">{r.label}</th>{people.map((u) => {
+                  const win = best !== null && r.get(u) === best;
+                  return <td key={u.id} className={win ? 'win' : ''}>{r.show(u)}{win && <span className="cm-best">Best</span>}</td>; })}</tr>); })}
+              <tr><th className="cm-lab">Posts about</th>{people.map((u) => <td key={u.id}><div className="tags">{u.niches.length ? u.niches.map((n) => <span key={n} className="tg">{n}</span>) : <span className="nil">None</span>}</div></td>)}</tr>
+              <tr><th className="cm-lab">Languages</th>{people.map((u) => <td key={u.id}>{u.languages.join(', ') || <span className="nil">Not added</span>}</td>)}</tr>
+              <tr><th className="cm-lab">Last active</th>{people.map((u) => <td key={u.id}>{u.lastLogin ? ago(u.lastLogin) : <span className="nil">Never</span>}</td>)}</tr>
+              <tr><th className="cm-lab" />{people.map((u) => <td key={u.id}><button className="btn sec" onClick={() => onOpen(u.id)}>View profile</button></td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }
