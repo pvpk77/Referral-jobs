@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { daysLeft, inr, num, payoutWindow, ordinal } from '@/lib/format';
 import { useAction, useApi, useToast, usePayoutDays } from '@/lib/hooks';
 import { useMe } from '@/components/Shell';
+import { Tour, TourButton, useTour } from '@/components/Tour';
 import { Clip } from '@/components/Clip';
 import { Async, Card, CountUp, Empty, Icon, Ico3, Ring, Skeleton, Steps } from '@/components/ui';
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
@@ -25,14 +26,16 @@ export default function CreatorHome() {
   const d = useLive<CreatorDash>('/creator/dashboard');
   const { me } = useMe();
   const bump = useBump(d.data?.todayViews);
+  const tour = useTour('creator');
   const x = d.data;
   return (
     <div className="page dxp t-cr">
       <section className="dx-strip">
         <div><span className="dx-date">{istDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <h1>{greet()}, {me?.displayName?.split(' ')[0] ?? 'there'}</h1></div>
-        <LiveBadge at={d.at} now={d.now} stale={d.stale} />
+        <div className="dx-strip-r">{tour.available && <TourButton onClick={tour.show} />}<LiveBadge at={d.at} now={d.now} stale={d.stale} /></div>
       </section>
+      {tour.open && <Tour role="creator" onClose={tour.close} />}
       {!x ? (d.error ? <Async state={d}>{() => null}</Async> : <Skeleton kind="dashboard" />) : x.tasks.length === 0 ? <><Wallet e={x.earnings} /><FirstTask /></> : (
         <>
           <Pulse x={x} bump={bump} />
