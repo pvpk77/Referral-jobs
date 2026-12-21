@@ -6,7 +6,7 @@ import { useMe } from './Shell';
 import { Icon } from './ui';
 
 export interface TourStep { clip: string; title: string; text: string }
-type TourRole = 'creator' | 'brand' | 'admin';
+type TourRole = 'creator' | 'brand';
 
 /** Clips live in /video/intro. A role with no steps has no tour yet. */
 export const TOURS: Record<TourRole, { steps: TourStep[]; done: string }> = {
@@ -21,7 +21,6 @@ export const TOURS: Record<TourRole, { steps: TourStep[]; done: string }> = {
     ],
   },
   brand: { done: 'Create a campaign', steps: [] },
-  admin: { done: 'Go to the overview', steps: [] },
 };
 
 const seenKey = (role: string, id: string) => `rj:tour:${role}:${id}`;
