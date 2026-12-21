@@ -34,6 +34,8 @@ const PORTAL: Record<Me['role'], { icon: string; text: string }> = {
 };
 
 /** Does this nav link point at the page we are on? Query parts must match too, so sub-tabs light up correctly. */
+/** Every nav link on the current shell, so a longer, more exact link wins over its parent. */
+let navHrefs: string[] = [];
 function useIsOn() {
   const path = usePathname();
   const params = useSearchParams();
@@ -41,6 +43,7 @@ function useIsOn() {
     const [p, q] = href.split('?');
     const pathOk = opts?.whole === false ? path.startsWith(p) : p.split('/').length <= 2 ? path === p : path === p || path.startsWith(`${p}/`);
     if (!pathOk) return false;
+    if (navHrefs.some((h) => h.length > p.length && h.startsWith(`${p}/`) && (path === h || path.startsWith(`${h}/`)))) return false;
     if (!q) return true;
     const want = new URLSearchParams(q);
     for (const [k, v] of want) if ((params.get(k) ?? '') !== v) return !!opts?.fallback && !params.get(k);
@@ -102,6 +105,7 @@ function useStackedTables(ready: boolean) {
 function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavGroup[]; children: ReactNode; foot?: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
+  navHrefs = nav.flatMap((g) => g.items.flatMap((i) => [i.href.split('?')[0]!, ...(i.children ?? []).map((c) => c.href.split('?')[0]!)]));
   const on = useIsOn();
   const [me, setMe] = useState<Me | null>(null);
 

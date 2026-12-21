@@ -5,7 +5,10 @@ import { useApi } from '@/lib/hooks';
 import { guide, type BrandCampaign } from '@/lib/brand';
 import { useMe } from '@/components/Shell';
 import { Clip } from '@/components/Clip';
-import { Async, Avatar, Card, CountUp, Empty, Icon, Ico3, Skeleton, Steps, type StepItem } from '@/components/ui';
+import { Async, Avatar, Card, CountUp, Empty, Icon, Ico3, Ring, Skeleton } from '@/components/ui';
+import type { CreatorCard } from '@/components/CreatorCards';
+import { cap } from '@/components/MediaKit';
+import { compact } from '@/lib/format';
 import { Bump, LiveBadge, PaceNote, PulseChart, Spark, TaskRing, greet, istDate, since, useBump, useLive, type DayPoint, type HourPoint, type Pace } from '@/components/live';
 
 export interface Wallet { balancePaise: number; heldPaise: number; subscription: null | { plan: string; expiresAt: string; campaignsUsed: number; campaignLimit: number | null; campaignsLeft: number | null }; transactions: { id: string; kind: string; at: string; amountPaise: number; note?: string | null }[] }
@@ -96,7 +99,7 @@ function Campaigns({ x, now }: { x: BrandDash; now: number }) {
   const finished = c.filter((k) => ['completed', 'rejected', 'cancelled'].includes(k.status) || (k.task && ['expired', 'rejected', 'cancelled'].includes(k.task.status)));
   return (
     <>
-      <div className="dx-h"><h2>Live campaigns</h2><span>{live.length ? `${live.length} running` : ''}</span></div>
+      <div className="dx-h"><h2>Live campaigns</h2><Link href="/brand/campaigns">All campaigns ({c.length})</Link></div>
       {live.length === 0 && (waiting.length + checking.length + finished.length > 0)
         ? <div className="dx-card dx-quiet"><Icon n="megaphone" /><span>Nothing is collecting views right now.{waiting.length ? ' Your next campaign starts once a creator is matched.' : ''}</span><Link className="btn sm" href="/brand/campaigns/new">New campaign</Link></div>
         : live.length === 0
@@ -221,21 +224,51 @@ function PlanCard({ w, x }: { w: Wallet | null; x: BrandDash }) {
 }
 
 function FirstCampaign({ wallet }: { wallet: Wallet | null }) {
-  const has = !!wallet?.subscription;
-  const funded = has && (wallet!.balancePaise + wallet!.heldPaise) > 0;
-  const items = [has, funded, false, false];
-  const first = items.findIndex((v) => !v);
-  const steps: StepItem[] = ['Choose a plan', 'Credit in wallet', 'Create a campaign', 'Campaign goes live'].map((label, i) => ({ label, state: items[i] ? 'done' : i === first ? 'now' : 'todo' }));
+  const { me } = useMe();
+  const prof = useApi<{ businessName?: string; gstin?: string | null; address?: string | null; website?: string | null }>('/me/profile');
+  const saved = useApi<CreatorCard[]>('/brand/creators?saved=1');
+  const top = useApi<CreatorCard[]>('/brand/creators?sort=best');
+  const p = prof.data;
+  const items: { done: boolean; title: string; note: string; href: string; cta: string; optional?: boolean }[] = [
+    { done: me?.status === 'approved', title: 'Account verified', note: me?.status === 'approved' ? 'Your business is verified.' : 'Our team checks your details, usually within a day.', href: '/brand/verify', cta: 'See status' },
+    { done: !!wallet?.subscription, title: 'Choose a plan', note: 'Its price becomes wallet credit you spend on campaigns.', href: '/brand/plans', cta: 'See plans' },
+    { done: !!(p?.gstin && p?.address), title: 'Add GST details', note: 'Your GSTIN and billing address appear on every invoice.', href: '/brand/profile', cta: 'Add details', optional: true },
+    { done: (saved.data?.length ?? 0) > 0, title: 'Save creators you like', note: 'We ask them first when we match your campaigns.', href: '/brand/creators', cta: 'Find creators', optional: true },
+    { done: false, title: 'Launch your first campaign', note: 'Pick a link, views and budget. It takes about two minutes.', href: '/brand/campaigns/new', cta: 'Create a campaign' },
+  ];
+  const doneN = items.filter((i) => i.done).length;
+  const next = items.find((i) => !i.done && !i.optional) ?? items.find((i) => !i.done);
   return (
-    <Card title="Get your first campaign live">
-      <div className="col" style={{ gap: 18 }}>
-        <div className="explain"><Clip name="brand-explainer" label="How it works: your campaign goes to verified creators and real views fill up" className="wide cl-side" />
-        <div className="explain-steps"><Steps tone="brand" items={steps} /></div></div>
-        {has
-          ? <div><Link className="btn" href="/brand/campaigns/new"><Icon n="plus" />Create your first campaign</Link></div>
-          : <div className="tip"><Icon n="flag" /><span>Start with a plan. Its price becomes wallet credit that you spend on campaigns. <Link href="/brand/plans" className="strong" style={{ color: 'var(--br)' }}>See plans</Link></span></div>}
+    <>
+      <section className="fb-hero">
+        <img src="/covers/cover-brand-welcome.webp" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/covers/cover-business.webp'; }} alt="" />
+        <div className="fb-t">
+          <small>Welcome to CreatorPayin{p?.businessName ? `, ${p.businessName}` : ''}</small>
+          <h2>Reach real people through verified creators</h2>
+          <p>You set the views and the budget. A verified creator shares your link, every visit is checked, and you pay only for real views.</p>
+          {next && <Link className="btn gold" href={next.href}>{next.cta}<Icon n="chev" /></Link>}
+        </div>
+      </section>
+      <div className="dx-grid">
+        <section className="dx-card fb-list">
+          <div className="fb-h"><Ring pct={(doneN / items.length) * 100} label={`${doneN}/${items.length}`} /><div><h3>Get set up</h3><small>{doneN === items.length ? 'All done.' : `${items.length - doneN} ${items.length - doneN === 1 ? 'step' : 'steps'} left. The optional ones help but can wait.`}</small></div></div>
+          <ol>{items.map((it, k) => (
+            <li key={it.title} className={`${it.done ? 'done' : ''}${it === next ? ' next' : ''}`}>
+              <span className="fb-n">{it.done ? <Icon n="check" /> : k + 1}</span>
+              <span className="fb-tx"><b>{it.title}{it.optional && <em>optional</em>}</b><small>{it.note}</small></span>
+              {!it.done && <Link className={`btn sm${it === next ? '' : ' sec'}`} href={it.href}>{it.cta}</Link>}
+            </li>))}</ol>
+        </section>
+        <aside className="dx-side">
+          <section className="dx-card"><h3>How it works</h3><Clip name="brand-explainer" label="How it works: your campaign goes to verified creators and real views fill up" className="wide" /></section>
+          {(top.data?.length ?? 0) > 0 && <section className="dx-card fb-cr"><h3>Creators ready now</h3>
+            {top.data!.slice(0, 3).map((c) => (
+              <Link key={c.id} href={`/brand/creators/${c.id}`} className="fb-crr"><Avatar role="creator" name={c.name} size={40} src={c.avatarUrl} /><span><b>{c.name}</b><small>{c.niches.slice(0, 2).map(cap).join(', ')}</small></span><em>{compact(c.followers)}</em></Link>))}
+            <Link href="/brand/creators" className="fb-more">Browse all creators<Icon n="chev" /></Link>
+          </section>}
+        </aside>
       </div>
-    </Card>
+    </>
   );
 }
 

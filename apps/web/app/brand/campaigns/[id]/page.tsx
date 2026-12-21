@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { date, daysLeft, inr, num } from '@/lib/format';
 import { useAction } from '@/lib/hooks';
-import { Avatar, Async, Icon, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
+import { Avatar, Async, Icon, Ico3, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
 import { Bump, LiveBadge, PaceNote, PulseChart, TaskRing, VisitMix, lastDays, since, useBump, useLive } from '@/components/live';
 import type { BrandDash, LiveCampaign } from '../../page';
 
@@ -55,7 +55,7 @@ export default function CampaignDetail() {
             <div><small>Last view</small><b className="sm">{(s?.lastViewAt ?? c.lastViewAt) ? since(s?.lastViewAt ?? c.lastViewAt, stats.now) : 'None yet'}</b></div>
           </div>
           {s ? <PulseChart hours={hours} days={lastDays(s.byDay)} dark tone="br" label="real views" /> : <div style={{ height: 190 }} />}
-        </> : <p className="dd-wait">{c.status === 'submitted' ? 'Our team reviews new campaigns within a day. Your budget stays reserved until then.' : c.rejectionReason ? `Not approved: ${c.rejectionReason}. Nothing was charged.` : 'Approved. We are matching it with a creator. Views start counting once they share it.'}</p>}
+        </> : <div className="dd-wait-w"><Ico3 n={c.rejectionReason || c.status === 'rejected' ? 'status-rejected' : c.status === 'submitted' ? 'status-review' : 'status-matching'} fb={c.status === 'submitted' ? 'calendar' : c.rejectionReason ? 'shield' : 'people'} size={88} /><p className="dd-wait">{c.status === 'submitted' ? 'Our team reviews new campaigns within a day. Your budget stays reserved until then.' : c.rejectionReason ? `Not approved: ${c.rejectionReason}. Nothing was charged.` : 'Approved. We are matching it with a creator. Views start counting once they share it.'}</p></div>}
         <div className="dp-wallet dd-act">
           {c.creator ? <span className="dt-who dk"><Avatar role="creator" name={c.creator} size={30} /><span>Shared by <b>{c.creator}</b></span></span> : <span className="dd-state">{c.status === 'submitted' ? 'Waiting for review' : 'No creator yet'}</span>}
           <span className="dd-bud"><small>{c.result ? 'Charged' : 'Reserved'}</small><b>{inr(c.result ? c.result.chargePaise : c.budgetPaise)}</b></span>
@@ -67,13 +67,14 @@ export default function CampaignDetail() {
       <div className="dx-grid">
         <div className="dx-main">
           {c.result && (
-            <section className="dx-card"><h3>Final result</h3>
+            <section className="dx-card dd-final"><div className="dd-final-h"><Ico3 n="status-complete" fb="trophy" size={64} /><div><h3>Final result</h3><small className="mut">Settled. Unused budget went back to your wallet.</small></div>{s && <button className="btn sec sm" onClick={() => downloadReport(c, s)}><Icon n="download" />Download report</button>}</div>
               <div className="dd-res">
                 <div><small>Delivered</small><b>{c.result.deliveryPct}%</b><span>{num(got)} of {num(c.viewsTarget)} views</span></div>
                 <div><small>You were charged</small><b>{inr(c.result.chargePaise)}</b><span>{per ? `${inr(per)} per 1,000 real views` : 'for views delivered'}</span></div>
                 <div><small>Released back</small><b>{inr(c.result.returnedPaise)}</b><span>the undelivered part</span></div>
               </div>
             </section>)}
+          {live && s && <div className="dd-rep"><button className="btn sec sm" onClick={() => downloadReport(c, s)}><Icon n="download" />Download report so far</button></div>}
           {live && <section className="dx-card"><h3>Pace</h3><div className="col" style={{ gap: 8 }}><PaceNote pace={c.pace} who="brand" />{c.pace && c.pace.ratePerDay > 0 && <small className="mut">About {num(c.pace.ratePerDay)} real views a day over the last three days. {c.pace.daysLeft} days to the deadline.</small>}</div></section>}
           {!['rejected', 'cancelled'].includes(c.status) && <section className="dx-card"><h3>Where your campaign is</h3><Steps tone="brand" items={timeline(c)} />{c.task && <small className="mut" style={{ display: 'block', marginTop: 12 }}><Icon n="clock" /> Creator deadline: {date(c.task.deadlineAt)}</small>}</section>}
           <section className="dx-card"><h3>Your campaign</h3>
@@ -96,4 +97,20 @@ export default function CampaignDetail() {
       </div>
     </div>
   );
+}
+
+/** A CSV the brand can open in Excel: the campaign summary, then views day by day. */
+function downloadReport(c: Campaign, s: Stats) {
+  const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [
+    ['Campaign', c.title], ['Link', c.targetUrl], ['Created', new Date(c.createdAt).toISOString().slice(0, 10)],
+    ['Target real views', c.viewsTarget], ['Real views delivered', c.task?.eligibleViews ?? 0], ['All clicks', s.clicks], ['Real visitors (bots removed)', s.totalViews],
+    ['Budget (Rs)', (c.budgetPaise / 100).toFixed(2)], ...(c.result ? [['Charged (Rs)', (c.result.chargePaise / 100).toFixed(2)], ['Returned to wallet (Rs)', (c.result.returnedPaise / 100).toFixed(2)], ['Delivered (%)', c.result.deliveryPct]] : []),
+    ...(c.creator ? [['Shared by', c.creator]] : []),
+    [], ['Date', 'Clicks', 'Real views counted'], ...s.byDay.map((d) => [d.day, d.clicks, d.eligible]),
+    [], ['What happened to each visit', 'Count'], ...Object.entries(s.reasons).map(([k, n]) => [k === 'eligible' ? 'Counted' : k.replace(/_/g, ' '), n]),
+  ].map((r) => r.map(q).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([`\ufeff${lines}`], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = `${c.title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-report.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
