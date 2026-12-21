@@ -47,7 +47,11 @@ if (nest && nest.status === 'pending' && !nest.submittedAt) {
 }
 
 const before = (await call('GET', '/admin/tasks?status=all', null, admin)).j;
-if (JSON.stringify(before ?? '').includes('Diwali sale promoters')) { say('Extra demo activity is already here. Nothing to do.'); process.exit(0); }
+if (JSON.stringify(before ?? '').includes('Diwali sale promoters')) {
+  // still spread the visits over the past week, so older demo sites get realistic charts too
+  const sp = await call('POST', '/admin/test-spread', { days: 7 }, admin);
+  say(`Extra demo activity is already here.${sp.status === 200 ? ' Visits spread over the last 7 days for the charts.' : ''}`); process.exit(0);
+}
 
 // test tools must be on, or nothing below can move a task along
 const probe = await call('POST', '/admin/tasks/00000000-0000-4000-8000-000000000000/test-views', { count: 1 }, admin);
