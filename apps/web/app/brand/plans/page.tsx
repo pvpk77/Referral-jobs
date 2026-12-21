@@ -1,10 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { api } from '@/lib/api';
 import { payOrder } from '@/lib/checkout';
 import { date, inr, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, type Me } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Ico3, Icon, Page, Progress } from '@/components/ui';
+import { Async, Card, Field, Ico3, Icon, Page } from '@/components/ui';
 import { dateTime } from '@/lib/format';
 
 interface Plans { plans: { id: string; name: string; pricePaise: number; validityMonths: number; campaignLimit: number | null }[]; topupPacks: number[]; minTopupPaise: number }
@@ -29,18 +29,27 @@ export default function PlansPage() {
 
   return (
     <Page title="Plan and wallet" icon="wallet" tone="brand">
-      <Async state={wallet} sk="block">{(w) => (
-        <section className="card hero t-brand" aria-label="Wallet">
-          <div className="hero-top">
-            <div><span className="lbl">Wallet</span><div className="big">{inr(w.balancePaise + (w.heldPaise ?? 0))}</div>{(w.heldPaise ?? 0) > 0 && <div className="lbl" style={{ marginTop: 4 }}>{inr(w.heldPaise ?? 0)} reserved for running campaigns, {inr(w.balancePaise)} free</div>}</div>
-            <div style={{ textAlign: 'right' }}>{w.subscription ? <><span className="chipnote"><Icon n="check" />{w.subscription.plan} plan</span><div className="lbl" style={{ marginTop: 6 }}>Valid until {date(w.subscription.expiresAt)}</div></> : <span className="chipnote">No active plan</span>}</div>
-          </div>
-          {w.subscription && w.subscription.campaignLimit !== null && (
-            <div style={{ marginTop: 18 }}><Progress pct={(w.subscription.campaignsUsed / w.subscription.campaignLimit) * 100} /><small className="lbl">{w.subscription.campaignsUsed} of {w.subscription.campaignLimit} campaigns used</small></div>)}
-          <div>
-          </div>
-        </section>)}
-      </Async>
+      <div className="dxp">
+      <Async state={wallet} sk="block">{(w) => {
+        const sub = w.subscription; const held = w.heldPaise ?? 0;
+        const used = sub?.campaignLimit ? Math.min(100, Math.round((sub.campaignsUsed / sub.campaignLimit) * 100)) : 0;
+        const days = sub ? Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400_000) : 0;
+        return (
+          <section className="dx-pulse pw-hero" aria-label="Wallet">
+            <div className="po-top">
+              <div><span className="dp-l">Free to spend on campaigns</span><div className="dp-big">{inr(w.balancePaise)}</div>
+                <span className="dp-s">{held > 0 ? <>{inr(held)} more is reserved for running campaigns</> : 'Nothing reserved right now'}</span></div>
+              {sub && <div className="po-gauge ok pw-ring" style={{ '--p': used, background: `radial-gradient(closest-side,#0B3529 76%,transparent 77% 100%),conic-gradient(#FFC65C ${used}%,rgba(255,255,255,.12) 0)` } as CSSProperties}>
+                <span>{sub.campaignLimit === null ? '∞' : sub.campaignsLeft}</span><small>{sub.campaignLimit === null ? 'campaigns' : 'campaigns left'}</small></div>}
+            </div>
+            <div className="dp-wallet">
+              <div><small>Plan</small><b>{sub ? sub.plan : 'None yet'}</b></div>
+              <div><small>Valid until</small><b>{sub ? date(sub.expiresAt) : '—'}</b></div>
+              <div><small>{sub ? 'Days left' : 'Campaigns used'}</small><b>{sub ? Math.max(0, days) : 0}</b></div>
+              <a href="#topup" className="dp-go">Add credit<Icon n="chev" /></a>
+            </div>
+          </section>);
+      }}</Async>
       <Async state={plans} sk="cards">{(p) => (
         <Async state={wallet}>{(w) => {
           const cur = w.subscription ? p.plans.find((x) => x.name === w.subscription!.plan) : null;
@@ -72,7 +81,7 @@ export default function PlansPage() {
                     </article>);
                 })}
               </div>
-              <div className="sec-n" style={{ marginTop: 8 }}><span className="n">2</span><h2>Add credit when you need more</h2></div>
+              <div className="sec-n" style={{ marginTop: 8 }} id="topup"><span className="n">2</span><h2>Add credit when you need more</h2></div>
               <Card>
                 {!w.subscription ? <div className="note">Buy a plan first. Top-ups do not extend your plan&apos;s validity.</div> : (
                   <div className="col">
@@ -83,14 +92,18 @@ export default function PlansPage() {
                     </div>
                   </div>)}
               </Card>
-              <Card title="Wallet history" className="pad0"><div id="history" />
-                {w.transactions.length === 0 ? <Empty art="wallet-low" title="Nothing yet" hint="Plan purchases, top-ups and campaign budgets appear here." /> : (
-                  <div className="tw"><table className="tbl"><thead><tr><th>Date</th><th>What</th><th className="right">Amount</th></tr></thead>
-                    <tbody>{w.transactions.map((t) => { const inn = t.amountPaise >= 0; return <tr key={t.id}><td>{dateTime(t.at)}</td><td className="strong">{KIND[t.kind] ?? t.kind}</td><td className="right strong" style={{ color: inn ? 'var(--pri)' : undefined }}>{inn ? '+' : '−'}{inr(Math.abs(t.amountPaise))}</td></tr>; })}</tbody></table></div>)}
-              </Card>
+              <div className="dx-h" id="history"><h2>Wallet history</h2></div>
+              {w.transactions.length === 0 ? <div className="dx-card dx-quiet"><Icon n="wallet" /><span>Plan purchases, top-ups and campaign budgets appear here.</span></div> : (
+                <div className="dx-rows">{w.transactions.map((t) => { const inn = t.amountPaise >= 0; return (
+                  <div key={t.id} className={`dx-row${inn ? ' paid' : ''}`}>
+                    <span className={`dr-ic${inn ? ' ok' : ''}`}><Icon n={inn ? 'plus' : t.kind === 'campaign_hold' ? 'megaphone' : 'arrow'} /></span>
+                    <span className="dr-t"><b>{KIND[t.kind] ?? t.kind}</b><small>{dateTime(t.at)}</small></span>
+                    <span className="dr-r"><b>{inn ? '+' : '−'}{inr(Math.abs(t.amountPaise))}</b></span>
+                  </div>); })}</div>)}
             </>);
         }}</Async>)}
       </Async>
+      </div>
     </Page>
   );
 }

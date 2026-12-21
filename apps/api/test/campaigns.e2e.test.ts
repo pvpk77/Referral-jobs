@@ -46,7 +46,7 @@ afterAll(async () => { await app?.close(); await db?.drop(); });
 describe('campaign to creator task over HTTP', () => {
   it('runs the whole path', async () => {
     const low = await app.inject({ url: '/brand/offer-check?views=3000&budget=1000', headers: { cookie: brand } });
-    expect(low.json()).toEqual({ minViews: 500, viewsOk: true, offerOk: false });
+    expect(low.json()).toEqual({ minViews: 500, viewsOk: true, offerOk: false, tier: 'low' });
     const fine = await app.inject({ url: '/brand/offer-check?views=3000&budget=45000', headers: { cookie: brand } });
     expect(fine.json().offerOk).toBe(true);
     expect(JSON.stringify(fine.json())).not.toMatch(/Paise/);

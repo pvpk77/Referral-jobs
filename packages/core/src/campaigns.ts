@@ -27,7 +27,10 @@ export async function budgetQuote(pool: Pool, viewsTarget: number) {
 /** What a brand is told about its offer: only whether it is acceptable. The floor itself stays private. */
 export async function offerCheck(pool: Pool, viewsTarget: number, budgetPaise: number) {
   const q = await budgetQuote(pool, viewsTarget);
-  return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews, offerOk: viewsTarget > 0 && budgetPaise >= q.minBudgetPaise };
+  const offerOk = viewsTarget > 0 && budgetPaise >= q.minBudgetPaise;
+  // A word for how attractive the offer is, never the numbers behind it.
+  const tier: 'low' | 'fair' | 'good' | 'great' = !offerOk ? 'low' : budgetPaise >= q.suggestedBudgetPaise * 1.5 ? 'great' : budgetPaise >= q.suggestedBudgetPaise ? 'good' : 'fair';
+  return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews, offerOk, tier };
 }
 
 export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number; imageKey?: string | null; preferredCreatorIds?: string[] }

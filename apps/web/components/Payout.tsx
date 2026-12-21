@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Clip } from './Clip';
 import { api } from '@/lib/api';
-import { date, inr, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
+import { date, inr, ordinal, paiseToRupees, payoutWindow, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, usePayoutDays } from '@/lib/hooks';
-import { Async, Card, Empty, Field, Icon, Modal, Page, Pill, Progress } from './ui';
+import { Async, Field, Icon, Modal, Page, Pill } from './ui';
 
 interface Masked { method: 'upi'; upiId: string }
 interface MaskedBank { method: 'bank'; accountName: string; accountNumber: string; ifsc: string; bankName?: string }
@@ -16,7 +16,7 @@ function outcome(x: Req): { text: string; tone: 'bad' | 'mut' } | null {
   if (x.status === 'paid') return { text: x.reference ? `Reference ${x.reference}` : 'Paid', tone: 'mut' };
   if (x.status === 'failed') return { text: `The transfer failed and the money is back in your balance.${x.reason ? ` ${x.reason}` : ''} Check your payout details, then request again.`, tone: 'bad' };
   if (x.status === 'rejected') return { text: `Not approved, and the money is back in your balance.${x.reason ? ` Reason: ${x.reason}` : ''}`, tone: 'bad' };
-  if (x.status === 'approved') return { text: 'Approved. You will be paid on the 25th.', tone: 'mut' };
+  if (x.status === 'approved') return { text: 'Approved. Payment is on its way within a few days.', tone: 'mut' };
   return { text: 'Waiting for a decision.', tone: 'mut' };
 }
 
@@ -38,66 +38,58 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
   const filled = method === 'upi' ? !!f.upiId?.trim() : !!(f.accountName?.trim() && f.accountNumber?.trim() && f.ifsc?.trim());
   const where = d ? (d.method === 'upi' ? d.upiId : `${d.accountName}, ${d.accountNumber}`) : '';
 
+  const r = reds.data;
+  const amt = amount ? rupeesToPaise(amount) || 0 : 0;
+  const bad = !!r && amt > 0 && (amt < r.minPaise || amt > available);
+  const short = r ? Math.max(0, r.minPaise - available) : 0;
+  const gauge = r ? Math.min(100, Math.floor((available * 100) / Math.max(1, r.minPaise))) : 0;
+  const word = role === 'creator' ? 'payout' : 'refund';
+  const onDay = win.open ? new Date() : win.on;
   return (
     <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'}>
-      {role === 'creator' && reds.data && <Celebrate reqs={reds.data.requests} />}
-      <div className="grid g2" style={{ alignItems: 'start' }}>
-        <Card title={role === 'creator' ? 'Request a payout' : 'Request a refund'}>
-          <Async state={reds} sk="block">{(r) => {
-            const short = Math.max(0, r.minPaise - available);
-            const amt = amount ? rupeesToPaise(amount) : 0;
-            const bad = amt > 0 && (amt < r.minPaise || amt > available);
-            return (
-              <div className="col">
-                <div className="stat"><small>Available now</small><b>{inr(available)}</b></div>
-                <div>
-                  <Progress pct={Math.min(100, Math.floor((available * 100) / r.minPaise))} />
-                  <small className="mut">{short > 0 ? `${inr(r.minPaise)} minimum. You are ${inr(short)} away.` : `${inr(r.minPaise)} minimum. You are above it.`}</small>
-                </div>
-                <span className={`pill ${r.windowOpen ? 'ok' : 'warn'}`} style={{ alignSelf: 'flex-start' }}><Icon n="clock" />{r.windowOpen ? 'Requests are open today' : `Requests open ${date(win.on)}, in ${win.days} ${win.days === 1 ? 'day' : 'days'}`}</span>
-                <Field label="Amount in ₹" hint={bad ? (amt < r.minPaise ? `At least ${inr(r.minPaise)}.` : `More than your balance of ${inr(available)}.`) : undefined}>
-                  <input className="in" inputMode="decimal" value={amount} disabled={!r.windowOpen} onChange={(e) => setAmount(e.target.value)} placeholder={paiseToRupees(available)} />
-                </Field>
-                <div className="row wrap" style={{ gap: 8 }}>
-                  <button className="btn" disabled={busy || !r.windowOpen || !amount || bad || !d} onClick={() => setConfirm(true)}>Review request</button>
-                  <button className="btn sec" disabled={!r.windowOpen || available <= 0} onClick={() => setAmount(paiseToRupees(available))}>Use full balance</button>
-                </div>
-                {!d && <small className="mut">Save where we pay you first.</small>}
-                {confirm && (
-                  <Modal title="Send this request?" onClose={() => setConfirm(false)}>
-                    <div className="col">
-                      <div className="stat"><small>You will receive</small><b>{inr(amt)}</b></div>
-                      <div className="saved"><span className="ic2"><Icon n="bank" /></span><div><b>{d?.method === 'upi' ? 'UPI' : 'Bank account'}</b><div className="mut">{where}</div></div></div>
-                      <small className="mut">Our team checks it and pays on the 25th. Declined or failed payouts return to your balance.</small>
-                      <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setConfirm(false)}>Cancel</button>
-                        <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api('/me/redemptions', { body: { amountPaise: amt } }), 'Request sent')) { setConfirm(false); setAmount(''); reds.reload(); } }}>Send request</button></div>
-                    </div>
-                  </Modal>)}
-              </div>);
-          }}</Async>
-        </Card>
-        <Card title="Where we pay you">
-          <>{details.loading && !details.data ? <div className="mut">Loading…</div> : (
-            <div className="col">
-              {d ? <div className="saved"><span className="ic2"><Icon n="check" /></span><div><b>{d.method === 'upi' ? 'UPI' : 'Bank account'} saved</b><div className="mut">{where}{d.method === 'bank' ? `, ${d.ifsc}` : ''}</div><small className="mut">Saving again replaces it.</small></div></div> : <div className="note warn">Add your details first. We cannot pay you without them.</div>}
-              <div className="seg"><button className={method === 'upi' ? 'on' : ''} onClick={() => setMethod('upi')}>UPI</button><button className={method === 'bank' ? 'on' : ''} onClick={() => setMethod('bank')}>Bank account</button></div>
-              {method === 'upi' ? (
-                <Field label="UPI ID"><input className="in" placeholder="name@bank" value={f.upiId ?? ''} onChange={set('upiId')} /></Field>
-              ) : (
-                <>
-                  <Field label="Account holder name"><input className="in" value={f.accountName ?? ''} onChange={set('accountName')} /></Field>
-                  <div className="grid g2"><Field label="Account number"><input className="in" inputMode="numeric" value={f.accountNumber ?? ''} onChange={set('accountNumber')} /></Field>
-                    <Field label="IFSC"><input className="in" value={f.ifsc ?? ''} onChange={set('ifsc')} /></Field></div>
-                </>
-              )}
-              <div><button className="btn" disabled={busy || !filled} onClick={async () => {
-                const body = method === 'upi' ? { method, upiId: f.upiId ?? '' } : { method, accountName: f.accountName ?? '', accountNumber: f.accountNumber ?? '', ifsc: f.ifsc ?? '' };
-                if (await run(() => api('/me/payout-details', { method: 'PUT', body }), 'Details saved')) { details.reload(); setF({}); }
-              }}>Save details</button></div>
-              <small className="mut">Encrypted. Only the payments team sees them, and only when paying you.</small>
+      <div className="dxp po">
+        {role === 'creator' && r && <Celebrate reqs={r.requests} />}
+        <section className="dx-pulse po-hero">
+          <div className="po-top">
+            <div>
+              <span className="dp-l">{role === 'creator' ? 'Ready to withdraw' : 'Unused credit you can take back'}</span>
+              <div className="dp-big">{inr(available)}</div>
+              <span className="dp-s">{!r ? '' : short > 0 ? `${inr(r.minPaise)} is the minimum. ${inr(short)} to go.` : `Above the ${inr(r.minPaise)} minimum.`}</span>
+            </div>
+            <div className={`po-gauge${short > 0 ? '' : ' ok'}`} style={{ '--p': gauge } as CSSProperties} role="img" aria-label={`${gauge}% of the minimum`}>
+              <span>{short > 0 ? `${gauge}%` : <Icon n="check" />}</span><small>{short > 0 ? 'of minimum' : 'ready'}</small>
+            </div>
+          </div>
+          <div className="dp-wallet po-win">
+            <div className="po-cal"><small>{istDay(onDay, { month: 'short' }).toUpperCase()}</small><b>{istDay(onDay, { day: 'numeric' })}</b></div>
+            <div className="po-wt"><b>{win.open ? 'Requests are open today' : `Requests open in ${win.days} ${win.days === 1 ? 'day' : 'days'}`}</b><small>{ordinal(pd.startDay)}{pd.endDay !== pd.startDay ? ` and ${ordinal(pd.endDay)}` : ''} of every month. We pay within a few days.</small></div>
+          </div>
+        </section>
+
+        <div className="po-grid">
+          <section className={`dx-card po-step${d ? ' done' : ' now'}`}>
+            <div className="po-h"><span className="po-n">{d ? <Icon n="check" /> : 1}</span><h3>Where we pay you</h3></div>
+            {details.loading && !details.data ? <div className="mut">Loading…</div> : <>
+              {d && <div className="pay-card"><span className="pc-chip" /><small>{d.method === 'upi' ? 'UPI' : (d.bankName || 'Bank account')}</small><b>{d.method === 'upi' ? d.upiId : d.accountNumber}</b><span>{d.method === 'bank' ? `${d.accountName}, ${d.ifsc}` : 'Saved'}</span></div>}
+              <div className="po-form">
+                <div className="seg"><button className={method === 'upi' ? 'on' : ''} onClick={() => setMethod('upi')}>UPI</button><button className={method === 'bank' ? 'on' : ''} onClick={() => setMethod('bank')}>Bank account</button></div>
+                {method === 'upi' ? (
+                  <Field label="UPI ID"><input className="in" placeholder="name@bank" value={f.upiId ?? ''} onChange={set('upiId')} /></Field>
+                ) : (
+                  <>
+                    <Field label="Account holder name"><input className="in" value={f.accountName ?? ''} onChange={set('accountName')} /></Field>
+                    <div className="grid g2"><Field label="Account number"><input className="in" inputMode="numeric" value={f.accountNumber ?? ''} onChange={set('accountNumber')} /></Field>
+                      <Field label="IFSC"><input className="in" value={f.ifsc ?? ''} onChange={set('ifsc')} /></Field></div>
+                  </>
+                )}
+                <div className="row" style={{ gap: 10 }}><button className={d ? 'btn sec' : 'btn'} disabled={busy || !filled} onClick={async () => {
+                  const body = method === 'upi' ? { method, upiId: f.upiId ?? '' } : { method, accountName: f.accountName ?? '', accountNumber: f.accountNumber ?? '', ifsc: f.ifsc ?? '' };
+                  if (await run(() => api('/me/payout-details', { method: 'PUT', body }), 'Details saved')) { details.reload(); setF({}); }
+                }}>{d ? 'Replace details' : 'Save details'}</button><small className="mut"><Icon n="shield" /> Encrypted. Only the payments team sees them.</small></div>
+              </div>
               {role === 'creator' && (
-                <div className="col" style={{ gap: 8 }}>
-                  <Field label="PAN" hint="Your tax ID. We need it to report your earnings once they pass the yearly tax limit.">
+                <div className="po-pan">
+                  <Field label="PAN" hint="Your tax ID. Needed once your earnings pass the yearly tax limit.">
                     <input className="in" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder={prof.data?.hasPan ? 'Saved. Enter a new one to replace it.' : 'ABCDE1234F'} maxLength={10} />
                   </Field>
                   <div className="row" style={{ gap: 10 }}>
@@ -105,18 +97,50 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
                     {prof.data?.hasPan && <span className="pill ok"><Icon n="check" />PAN saved</span>}
                   </div>
                 </div>)}
-            </div>)}</>
-        </Card>
-      </div>
-      <Card title="Payment history" className="pad0">
-        <Async state={reds}>{(r) => r.requests.length === 0 ? <Empty art="payout-sent" title="No payout requests yet" hint="Requests you make will be listed here with their status." /> : (
-          <div className="tw"><table className="tbl"><thead><tr><th>Requested</th><th>Amount</th><th>Status</th><th>What happened</th></tr></thead>
-            <tbody>{r.requests.map((x) => { const o = outcome(x); return <tr key={x.id}><td>{date(x.requestedAt)}</td><td className="strong">{inr(x.amountPaise)}</td><td><Pill s={x.status} /></td><td className="mut" style={{ maxWidth: 380, whiteSpace: 'normal', color: o?.tone === 'bad' ? 'var(--bad)' : undefined }}>{o?.text}</td></tr>; })}</tbody></table></div>)}
+            </>}
+          </section>
+
+          <section className={`dx-card po-step${!d ? ' wait' : ' now'}`}>
+            <div className="po-h"><span className="po-n">2</span><h3>Request a {word}</h3></div>
+            <Async state={reds} sk="block">{(rr) => (
+              <div className="col">
+                <div className="po-amt"><em>₹</em><input inputMode="decimal" value={amount} disabled={!rr.windowOpen || !d} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={paiseToRupees(available)} aria-label="Amount in rupees" /></div>
+                <small className={bad ? 'po-neg' : 'mut'}>{!d ? 'Save where we pay you first.' : !rr.windowOpen ? `You can request on the ${ordinal(pd.startDay)}${pd.endDay !== pd.startDay ? ` or ${ordinal(pd.endDay)}` : ''}.` : bad ? (amt < rr.minPaise ? `At least ${inr(rr.minPaise)}.` : `More than your balance of ${inr(available)}.`) : `Between ${inr(rr.minPaise)} and ${inr(available)}.`}</small>
+                <div className="row wrap" style={{ gap: 8 }}>
+                  <button className="btn" disabled={busy || !rr.windowOpen || !amount || bad || !d} onClick={() => setConfirm(true)}>Review request</button>
+                  <button className="btn sec" disabled={!rr.windowOpen || available <= 0 || !d} onClick={() => setAmount(paiseToRupees(available))}>Use full balance</button>
+                </div>
+                {confirm && (
+                  <Modal title="Send this request?" onClose={() => setConfirm(false)}>
+                    <div className="col">
+                      <div className="stat"><small>You will receive</small><b>{inr(amt)}</b></div>
+                      <div className="saved"><span className="ic2"><Icon n="bank" /></span><div><b>{d?.method === 'upi' ? 'UPI' : 'Bank account'}</b><div className="mut">{where}</div></div></div>
+                      <small className="mut">Our team checks it and pays within a few days. Declined or failed payouts return to your balance.</small>
+                      <div className="row"><div className="sp" /><button className="btn sec" onClick={() => setConfirm(false)}>Cancel</button>
+                        <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api('/me/redemptions', { body: { amountPaise: amt } }), 'Request sent')) { setConfirm(false); setAmount(''); reds.reload(); } }}>Send request</button></div>
+                    </div>
+                  </Modal>)}
+              </div>)}
+            </Async>
+          </section>
+        </div>
+
+        <div className="dx-h"><h2>History</h2></div>
+        <Async state={reds} sk="list">{(rr) => rr.requests.length === 0
+          ? <div className="dx-card dx-quiet"><Icon n="clock" /><span>No {word} requests yet. Each request shows here with what happened to it.</span></div>
+          : <div className="dx-rows">{rr.requests.map((x) => { const o = outcome(x); const ok = x.status === 'paid'; const no = x.status === 'failed' || x.status === 'rejected'; return (
+              <div key={x.id} className={`dx-row${ok ? ' paid' : ''}`}>
+                <span className={`dr-ic${ok ? ' ok' : ''}`}><Icon n={ok ? 'bank' : no ? 'x' : 'clock'} /></span>
+                <span className="dr-t"><b>{inr(x.amountPaise)}</b><small style={no ? { color: 'var(--bad)', whiteSpace: 'normal' } : { whiteSpace: 'normal' }}>{o?.text}</small></span>
+                <span className="dr-r"><Pill s={x.status} /><small>{date(x.requestedAt)}</small></span>
+              </div>); })}</div>}
         </Async>
-      </Card>
+      </div>
     </Page>
   );
 }
+
+const istDay = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', ...o });
 
 /** The first time a creator opens this page after a payout is sent, Arjun celebrates with them. Once per payout. */
 function Celebrate({ reqs }: { reqs: Req[] }) {

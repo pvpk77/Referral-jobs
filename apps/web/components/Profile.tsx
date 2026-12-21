@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
-import { Async, Card, Field, Icon, Modal, Page, PasswordInput, Ring } from './ui';
+import { Async, Avatar, Card, Field, Icon, Modal, Page, PasswordInput, Ring } from './ui';
 import { ChecklistView, completeness, profileChecks } from './Checklist';
 import { PhotoPicker } from './Verify';
 import { useMe } from './Shell';
@@ -46,6 +46,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
   return (
     <div className="grid g21" style={{ alignItems: 'start' }}>
       <div className="col">
+        {d.role === 'brand' && <BrandCardPreview name={f.businessName || 'Your business'} type={f.businessType} site={f.website} approved={d.status === 'approved'} />}
         <Card title="About you"><div className="col">
           <div className="grid g2">
             <Field label="Your name"><input className="in" value={f.displayName} onChange={(e) => set('displayName', e.target.value)} /></Field>
@@ -146,7 +147,7 @@ function Completeness({ f }: { f: P }) {
   const checks = profileChecks({ displayName: f.displayName, phone: f.phone, city: f.city, niches: f.niches, channels: f.channels, audienceNotes: f.audienceNotes, avgViews: f.avgViews }, !!pay.data);
   return (
     <Card title="Profile checklist">
-      <div className="col" style={{ '--ckc': 'var(--br)' } as React.CSSProperties}>
+      <div className="col" style={{ '--ckc': 'var(--em-3)' } as React.CSSProperties}>
         <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set.' : 'A full profile gets matched to tasks sooner.'}</div></div></div>
         <ChecklistView checks={checks} />
       </div>
@@ -215,4 +216,23 @@ function MyPhoto() {
   const { me, reload } = useMe();
   if (!me || me.role === 'admin') return null;
   return <Card><PhotoPicker me={me} onDone={reload} /></Card>;
+}
+
+/** The brand as creators meet it on a task, updated as the form is filled in. */
+function BrandCardPreview({ name, type, site, approved }: { name: string; type?: string | null; site?: string | null; approved: boolean }) {
+  const logo = useMe().me?.avatarUrl;
+  let host = '';
+  try { host = site ? new URL(site).hostname.replace(/^www\./, '') : ''; } catch { host = ''; }
+  return (
+    <section className="bcp" aria-label="How creators see your business">
+      <small className="np-cap">How creators see you</small>
+      <div className="bcp-card">
+        <Avatar role="brand" name={name} size={64} src={logo} />
+        <div className="bcp-t">
+          <b>{name}{approved && <span className="bcp-v"><Icon n="verified" />Verified business</span>}</b>
+          <span>{[type, host].filter(Boolean).join(', ') || 'Add your type of business and website below'}</span>
+        </div>
+      </div>
+    </section>
+  );
 }
