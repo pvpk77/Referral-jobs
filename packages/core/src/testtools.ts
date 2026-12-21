@@ -45,3 +45,23 @@ export async function endTaskNow(pool: Pool, admin: SessionUser, taskId: string)
   });
   return runDailyJobs(pool);
 }
+
+/** Demo only: spread every recorded visit over the last few days (busier in the evening, India time), so charts look like real use. */
+export async function spreadHistory(pool: Pool, admin: SessionUser, days: number) {
+  requireRole(admin, 'admin');
+  return withTransaction(pool, async (c) => {
+    const r = await c.query(
+      `with moved as (
+         select v.id, now() - (power(random(), 1.5) * $1 * interval '1 day') as at from view_events v)
+       update view_events v set created_at = case
+           when extract(hour from m.at at time zone 'Asia/Kolkata') < 8 and m.at + interval '11 hours' < now() then m.at + interval '11 hours'
+           else m.at end
+         from moved m where m.id = v.id`, [days]);
+    await c.query(`update task_assignments a set created_at = least(a.created_at, x.first - interval '2 hours')
+                     from (select task_id, min(created_at) as first from view_events group by 1) x where x.task_id = a.task_id`);
+    await c.query(`update tasks t set created_at = least(t.created_at, x.first - interval '3 hours')
+                     from (select task_id, min(created_at) as first from view_events group by 1) x where x.task_id = t.id`);
+    await writeAudit(c, { actorId: admin.id, action: 'task.test_spread', entity: 'task', after: { days, moved: r.rowCount }, reason: 'Test tool' });
+    return { moved: r.rowCount };
+  });
+}

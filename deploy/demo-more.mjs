@@ -122,4 +122,6 @@ const r1 = await req('ravi', 30000); if (r1) await call('POST', `/admin/redempti
 const b1 = await req('brightpath', 15000);
 await setAll({ settlement_window_start_day: ws, settlement_window_end_day: we, min_creator_redemption_paise: minWas }, 'Demo data finished');
 say(`payouts ok (${r1 ? 'Ravi approved, ready to pay' : 'Ravi had too little to withdraw'}${b1 ? ', BrightPath refund waiting' : ''}; window put back to ${ws} and ${we})`);
+// spread the visits over the last week so the creator and brand charts look like real use
+const sp = await call('POST', '/admin/test-spread', { days: 7 }, admin); say(sp.status === 200 ? 'visits spread over 7 days' : 'could not spread visits');
 say('\nDone. Tasks, Claims and Payouts now have something in every state.');

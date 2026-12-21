@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { inr } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
-import { Async, Avatar, Card, Empty, Icon, Page } from '@/components/ui';
+import { Async, Avatar, Card, Empty, Icon, Ico3, Page } from '@/components/ui';
+import { istDate } from '@/components/live';
 
 interface Row { rank: number; name: string; earnedPaise: number; tasks: number; isMe: boolean }
 interface Board { month: string; top: Row[]; me: null | { rank: number; earnedPaise: number } }
@@ -26,7 +27,7 @@ export default function Leaderboard() {
   const hidden = out ?? earn.data?.leaderboardOptOut ?? false;
   return (
     <Page title="Leaderboard" icon="trophy" tone="creator">
-      <Async state={b}>{(d) => {
+      <div className="dxp t-cr" style={{ gap: 16 }}><Async state={b}>{(d) => {
         if (d.top.length === 0) return <Card><Empty title="No earnings yet this month" hint="Finish a task and get it approved to appear here. The first approved reward puts you on the board." /></Card>;
         const meRow = d.top.find((r) => r.isMe);
         const myRank = meRow?.rank ?? d.me?.rank;
@@ -36,12 +37,19 @@ export default function Leaderboard() {
         return (
           <>
             {myRank && (
-              <Card><div className="youcard">
-                <Avatar role="creator" name={meRow?.name ?? 'You'} size={52} />
-                <span className="rk">#{myRank}</span>
-                <div style={{ flex: 1, minWidth: 200 }}><b>You are #{myRank} this month with {inr(myEarned)}</b>
-                  <div className="mut">{ahead ? `${inr(ahead.earnedPaise - myEarned)} more passes ${ahead.name}.` : myRank === 1 ? 'You are in front. Keep it up.' : 'Keep finishing tasks to climb.'}</div></div>
-              </div></Card>)}
+              <section className="dx-pulse lb-hero" aria-label="Your place this month">
+                <div className="lb-top">
+                  <Ico3 n="trophy" size={64} />
+                  <div><span className="dp-l">Your place in {istDate(`${d.month}-15T12:00:00+05:30`, { month: 'long' })}</span><div className="dp-big">#{myRank}</div>
+                    <span className="dp-s">{inr(myEarned)} earned{d.top.length > 1 ? `, out of ${d.top.length} creators on the board` : ''}</span></div>
+                </div>
+                {ahead ? (
+                  <div className="lb-chase">
+                    <div className="lb-ct"><span>You <b>{inr(myEarned)}</b></span><span>{ahead.name.replace(/\.$/, '')} <b>{inr(ahead.earnedPaise)}</b></span></div>
+                    <div className="lb-bar"><i style={{ width: `${Math.max(4, Math.min(100, (myEarned / Math.max(1, ahead.earnedPaise)) * 100))}%` }} /></div>
+                    <small>{inr(ahead.earnedPaise - myEarned + 100)} more in approved rewards moves you to #{myRank - 1}</small>
+                  </div>) : <div className="lb-chase"><small>{myRank === 1 ? 'You are in front this month. Keep finishing tasks to stay there.' : 'Keep finishing tasks to climb.'}</small></div>}
+              </section>)}
             {d.top.length >= 3 && (
               <Card>
                 <div className="podium">
@@ -59,7 +67,7 @@ export default function Leaderboard() {
                 {d.me && d.me.rank > d.top.length && <div className="lbrow me"><span className="rank">{d.me.rank}</span><Avatar role="creator" name="You" size={36} /><b>You</b><div className="sp" /><b>{inr(d.me.earnedPaise)}</b></div>}
               </div></Card>)}
           </>);
-      }}</Async>
+      }}</Async></div>
       <label className="row" style={{ gap: 8 }}>
         <input type="checkbox" checked={hidden} onChange={async (e) => { const v = e.target.checked; setOut(v); await run(() => api('/creator/leaderboard-opt-out', { method: 'PUT', body: { optOut: v } }), v ? 'You are hidden from the leaderboard' : 'You are on the leaderboard'); b.reload(); }} />
         <span>Hide me from the leaderboard</span>

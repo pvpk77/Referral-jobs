@@ -59,7 +59,7 @@ export async function recordClick(pool: Pool, code: string, click: ClickInput, n
   });
 }
 
-export interface TaskStats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
+export interface TaskStats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; byHour: { h: string; clicks: number; eligible: number }[]; reasons: Record<string, number>; lastViewAt: string | null; today: number }
 
 /** Clicks (everything), total views (real people, bots removed) and eligible views (counted toward the target). */
 export async function taskStats(pool: Pool, taskId: string): Promise<TaskStats> {
@@ -69,9 +69,21 @@ export async function taskStats(pool: Pool, taskId: string): Promise<TaskStats> 
     `select to_char(created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day, count(*)::int as clicks, count(*) filter (where eligible)::int as eligible
        from view_events where task_id = $1 group by 1 order by 1`, [taskId]);
   const r = await pool.query(`select coalesce(reason, 'eligible') as reason, count(*)::int as n from view_events where task_id = $1 group by 1`, [taskId]);
+  // The last 48 hours, hour by hour, so a running task shows movement within the day.
+  const start = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - 47 * 3_600_000);
+  const h = await pool.query(
+    `select floor(extract(epoch from created_at) / 3600)::bigint as h, count(*)::int as clicks, count(*) filter (where eligible)::int as eligible
+       from view_events where task_id = $1 and created_at >= $2 group by 1`, [taskId, start]);
+  const byHour = Array.from({ length: 48 }, (_, i) => ({ h: new Date(start.getTime() + i * 3_600_000).toISOString(), clicks: 0, eligible: 0 }));
+  for (const x of h.rows) { const row = byHour.find((b) => b.h === new Date(Number(x.h) * 3_600_000).toISOString()); if (row) { row.clicks = x.clicks; row.eligible = x.eligible; } }
+  const ist = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  const lt = (await pool.query(
+    `select max(created_at) filter (where eligible) as last, count(*) filter (where eligible and created_at >= $2)::int as today from view_events where task_id = $1`,
+    [taskId, new Date(Date.parse(`${ist}T00:00:00Z`) - 330 * 60_000)])).rows[0];
   return {
     clicks: t.rows[0].clicks, totalViews: t.rows[0].views, eligibleViews: t.rows[0].eligible,
-    byDay: d.rows, reasons: Object.fromEntries(r.rows.map((x) => [x.reason, x.n])),
+    byDay: d.rows, byHour, reasons: Object.fromEntries(r.rows.map((x) => [x.reason, x.n])),
+    lastViewAt: lt.last ? new Date(lt.last).toISOString() : null, today: lt.today,
   };
 }
 

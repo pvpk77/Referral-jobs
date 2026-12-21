@@ -3,14 +3,14 @@ import { safeHref } from '@/lib/safe';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
-import { date, inr, num } from '@/lib/format';
-import { useAction, useApi } from '@/lib/hooks';
-import { Avatar, Async, Card, Icon, Img, Page, Pill, Progress, Stat, Steps, type StepItem } from '@/components/ui';
-import { BarChart } from '@/components/adminbits';
-import type { BrandCampaign } from '@/lib/brand';
+import { date, daysLeft, inr, num } from '@/lib/format';
+import { useAction } from '@/lib/hooks';
+import { Avatar, Async, Icon, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
+import { Bump, LiveBadge, PaceNote, PulseChart, TaskRing, VisitMix, lastDays, since, useBump, useLive } from '@/components/live';
+import type { BrandDash, LiveCampaign } from '../../page';
 
-type Campaign = BrandCampaign & { preferred?: { id: string; name: string; avatarUrl: string | null }[] };
-interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; reasons: Record<string, number> }
+type Campaign = LiveCampaign & { preferred?: { id: string; name: string; avatarUrl: string | null }[] };
+interface Stats { clicks: number; totalViews: number; eligibleViews: number; byDay: { day: string; clicks: number; eligible: number }[]; byHour: { h: string; clicks: number; eligible: number }[]; reasons: Record<string, number>; lastViewAt: string | null; today: number }
 function timeline(c: Campaign): StepItem[] {
   const t = c.task?.status;
   const at = c.status === 'rejected' || c.status === 'cancelled' ? -1 : c.status === 'completed' || t === 'approved' ? 4 : t === 'target_reached' || t === 'claim_requested' ? 3 : t === 'in_progress' || t === 'assigned' ? 2 : c.status === 'approved' || t === 'posted' ? 1 : 0;
@@ -18,62 +18,82 @@ function timeline(c: Campaign): StepItem[] {
   const notes = ['We check it', 'Matching a creator', 'Views are counting', 'Before we charge', 'Unused budget returned'];
   return labels.map((label, i) => ({ label, note: notes[i], state: at < 0 ? (i === 0 ? 'done' : 'todo') : i < at ? 'done' : i === at ? 'now' : 'todo' }));
 }
-const WHY: Record<string, string> = { eligible: 'Counted', duplicate: 'Same person again', bot: 'Automated traffic', geo: 'Outside the allowed countries', target_met: 'After the target was met', closed: 'After the deadline' };
 
 export default function CampaignDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const list = useApi<Campaign[]>('/brand/campaigns');
-  const stats = useApi<Stats>(`/brand/campaigns/${id}/stats`);
+  const dash = useLive<BrandDash>('/brand/dashboard');
+  const stats = useLive<Stats>(`/brand/campaigns/${id}/stats`);
   const { run, busy } = useAction();
+  const bump = useBump(stats.data?.today);
+  if (!dash.data) return <div className="page dxp t-br">{dash.error ? <Async state={dash}>{() => null}</Async> : <Skeleton kind="detail" />}</div>;
+  const c = dash.data.campaigns.find((x) => x.id === id) as Campaign | undefined;
+  if (!c) return <div className="page dxp t-br"><div className="note bad">Campaign not found. <Link href="/brand" className="strong">Back to the dashboard</Link></div></div>;
+  const s = stats.data;
+  const got = c.task?.eligibleViews ?? 0;
+  const pct = Math.min(100, (got * 100) / Math.max(1, c.viewsTarget));
+  const live = !!c.task && ['assigned', 'in_progress'].includes(c.task.status);
+  const dl = live && c.task ? daysLeft(c.task.deadlineAt) : null;
+  const hours = (s?.byHour ?? []).slice(-24).map((x) => ({ h: x.h, counted: x.eligible, visits: x.clicks }));
+  const per = c.result && got ? Math.round((c.result.chargePaise * 1000) / got) : null;
   return (
-    <Page title="Campaign" icon="megaphone" tone="brand" actions={<Link className="btn sec" href="/brand">Back</Link>}>
-      <Async state={list} sk="detail">{(rows) => {
-        const c = rows.find((x) => x.id === id);
-        if (!c) return <div className="note bad">Campaign not found.</div>;
-        const got = c.task?.eligibleViews ?? 0;
-        return (
-          <>
-            <Card>
-              <div className="col" style={{ gap: 14 }}>
-                <div className="row wrap" style={{ gap: 10 }}>
-                  <div style={{ flex: 1, minWidth: 220 }}><h2 style={{ fontSize: 20, margin: 0 }}>{c.title}</h2><a className="mut" href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer">{c.targetUrl}</a><div><small className="mut">{[c.category, `created ${date(c.createdAt)}`].filter(Boolean).join(' · ')}</small></div></div>
-                  <Pill s={c.status} />
-                  {c.status === 'submitted' && <button className="btn danger sm" disabled={busy} onClick={async () => { if (await run(() => api(`/brand/campaigns/${id}/withdraw`, { body: {} }), 'Campaign withdrawn. Nothing was charged.')) router.replace('/brand'); }}>Withdraw</button>}
-                  {['completed', 'rejected', 'cancelled'].includes(c.status) && <Link className="btn sm" href={`/brand/campaigns/new?from=${c.id}`}>{c.status === 'completed' ? 'Run again' : 'Edit and resubmit'}</Link>}
-                </div>
-                {c.task && <div><div className="tc-views"><b>{num(got)}</b><span className="mut">of {num(c.viewsTarget)} views delivered</span><span className="pct">{Math.min(100, Math.round((got / c.viewsTarget) * 100))}%</span></div><div style={{ marginTop: 10 }}><Progress pct={(got / c.viewsTarget) * 100} /></div></div>}
-                {(c.preferred?.length ?? 0) > 0 && <div className="asked"><small className="mut">Creators you requested</small><div className="avs">{c.preferred!.map((p) => <Link key={p.id} href={`/brand/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={32} src={p.avatarUrl} /></Link>)}</div></div>}
-                {c.rejectionReason && <div className="note bad">Rejected: {c.rejectionReason}. Nothing was charged.</div>}
-                {c.status === 'submitted' && <div className="note info">Waiting for our team to review. Your offer stays reserved in your wallet until then.</div>}
-                {(c.description || c.imageUrl) && <div className="brief">{c.imageUrl && <Img src={c.imageUrl} alt="Campaign picture" />}{c.description && <div className="caption"><small className="mut">Your note to creators</small><p>{c.description}</p></div>}</div>}
+    <div className="page dxp t-br">
+      <div className="dx-back"><Link href="/brand"><Icon n="chev" />Dashboard</Link>{c.task && <LiveBadge at={stats.at} now={stats.now} stale={stats.stale} />}</div>
+      <section className="dx-pulse dx-detail" aria-label="Campaign progress">
+        <div className="dd-top">
+          <TaskRing pct={pct} size={96} tone="br" />
+          <div className="dd-id">
+            <small>{c.category ?? 'Campaign'}, created {date(c.createdAt)}</small>
+            <h1>{c.title}</h1>
+            <div className="dd-pills"><Pill s={c.status} />{dl && <span className={`dx-due d-${dl.tone}`}>{dl.text}</span>}</div>
+          </div>
+        </div>
+        {c.task ? <>
+          <div className="dd-nums">
+            <div><small>Real views</small><b>{num(got)}<em>/ {num(c.viewsTarget)}</em></b></div>
+            <div><small>Today</small><b className="g">{num(s?.today ?? c.today)}<Bump b={bump} /></b></div>
+            <div><small>Last view</small><b className="sm">{(s?.lastViewAt ?? c.lastViewAt) ? since(s?.lastViewAt ?? c.lastViewAt, stats.now) : 'None yet'}</b></div>
+          </div>
+          {s ? <PulseChart hours={hours} days={lastDays(s.byDay)} dark tone="br" label="real views" /> : <div style={{ height: 190 }} />}
+        </> : <p className="dd-wait">{c.status === 'submitted' ? 'Our team reviews new campaigns within a day. Your budget stays reserved until then.' : c.rejectionReason ? `Not approved: ${c.rejectionReason}. Nothing was charged.` : 'Approved. We are matching it with a creator. Views start counting once they share it.'}</p>}
+        <div className="dp-wallet dd-act">
+          {c.creator ? <span className="dt-who dk"><Avatar role="creator" name={c.creator} size={30} /><span>Shared by <b>{c.creator}</b></span></span> : <span className="dd-state">{c.status === 'submitted' ? 'Waiting for review' : 'No creator yet'}</span>}
+          <span className="dd-bud"><small>{c.result ? 'Charged' : 'Reserved'}</small><b>{inr(c.result ? c.result.chargePaise : c.budgetPaise)}</b></span>
+          {c.status === 'submitted' && <button className="btn ghost dp-btn" disabled={busy} onClick={async () => { if (await run(() => api(`/brand/campaigns/${id}/withdraw`, { body: {} }), 'Campaign withdrawn. Nothing was charged.')) router.replace('/brand'); }}>Withdraw</button>}
+          {['completed', 'rejected', 'cancelled'].includes(c.status) && <Link className="btn w dp-btn" href={`/brand/campaigns/new?from=${c.id}`}>{c.status === 'completed' ? 'Run again' : 'Edit and resubmit'}</Link>}
+        </div>
+      </section>
+
+      <div className="dx-grid">
+        <div className="dx-main">
+          {c.result && (
+            <section className="dx-card"><h3>Final result</h3>
+              <div className="dd-res">
+                <div><small>Delivered</small><b>{c.result.deliveryPct}%</b><span>{num(got)} of {num(c.viewsTarget)} views</span></div>
+                <div><small>You were charged</small><b>{inr(c.result.chargePaise)}</b><span>{per ? `${inr(per)} per 1,000 real views` : 'for views delivered'}</span></div>
+                <div><small>Released back</small><b>{inr(c.result.returnedPaise)}</b><span>the undelivered part</span></div>
               </div>
-            </Card>
-            {c.result && (
-              <Card title="Final result">
-                <div className="grid g4">
-                  <Stat label="Delivered" value={`${c.result.deliveryPct}%`} note={`${num(got)} of ${num(c.viewsTarget)} views`} />
-                  <Stat label="You were charged" value={inr(c.result.chargePaise)} note="for views delivered" />
-                  <Stat label="Released back" value={inr(c.result.returnedPaise)} note="the undelivered part, not charged" />
-                  <Stat label="Budget set" value={inr(c.budgetPaise)} />
-                </div>
-              </Card>)}
-            {!['rejected', 'cancelled'].includes(c.status) && <Card title="Where your campaign is"><Steps tone="brand" items={timeline(c)} />{c.task && <small className="mut" style={{ display: 'block', marginTop: 12 }}><Icon n="clock" /> Creator deadline: {date(c.task.deadlineAt)}</small>}</Card>}
-            <div className="grid g3">
-              <Stat label="Clicks" value={num(stats.data?.clicks)} note="every visit to the link" />
-              <Stat label="Real visitors" value={num(stats.data?.totalViews)} note="automated traffic removed" />
-              <Stat label="Counted views" value={num(stats.data?.eligibleViews)} note="one per person per day" />
+            </section>)}
+          {live && <section className="dx-card"><h3>Pace</h3><div className="col" style={{ gap: 8 }}><PaceNote pace={c.pace} who="brand" />{c.pace && c.pace.ratePerDay > 0 && <small className="mut">About {num(c.pace.ratePerDay)} real views a day over the last three days. {c.pace.daysLeft} days to the deadline.</small>}</div></section>}
+          {!['rejected', 'cancelled'].includes(c.status) && <section className="dx-card"><h3>Where your campaign is</h3><Steps tone="brand" items={timeline(c)} />{c.task && <small className="mut" style={{ display: 'block', marginTop: 12 }}><Icon n="clock" /> Creator deadline: {date(c.task.deadlineAt)}</small>}</section>}
+          <section className="dx-card"><h3>Your campaign</h3>
+            <div className="col" style={{ gap: 12 }}>
+              <a className="dd-link" href={safeHref(c.targetUrl)} target="_blank" rel="noreferrer"><Icon n="globe" />{c.targetUrl}</a>
+              {(c.preferred?.length ?? 0) > 0 && <div className="asked"><small className="mut">Creators you requested</small><div className="avs">{c.preferred!.map((p) => <Link key={p.id} href={`/brand/creators/${p.id}`} title={p.name}><Avatar role="creator" name={p.name} size={32} src={p.avatarUrl} /></Link>)}</div></div>}
+              {(c.description || c.imageUrl) && <div className="brief">{c.imageUrl && <Img src={c.imageUrl} alt="Campaign picture" />}{c.description && <div className="caption"><small className="mut">Your note to creators</small><p>{c.description}</p></div>}</div>}
+              <div className="dsp-row" style={{ marginTop: 0 }}><span>Budget</span><b>{inr(c.budgetPaise)} for {num(c.viewsTarget)} views</b></div>
             </div>
-            <div className="grid g2">
-              <Card title="Visits by day">
-                <Async state={stats} sk="block">{(s) => s.byDay.length === 0 ? <span className="mut">No visits yet.</span> : <BarChart data={s.byDay.slice(-14).map((d) => ({ label: d.day, a: d.clicks, b: d.eligible }))} />}</Async>
-              </Card>
-              <Card title="What happened to each visit">
-                <Async state={stats}>{(s) => <div className="col" style={{ gap: 6 }}>{Object.entries(s.reasons).map(([k, n]) => <div key={k} className="row"><span>{WHY[k] ?? k}</span><div className="sp" /><b>{num(n)}</b></div>)}{Object.keys(s.reasons).length === 0 && <span className="mut">No visits yet.</span>}</div>}</Async>
-              </Card>
-            </div>
-          </>);
-      }}</Async>
-    </Page>
+          </section>
+        </div>
+        <aside className="dx-side">
+          <section className="dx-card dx-qual"><h3>Traffic quality</h3>{s ? <VisitMix reasons={s.reasons} note="You only pay for counted views." /> : <Skeleton kind="block" />}</section>
+          {s && s.clicks > 0 && <section className="dx-card"><h3>Visits</h3>
+            <div className="dsp-row" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}><span>Every click on the link</span><b>{num(s.clicks)}</b></div>
+            <div className="dsp-row"><span>Real visitors, bots removed</span><b>{num(s.totalViews)}</b></div>
+            <div className="dsp-row"><span>Counted, one per person a day</span><b>{num(s.eligibleViews)}</b></div>
+          </section>}
+        </aside>
+      </div>
+    </div>
   );
 }

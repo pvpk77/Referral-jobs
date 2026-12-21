@@ -7,7 +7,7 @@ import {
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
   payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
-  adminSettingsView, updateSettings, adminPlans, setTopupPacks, auditFeed, auditCsv, AUDIT_AREAS, type AuditQuery,
+  creatorDashboard, brandDashboard, spreadHistory, adminSettingsView, updateSettings, adminPlans, setTopupPacks, auditFeed, auditCsv, AUDIT_AREAS, type AuditQuery,
 } from '@rj/core';
 import { PG_POOL } from './db.module';
 import { Roles, type AuthedRequest } from './auth.guard';
@@ -46,6 +46,12 @@ export class OpsController {
 
   @Roles('creator') @Get('creator/tasks/:id')
   taskDetail(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) { return creatorTaskDetail(this.pool, req.user!, id, process.env.TRACKER_PUBLIC_URL ?? 'http://localhost:4100'); }
+
+  @Roles('creator') @Get('creator/dashboard')
+  creatorDash(@Req() req: AuthedRequest) { return creatorDashboard(this.pool, req.user!, process.env.TRACKER_PUBLIC_URL ?? 'http://localhost:4100'); }
+
+  @Roles('brand') @Get('brand/dashboard')
+  brandDash(@Req() req: AuthedRequest) { return brandDashboard(this.pool, req.user!); }
 
   @Roles('creator') @Get('creator/statement')
   statement(@Req() req: AuthedRequest) { return creatorStatement(this.pool, req.user!); }
@@ -121,7 +127,7 @@ export class OpsController {
   async brandStats(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string) {
     if (req.user!.role !== 'brand') throw forbidden();
     const t = await this.pool.query(`select t.id from tasks t join campaigns c on c.id = t.campaign_id where c.id = $1 and c.brand_id = $2`, [id, req.user!.id]);
-    if (!t.rowCount) return { clicks: 0, totalViews: 0, eligibleViews: 0, byDay: [], reasons: {} };
+    if (!t.rowCount) return { clicks: 0, totalViews: 0, eligibleViews: 0, byDay: [], byHour: [], reasons: {}, lastViewAt: null, today: 0 };
     return taskStats(this.pool, t.rows[0].id);
   }
 
@@ -152,6 +158,12 @@ export class OpsController {
   testViews(@Req() req: AuthedRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     if (!testToolsOn()) throw new NotFoundException();
     return simulateViews(this.pool, req.user!, id, z.object({ count: z.number().int().min(1).max(1_000_000) }).parse(body).count);
+  }
+
+  @Roles('admin') @Post('admin/test-spread') @HttpCode(200)
+  testSpread(@Req() req: AuthedRequest, @Body() body: unknown) {
+    if (!testToolsOn()) throw new NotFoundException();
+    return spreadHistory(this.pool, req.user!, z.object({ days: z.number().int().min(1).max(14) }).parse(body).days);
   }
 
   @Roles('admin') @Post('admin/tasks/:id/test-end') @HttpCode(200)

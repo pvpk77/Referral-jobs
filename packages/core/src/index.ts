@@ -24,3 +24,4 @@ export * from './uploads.js';
 export * from './directory.js';
 export * from './dashboard.js';
 export * from './adminsettings.js';
+export * from './livedash.js';
