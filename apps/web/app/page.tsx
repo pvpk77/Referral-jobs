@@ -6,6 +6,7 @@ import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
 import { Hero } from '@/components/home/Hero';
 import { Story } from '@/components/home/Story';
+import { Arjun } from '@/components/home/Arjun';
 import { Plans } from '@/components/home/Plans';
 import './home.css';
 
@@ -157,13 +158,16 @@ export default function Home() {
         </section>
 
         <section className="hm-final dark">
-          <div className="hm-wrap">
+          <div className="hm-wrap hm-final-in">
+            <div>
             <h2>Join in a minute. Verify when you are ready.</h2>
             <p>Look around your dashboard straight away. Send your details when you are ready, and our team verifies you, usually within a day.</p>
             <div className="hm-cta">
               <Link className="btn lg w" href="/register?as=creator">Join as a creator</Link>
               <Link className="btn lg glass" href="/register?as=brand">Promote my brand</Link>
             </div>
+            </div>
+            <Arjun pose="thumbs" height={420} className="hm-final-aj" />
           </div>
         </section>
       </main>

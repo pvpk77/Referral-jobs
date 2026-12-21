@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Arjun, type Pose } from './Arjun';
+import { ArjunFace, ArjunStage, type Pose } from './Arjun';
 
 /** The whole flow, told by Arjun while the phone shows the real screens. Scroll drives it; nothing auto-plays. */
 const STEPS: { who: 'Brand' | 'CreatorPayin' | 'Creator'; title: string; say: string; pose: Pose }[] = [
   { who: 'Brand', title: 'A brand makes an offer', say: 'Say a company is hiring in Pune. They ask for 5,000 views and say what they will pay. The money stays in their wallet, reserved.', pose: 'point' },
-  { who: 'CreatorPayin', title: 'We check it and pick a creator', say: 'My team reviews every offer. Then we match it with one verified creator whose audience fits. The brand can request favourites.', pose: 'phone' },
-  { who: 'Creator', title: 'The creator shares one link', say: 'The creator gets a personal link, a ready caption and a QR code. One tap shares it on WhatsApp or Instagram.', pose: 'point' },
-  { who: 'CreatorPayin', title: 'Only real views count', say: 'Every visit is checked. Bots, repeat visits and other countries are left out. The bar fills live, for the brand and the creator.', pose: 'phone' },
+  { who: 'CreatorPayin', title: 'We check it and pick a creator', say: 'My team reviews every offer. Then we match it with one verified creator whose audience fits. The brand can request favourites.', pose: 'magnify' },
+  { who: 'Creator', title: 'The creator shares one link', say: 'The creator gets a personal link, a ready caption and a QR code. One tap shares it on WhatsApp or Instagram.', pose: 'phone' },
+  { who: 'CreatorPayin', title: 'Only real views count', say: 'Every visit is checked. Bots, repeat visits and other countries are left out. The bar fills live, for the brand and the creator.', pose: 'laptop' },
   { who: 'Creator', title: 'The creator gets paid', say: 'When the target is reached, we verify the traffic and the reward lands in the wallet. Payouts go out by UPI on the 25th.', pose: 'cheer' },
-  { who: 'Brand', title: 'The brand pays only for what arrived', say: 'If a campaign falls short, the brand is charged only for the views it got. The rest is never spent.', pose: 'wave' },
+  { who: 'Brand', title: 'The brand pays only for what arrived', say: 'If a campaign falls short, the brand is charged only for the views it got. The rest is never spent.', pose: 'thumbs' },
 ];
 
 function Screen({ i, live }: { i: number; live: boolean }) {
@@ -91,7 +91,7 @@ export function Story() {
           <div className="phone-notch" />
           {STEPS.map((_, i) => <div key={i} className={`phone-screen${at === i ? ' on' : ''}`}><Screen i={i} live={at === i} /></div>)}
         </div>
-        <div className="story-guide"><Arjun pose={STEPS[at]!.pose} size={150} /></div>
+        <div className="story-guide"><ArjunStage pose={STEPS[at]!.pose} height={300} /></div>
         <ol className="story-dots">{STEPS.map((_, i) => <li key={i} className={i === at ? 'on' : i < at ? 'done' : ''} />)}</ol>
       </div>
       <ol className="story-steps">
@@ -99,7 +99,7 @@ export function Story() {
           <li key={i} data-i={i} ref={(el) => { refs.current[i] = el; }} className={at === i ? 'on' : ''}>
             <span className={`who w-${s.who === 'Brand' ? 'br' : s.who === 'Creator' ? 'cr' : 'cp'}`}>{s.who}</span>
             <h3><span className="n">{i + 1}</span>{s.title}</h3>
-            <div className="say-row"><span className="say-mini" aria-hidden="true"><Arjun pose={s.pose} size={58} /></span><p className="say">{s.say}</p></div>
+            <div className="say-row"><span className="say-mini"><ArjunFace size={44} /></span><p className="say">{s.say}</p></div>
             <div className="story-inline" aria-hidden="true"><div className="story-phone sm"><div className="phone-screen on"><Screen i={i} live={at === i} /></div></div></div>
           </li>))}
       </ol>

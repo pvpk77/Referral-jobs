@@ -172,22 +172,6 @@
 @keyframes fill{from{width:0}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
-/* Arjun's own motion */
-.arjun{overflow:visible}
-.arjun .aj-body{transform-origin:120px 290px;animation:breathe 4s ease-in-out infinite}
-.arjun .aj-eyes{transform-origin:120px 96px;animation:blink 5s infinite}
-.arjun .aj-arm-r{transform-origin:162px 176px}
-.arjun.pose-wave .aj-arm-r{animation:wave 1.6s ease-in-out infinite}
-.arjun .aj-phone-arm,.arjun .aj-point-arm{display:none}
-.arjun.pose-phone .aj-arm-r{display:none}.arjun.pose-phone .aj-phone-arm{display:inline}
-.arjun.pose-point .aj-arm-r{display:none}.arjun.pose-point .aj-point-arm{display:inline}
-.arjun.pose-cheer .aj-arm-r{animation:cheer .9s ease-in-out infinite}
-.arjun.pose-cheer .aj-arm-l{transform-origin:78px 178px;transform:rotate(150deg) translate(0,-6px)}
-.arjun .aj-sparkles{opacity:0;transition:opacity .3s}.arjun.pose-cheer .aj-sparkles,.arjun.pose-wave .aj-sparkles{opacity:1}
-@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
-@keyframes cheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg) translateY(-4px)}}
 /* the story */
 .hm-story{background:linear-gradient(180deg,#F2F5F3,#E9F2ED)}
 .story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:40px}
@@ -233,7 +217,6 @@
 @media (max-width:980px){
   .hm-hero-in{grid-template-columns:1fr}
   .h3d{min-height:400px;margin-top:20px}.h3d-scene{inset:0}.h3d-card{right:4%;width:min(340px,80%)}
-  .h3d-arjun{left:-10px;bottom:-60px}.h3d-arjun .arjun{width:160px;height:200px}
   .bubble{left:120px;top:-30px;width:min(220px,52vw);font-size:13px}
   .story{grid-template-columns:1fr;gap:0;margin-top:20px}
   .story-stage{display:none}
@@ -249,7 +232,6 @@
   .h3d-big{font-size:36px}
 }
 @media (prefers-reduced-motion:reduce){
-  .arjun *,.h3d-chip,.h3d-bar i,.bubble,.sc-stamp,.sc-pop{animation:none!important}
   .phone-screen{transition:none}
 }
 /* v12 hero layout fixes: bubble over the head, chips clear of Arjun, dark top bar */
@@ -263,3 +245,33 @@
 @media (max-width:980px){.bubble{left:110px;top:-40px;width:min(210px,50vw)}.h3d-arjun{bottom:-70px}.h3d-chip.c2{right:auto;left:150px;bottom:-30px}}
 .say-row{display:flex;align-items:flex-end;gap:6px}.say-mini{display:none}
 @media (max-width:980px){.say-mini{display:block;flex:none;margin-bottom:-6px}.say-mini .aj-sparkles{display:none}.say{border-radius:18px 18px 18px 4px}}
+
+/* v13: 3D Arjun artwork */
+.arjun{display:block;max-width:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 26px 22px rgba(4,20,14,.32))}
+.h3d-arjun .arjun{animation:bob 5s ease-in-out infinite;filter:drop-shadow(0 30px 30px rgba(0,0,0,.45))}
+.h3d-arjun{left:-10px;bottom:-80px}
+.h3d-arjun::before{content:"";position:absolute;left:50%;bottom:6px;width:260px;height:46px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(94,190,151,.35),transparent);filter:blur(4px);z-index:-1}
+.bubble{left:150px;top:-10px;width:236px}
+.aj-stage{position:relative;width:240px}
+.aj-stage .arjun{position:absolute;left:50%;bottom:0;opacity:0;transform:translate(-50%,14px) scale(.96);transition:opacity .35s var(--ease),transform .5s var(--ease)}
+.aj-stage .arjun.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.story-guide{left:-70px;bottom:-24px;filter:none}
+.story-guide::after{content:"";position:absolute;left:50%;bottom:-6px;width:170px;height:22px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(7,29,22,.22),transparent);z-index:-1}
+.aj-face{display:block;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 6px 14px -6px rgba(7,29,22,.5)}
+.hm-final-in{display:flex;align-items:center;gap:40px}
+.hm-final-aj{flex:none;margin:-40px 0 -64px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (max-width:980px){
+  .h3d-arjun{left:-6px;bottom:-84px}.h3d-arjun .arjun{width:auto;height:300px}
+  .bubble{left:128px;top:-18px;width:min(210px,50vw)}
+  .hm-final-in{flex-direction:column-reverse;text-align:center;gap:8px}.hm-final-in .hm-cta{justify-content:center}
+  .hm-final-aj{height:260px;width:auto;margin:10px 0 -48px}
+}
+@media (prefers-reduced-motion:reduce){.h3d-arjun .arjun{animation:none}.aj-stage .arjun{transition:none}}
+.hm-final{overflow:hidden;padding-bottom:64px}
+@media (prefers-reduced-motion:reduce){.h3d-chip,.h3d-bar i,.bubble,.sc-stamp,.sc-pop{animation:none!important}}
+.bubble{left:-24px;top:-104px;width:212px}
+@media (max-width:980px){.bubble{left:128px;top:112px;width:min(220px,54vw);border-radius:4px 16px 16px 16px}.h3d-chip.c2{display:none}}
+.hm-final-in{justify-content:space-between}
+.hm-final-aj{margin:-56px 40px -100px 0}
+@media (max-width:980px){.hm-final-in{flex-direction:column}.hm-final-aj{margin:16px auto -72px}}

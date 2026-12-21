@@ -33,7 +33,7 @@ export function Hero() {
       </div>
       <div className="h3d-arjun">
         <div className="bubble">Hi, I&apos;m <b>Arjun</b>. I built CreatorPayin. Scroll down and I&apos;ll show you how it works.</div>
-        <Arjun pose="wave" size={210} />
+        <Arjun pose="wave" height={400} eager />
       </div>
     </div>
   );
