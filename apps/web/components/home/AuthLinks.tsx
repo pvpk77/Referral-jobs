@@ -11,11 +11,11 @@ export function AuthLinks() {
   useEffect(() => {
     api<{ user: { role: Role } | null }>('/auth/session').then(({ user }) => setRole(user?.role ?? null)).catch(() => setRole(null));
   }, []);
-  if (role) return <Link className="btn sm" href={`/${role}`}>Open your dashboard</Link>;
+  if (role) return <Link className="btn sm gold" href={`/${role}`}>Open your dashboard</Link>;
   return (
     <>
       <Link className="hm-signin" href="/login">Sign in</Link>
-      <Link className="btn sm" href="/register?as=creator">Join as a creator</Link>
+      <Link className="btn sm gold" href="/register?as=creator">Join free</Link>
     </>
   );
 }
