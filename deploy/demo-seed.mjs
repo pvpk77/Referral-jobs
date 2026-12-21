@@ -26,21 +26,28 @@ const say = (s) => console.log(s);
 
 const admin = must(await call('POST', '/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }), 'admin sign-in').cookie;
 
-const existing = (await call('GET', '/admin/users?role=creator', null, admin)).j;
-if ((existing.rows ?? existing).some((x) => x.email === 'asha@demo.rj.test')) { console.log('Demo data is already here (asha@demo.rj.test exists). Nothing to do.'); process.exit(0); }
+const listOf = async (role) => { const j = (await call('GET', `/admin/users?role=${role}`, null, admin)).j; return j.rows ?? j; };
+// Finished runs leave campaigns behind; a run that stopped early (for example at the sign-up limit) just carries on.
+const nw = (await listOf('brand')).find((x) => x.email === 'northwind@demo.rj.test');
+if (nw && Number(nw.campaigns) > 0) { console.log('Demo data is already here (northwind has campaigns). Nothing to do.'); process.exit(0); }
 
 // ---- people ----
 const people = {};
 async function person(key, kind, o, decision = 'approve', reason) {
   const email = `${key}@demo.rj.test`;
-  let r = await call('POST', `/auth/register/${kind}`, { acceptTerms: true, password: PW, email, ...o });
+  const had = (await listOf(kind)).find((x) => x.email === email);
+  const r = had ? { status: 409 } : await call('POST', `/auth/register/${kind}`, { acceptTerms: true, password: PW, email, ...o });
+  if (r.status === 429) {
+    console.error(`\nStopped at ${key}: the site allows 10 sign-ups an hour from one address.\nRestart the API to clear it (docker compose -f docker-compose.prod.yml --env-file .env.prod restart api), then run this again. It continues where it stopped.`);
+    process.exit(3);
+  }
+  if (!had && r.status >= 300) throw new Error(`sign-up of ${key} failed: ${r.status} ${JSON.stringify(r.j)}`);
   if (r.status < 300) {
     // Staging shows sign-up codes on screen (SHOW_EMAIL_CODES=true); use it so waiting accounts appear in Registrations.
     if (r.j.testCode && !decision) await call('POST', '/auth/verify-email', { email, code: r.j.testCode });
     if (decision) must(await call('POST', `/admin/users/${r.j.id}/decision`, decision === 'reject' ? { decision, reason } : { decision }, admin), `${decision} ${key}`);
   }
-  const list = (await call('GET', `/admin/users?role=${kind}`, null, admin)).j;
-  const u = (list.rows ?? list).find((x) => x.email === email);
+  const u = (await listOf(kind)).find((x) => x.email === email);
   people[key] = { id: u.id, email, cookie: '' };
   if (u.status === 'approved') people[key].cookie = (await call('POST', '/auth/login', { email, password: PW })).cookie;
   return people[key];
