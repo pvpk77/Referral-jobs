@@ -109,14 +109,17 @@ export async function adminDashboard(pool: Pool, admin: SessionUser, period: Pul
   const series = async (sql: string) => (await many<{ v: string }>(
     `select coalesce((${sql}), 0) v from generate_series(date_trunc('${period === 'day' ? 'hour' : 'day'}', now()) - interval '${s.step}' * ${s.points - 1}, date_trunc('${period === 'day' ? 'hour' : 'day'}', now()), interval '${s.step}') b`)).map((x) => Number(x.v));
   const B = `b and $C < b + interval '${s.step}'`;
+  const labels = (await many<{ l: string }>(`select to_char(b at time zone 'Asia/Kolkata', '${s.fmt}') l from generate_series(date_trunc('${period === 'day' ? 'hour' : 'day'}', now()) - interval '${s.step}' * ${s.points - 1}, date_trunc('${period === 'day' ? 'hour' : 'day'}', now()), interval '${s.step}') b`)).map((x) => x.l);
   const pulse = {
-    period,
+    period, labels,
     earned: { ...(await metric(`select coalesce(sum(charge_paise - reward_paise),0) from claims where status = 'approved' and decided_at >= $FROM and decided_at < $TO`)),
       series: await series(`select sum(charge_paise - reward_paise) from claims where status = 'approved' and decided_at >= ${B.replace('$C', 'decided_at')}`) },
     moneyIn: { ...(await metric(`select coalesce(sum(amount_paise),0) from payment_orders where status in ('paid','review') and coalesce(paid_at, created_at) >= $FROM and coalesce(paid_at, created_at) < $TO`)),
       series: await series(`select sum(amount_paise) from payment_orders where status in ('paid','review') and coalesce(paid_at, created_at) >= ${B.replace('$C', 'coalesce(paid_at, created_at)')}`) },
     views: { ...(await metric(`select count(*) from view_events where eligible and created_at >= $FROM and created_at < $TO`)),
       series: await series(`select count(*) from view_events where eligible and created_at >= ${B.replace('$C', 'created_at')}`) },
+    visits: { ...(await metric(`select count(*) from view_events where created_at >= $FROM and created_at < $TO`)),
+      series: await series(`select count(*) from view_events where created_at >= ${B.replace('$C', 'created_at')}`) },
     campaigns: { ...(await metric(`select count(*) from campaigns where created_at >= $FROM and created_at < $TO`)),
       series: await series(`select count(*) from campaigns where created_at >= ${B.replace('$C', 'created_at')}`) },
     activeCreators: await metric(`select count(distinct a.creator_id) from view_events v join task_assignments a on a.task_id = v.task_id and a.status = 'active' where v.eligible and v.created_at >= $FROM and v.created_at < $TO`),
@@ -139,7 +142,7 @@ export async function adminDashboard(pool: Pool, admin: SessionUser, period: Pul
     endingThisWeek: paced.filter((t) => t.hoursLeft > 0 && t.hoursLeft <= 24 * 7).length,
     waitingForCreator: todo.find((t) => t.key === 'tasks')!.count,
     avgProgress: paced.length ? paced.reduce((a, t) => a + Math.min(1, t.done), 0) / paced.length : 0,
-    soonest: paced.filter((t) => t.hoursLeft > 0).sort((a, b) => a.hoursLeft - b.hoursLeft).slice(0, 4)
+    soonest: paced.filter((t) => t.hoursLeft > 0).sort((a, b) => a.hoursLeft - b.hoursLeft).slice(0, 6)
       .map((t) => ({ id: t.id, title: t.title, creator: t.creator, brand: t.brand, done: Math.min(1, t.done), hoursLeft: t.hoursLeft, behind: behind.includes(t) })),
   };
 
