@@ -8,6 +8,9 @@ import { Hero, HeroBackdrop } from '@/components/home/Hero';
 import { Story } from '@/components/home/Story';
 import { Arjun } from '@/components/home/Arjun';
 import { Plans } from '@/components/home/Plans';
+import { PhoneStory } from '@/components/home/PhoneStory';
+import { AudienceSwitch, Clip, MenuButton, Motion, StickyJoin } from '@/components/home/PhoneBits';
+import { ArjunFace } from '@/components/home/Arjun';
 import './home.css';
 
 export const metadata: Metadata = {
@@ -44,7 +47,7 @@ export default function Home() {
           <nav aria-label="Sections" className="hm-links">
             <a href="#how">How it works</a><a href="#for">Who it is for</a><a href="#delivery">Missed targets</a><a href="#plans">Plans</a><a href="#payouts">Payouts</a><a href="#faq">FAQ</a>
           </nav>
-          <div className="hm-auth"><AuthLinks /></div>
+          <div className="hm-auth"><AuthLinks /><MenuButton /></div>
         </div>
       </header>
 
@@ -54,12 +57,16 @@ export default function Home() {
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-copy">
               <h1>Brands pay for <span className="hl">real views</span>. Creators get paid for bringing them.</h1>
-              <p className="hm-lead">CreatorPayin matches brands with verified creators. Every visit is checked, brands pay only for what arrives, and creators are paid by UPI.</p>
+              <p className="hm-lead">Verified creators share brand campaigns. Every visit is checked, brands pay only for real views, and creators are paid by UPI.</p>
               <div className="hm-cta">
                 <Link className="btn lg gold" href="/register?as=creator">Start earning</Link>
                 <Link className="btn lg glass" href="/register?as=brand">Promote my brand</Link>
               </div>
               <p className="hm-note">Free to join. Look around first, verify when you are ready. <Link href="/login" className="hm-link">Sign in</Link></p>
+              <div className="hm-hero-m" aria-hidden="true">
+                <div className="hm-hello"><ArjunFace size={40} /><span>Hi, I&apos;m <b>Arjun</b>. Scroll down and I&apos;ll show you how it works.</span></div>
+                <div className="hm-live"><i /><b data-count="860" data-pre="+₹">+₹860</b>paid by UPI</div>
+              </div>
             </div>
             <Hero />
           </div>
@@ -67,15 +74,17 @@ export default function Home() {
 
         <section className="hm-facts" aria-label="How we keep it honest">
           <div className="hm-wrap">
-            <ul>{FACTS.map(([t, d, ic]) => <li key={t}><Ico3 n={ic} size={52} /><h2>{t}</h2><p>{d}</p></li>)}</ul>
+            <ul>{FACTS.map(([t, d, ic]) => <li key={t} className="rv"><Ico3 n={ic} size={52} /><h2>{t}</h2><p>{d}</p></li>)}</ul>
           </div>
         </section>
 
         <section className="hm-sec hm-story" id="how">
           <div className="hm-wrap">
             <h2 className="hm-h2">From an offer to a payout, in six steps</h2>
-            <p className="hm-sub">Keep scrolling. Arjun walks you through the same screens brands and creators use.</p>
-            <Story />
+            <p className="hm-sub hide-ph">Keep scrolling. Arjun walks you through the same screens brands and creators use.</p>
+            <p className="hm-sub show-ph">Swipe through, or let it play.</p>
+            <div className="hide-ph"><Story /></div>
+            <PhoneStory />
           </div>
         </section>
 
@@ -96,7 +105,8 @@ export default function Home() {
         </section>
 
         <section className="hm-sec" id="for">
-          <div className="hm-wrap hm-two">
+          <div className="hm-wrap show-ph"><h2 className="hm-h2">Built for both sides</h2><AudienceSwitch /></div>
+          <div className="hm-wrap hm-two hide-ph">
             <article className="hm-aud hm-cr">
               <Ico3 n="people" size={64} />
               <h2 className="hm-h2 sm">For creators</h2>
@@ -139,9 +149,13 @@ export default function Home() {
               <p className="hm-sub">One settlement window a month, so every payment is checked and recorded.</p>
             </div>
             <div>
-              <ol className="hm-cal" aria-label="Payout window, days 22 to 27 of each month">
-                {[22, 23, 24, 25, 26, 27].map((d) => <li key={d} className={d === 24 || d === 25 ? 'win' : ''}><span className="d">{d}</span><span className="t">{d === 24 ? 'Requests open' : d === 25 ? 'Paid' : d === 26 ? 'Claims verified' : ''}</span></li>)}
-              </ol>
+              <Clip name="payout-celebrate" loop label="Arjun celebrates as his payout arrives" className="hm-pay-clip show-ph" />
+              <div className="hm-cal-box rv">
+                <i className="hm-cal-coin" aria-hidden="true" />
+                <ol className="hm-cal" aria-label="Payout window, days 22 to 27 of each month">
+                  {[22, 23, 24, 25, 26, 27].map((d) => <li key={d} className={d === 24 || d === 25 ? 'win' : ''}><span className="d">{d}</span><span className="t">{d === 24 ? 'Requests open' : d === 25 ? 'Paid' : d === 26 ? 'Claims verified' : ''}</span></li>)}
+                </ol>
+              </div>
               <ul className="hm-list">
                 <li><Tick />Request a payout from your wallet on the 24th or 25th, once at a time</li>
                 <li><Tick />Rewards claimed during the window are verified on the 26th</li>
@@ -168,7 +182,8 @@ export default function Home() {
               <Link className="btn lg glass" href="/register?as=brand">Promote my brand</Link>
             </div>
             </div>
-            <Arjun pose="thumbs" height={420} className="hm-final-aj" />
+            <Arjun pose="thumbs" height={420} className="hm-final-aj hide-ph" />
+            <Clip name="arjun-wave-loop" loop label="Arjun waves goodbye" className="hm-final-clip show-ph" />
           </div>
         </section>
       </main>
@@ -177,9 +192,11 @@ export default function Home() {
         <div className="hm-wrap">
           <span className="hm-brand"><LogoMark size={24} />CreatorPayin</span>
           <span className="mut">All amounts are in Indian rupees. Payments by UPI and bank transfer.</span>
-          <span className="row" style={{ gap: 16 }}><Link href="/terms" className="hm-link">Terms</Link><Link href="/privacy" className="hm-link">Privacy</Link><Link href="/login" className="hm-link">Sign in</Link></span>
+          <span className="hm-foot-links"><a href="#how" className="hm-link">About</a><Link href="/contact" className="hm-link">Contact</Link><Link href="/refund-policy" className="hm-link">Refunds</Link><Link href="/terms" className="hm-link">Terms</Link><Link href="/privacy" className="hm-link">Privacy</Link><Link href="/login" className="hm-link">Sign in</Link></span>
         </div>
       </footer>
+      <StickyJoin />
+      <Motion />
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function AuthLinks() {
   return (
     <>
       <Link className="hm-signin" href="/login">Sign in</Link>
-      <Link className="btn sm gold" href="/register?as=creator">Join free</Link>
+      <Link className="btn sm gold hm-join" href="/register?as=creator">Join free</Link>
     </>
   );
 }
