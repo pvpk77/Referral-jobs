@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Arjun } from './Arjun';
 
 /** The looping scene (a phone filling with real views, coins flowing to the wallet), shown large just below the hero.
  *  A still shows first and the video fades in once it plays. It loads only when close to the screen, pauses when it
@@ -31,13 +32,14 @@ export function Reel() {
         <img src="/scene/hero-scene.webp" alt="" decoding="async" loading="lazy" />
       </picture>
       <video ref={vid} muted playsInline loop preload="none" aria-label="A phone fills up with real views while coins flow into a wallet" />
-      <div className="reel-cap">
-        <h2>From one shared link to money in the wallet</h2>
-        <ol>
-          <li><b>1</b>Real visitors fill the bar, one per person a day</li>
-          <li><b>2</b>Bots and repeat visits are filtered out</li>
-          <li><b>3</b>The reward lands in the creator&apos;s wallet</li>
-        </ol>
+      <div className="reel-stage">
+        <div className="reel-chip c1"><span className="ok">✓</span>Verified creator</div>
+        <div className="reel-chip c2"><b>+₹860</b> paid by UPI</div>
+        <div className="reel-chip c3"><b>87</b> bot visits filtered</div>
+        <div className="reel-bubble">Hi, I&apos;m <b>Arjun</b>. I built CreatorPayin. Scroll down and I&apos;ll show you how it works.</div>
+        <div className="reel-arjun">
+          <Arjun pose="wave" height={500} />
+        </div>
       </div>
     </div>
   );
