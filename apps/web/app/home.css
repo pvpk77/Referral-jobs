@@ -608,3 +608,4 @@
   .reel-chip.c3{display:none}
 }
 @media (prefers-reduced-motion:reduce){.reel-chip,.reel-arjun .arjun{animation:none}}
+.hm-reel{padding-bottom:8px}@media (max-width:900px){.hm-reel{padding-bottom:4px}}

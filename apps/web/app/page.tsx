@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoMark } from '@/components/Logo';
-import { Ico3, Icon, type Icon3D } from '@/components/ui';
+import { Ico3 } from '@/components/ui';
 import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
 import { HeroDemo } from '@/components/home/HeroDemo';
@@ -17,13 +17,6 @@ export const metadata: Metadata = {
   title: 'CreatorPayin: real views for brands, real pay for creators',
   description: 'A managed marketplace. Brands fund campaigns, each task goes to one creator, every visit is verified, and creators are paid by UPI or bank transfer on the 25th.',
 };
-
-const FACTS: [string, string, Icon3D][] = [
-  ['One view per visitor per day', 'Repeat visits, bots and traffic from other countries do not count.', 'eye'],
-  ['One creator per task', 'Nobody else gets the same task, so views are never split or paid twice.', 'people'],
-  ['A person checks every claim', 'We review the traffic before any reward is approved.', 'shield'],
-  ['Paid on the 25th', 'Request a payout on the 24th or 25th. UPI or bank transfer, in rupees.', 'coin'],
-];
 
 const FAQ = [
   ['How do I join?', 'Sign up in a minute and confirm your email with a code. You can look around straight away. Then add your photo and channel (or your business details) and send them to our team. Once we verify you, everything unlocks.'],
@@ -69,12 +62,6 @@ export default function Home() {
 
         <section className="hm-reel" aria-label="How CreatorPayin works, in one loop">
           <div className="hm-wrap"><Reel /></div>
-        </section>
-
-        <section className="hm-facts" aria-label="How we keep it honest">
-          <div className="hm-wrap">
-            <ul>{FACTS.map(([t, d, ic]) => <li key={t} className="rv"><Ico3 n={ic} size={52} /><h2>{t}</h2><p>{d}</p></li>)}</ul>
-          </div>
         </section>
 
         <section className="hm-sec hm-story" id="how">
