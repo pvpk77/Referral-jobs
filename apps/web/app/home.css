@@ -781,3 +781,13 @@
   .au-pv{height:auto}
   .pv-paid{position:relative;right:auto;bottom:auto;margin-top:16px;width:max-content}
 }
+/* phone hero v5: show the whole phone instead of a cropped one; the reel below is dark too, so a crop read as broken */
+@media (max-width:900px){
+  .hd{height:auto;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0 0 34px}
+  .hd-phone{border-radius:42px;padding:9px;box-shadow:0 40px 70px -30px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.08)}
+  .hd-screen{height:468px;border-radius:34px}
+  .hm-reel{padding-top:0}
+  .reel-bubble{font-size:13px;line-height:1.4;width:min(230px,66%)}
+}
+.hd-feed{-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+.hm-note a{white-space:nowrap}

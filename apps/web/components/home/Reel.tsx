@@ -36,7 +36,7 @@ export function Reel() {
         <div className="reel-chip c1"><span className="ok">✓</span>Verified creator</div>
         <div className="reel-chip c2"><b>+₹860</b> paid by UPI</div>
         <div className="reel-chip c3"><b>87</b> bot visits filtered</div>
-        <div className="reel-bubble">Hi, I&apos;m <b>Arjun</b>. I built CreatorPayin. Scroll down and I&apos;ll show you how it works.</div>
+        <div className="reel-bubble">Hi, I&apos;m <b>Arjun</b>.<span className="hide-ph"> I built CreatorPayin.</span> Scroll down and I&apos;ll show you how it works.</div>
         <div className="reel-arjun">
           <Arjun pose="wave" height={500} />
         </div>

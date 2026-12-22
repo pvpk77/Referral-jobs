@@ -11,7 +11,7 @@ export function AuthLinks() {
   useEffect(() => {
     api<{ user: { role: Role } | null }>('/auth/session').then(({ user }) => setRole(user?.role ?? null)).catch(() => setRole(null));
   }, []);
-  if (role) return <Link className="btn sm gold" href={`/${role}`}>Open your dashboard</Link>;
+  if (role) return <Link className="btn sm gold" href={`/${role}`}><span className="hide-ph">Open your dashboard</span><span className="show-ph">Dashboard</span></Link>;
   return (
     <>
       <Link className="hm-signin" href="/login">Sign in</Link>
