@@ -60,13 +60,19 @@ describe('campaign submission and money', () => {
     expect(await code(decideCampaign(db.pool, admin, id, 'reject', undefined, 'again'))).toBe('not_pending');
   });
 
-  it('rejects low budgets, bad urls, and not enough wallet balance', async () => {
+  it('rejects empty offers, bad urls, and not enough wallet balance', async () => {
     const b = await brandWithPlan('Starter'); // wallet ₹999
-    expect(await code(submitCampaign(db.pool, b, input({ budgetPaise: 1000 })))).toBe('budget_too_low');
+    expect(await code(submitCampaign(db.pool, b, input({ budgetPaise: 0 })))).toBe('budget_too_low');
     expect(await code(submitCampaign(db.pool, b, input({ targetUrl: 'javascript:alert(1)' })))).toBe('bad_url');
     expect(await code(submitCampaign(db.pool, b, input({ viewsTarget: 100 })))).toBe('views_too_low');
     expect(await code(submitCampaign(db.pool, b, input({ viewsTarget: 100000, budgetPaise: 1500000 })))).toBe('insufficient_funds');
     expect(await wallet(b.id)).toBe(99900);
+  });
+
+  it('accepts an offer below the floor and leaves the decision to the admin', async () => {
+    const b = await brandWithPlan('Starter');
+    await submitCampaign(db.pool, b, input({ budgetPaise: 1000 }));
+    expect((await brandCampaigns(db.pool, b))[0]).toMatchObject({ status: 'submitted', budgetPaise: 1000 });
   });
 
   it('withdrawing a pending campaign frees the money and the slot', async () => {

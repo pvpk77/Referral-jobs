@@ -47,7 +47,7 @@ export default function CreatorProfile() {
 
           <div className="mkp-stats">
             <div><Ico3 n="people" size={40} /><span><small>Total followers</small><b>{compact(x.followers)}</b><em>across {x.platforms.length} {x.platforms.length === 1 ? 'channel' : 'channels'}</em></span></div>
-            <div><Ico3 n="eye" size={40} /><span><small>Average views per post</small><b>{x.avgViews ? compact(x.avgViews) : 'Not shared'}</b><em>as stated by the creator</em></span></div>
+            <div><Ico3 n="eye" size={40} /><span><small>Average views per post</small><b className={x.avgViews ? '' : 'na'}>{x.avgViews ? compact(x.avgViews) : 'Not shared'}</b><em>as stated by the creator</em></span></div>
             <div><Ico3 n="chart" size={40} /><span><small>Real views delivered here</small><b>{compact(x.viewsDelivered)}</b><em>{x.tasksDone} {x.tasksDone === 1 ? 'campaign' : 'campaigns'} completed</em></span></div>
             <div><RelRing v={x.reliability} size={52} /><span><small>Reliability</small><b>{x.reliability}<i>/100</i></b><em>{x.avgDeliveryPct !== null ? `${x.avgDeliveryPct}% average delivery` : 'Grows with every campaign'}</em></span></div>
           </div>

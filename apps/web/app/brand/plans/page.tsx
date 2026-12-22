@@ -105,7 +105,7 @@ export default function PlansPage() {
                 {!w.subscription ? <div className="note">Buy a plan first. Top-ups do not extend your plan&apos;s validity.</div> : (
                   <div className="col">
                     <div className="packs">{p.topupPacks.map((a) => <button key={a} className="pack" disabled={busy} onClick={() => pay('/brand/topup', { amountPaise: a }, `${inr(a)} added`)}><b>{inr(a)}</b><small>Add credit</small></button>)}</div>
-                    <div className="row" style={{ alignItems: 'flex-end' }}>
+                    <div className="row pw-custom" style={{ alignItems: 'flex-end' }}>
                       <Field label="Or enter another amount in ₹" hint={`Minimum ${inr(p.minTopupPaise)}. Top-ups do not extend your plan's validity.`}><input className="in" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} /></Field>
                       <button className="btn" disabled={busy || !custom} onClick={() => pay('/brand/topup', { amountPaise: rupeesToPaise(custom) }, 'Wallet topped up')}>Add credit</button>
                     </div>

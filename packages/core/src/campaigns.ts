@@ -24,13 +24,11 @@ export async function budgetQuote(pool: Pool, viewsTarget: number) {
   };
 }
 
-/** What a brand is told about its offer: only whether it is acceptable. The floor itself stays private. */
-export async function offerCheck(pool: Pool, viewsTarget: number, budgetPaise: number) {
+/** What a brand is told before sending: only the smallest number of views. Prices are never judged on screen;
+ *  our team reviews every offer and approves or rejects it. */
+export async function offerCheck(pool: Pool, viewsTarget: number, _budgetPaise?: number) {
   const q = await budgetQuote(pool, viewsTarget);
-  const offerOk = viewsTarget > 0 && budgetPaise >= q.minBudgetPaise;
-  // A word for how attractive the offer is, never the numbers behind it.
-  const tier: 'low' | 'fair' | 'good' | 'great' = !offerOk ? 'low' : budgetPaise >= q.suggestedBudgetPaise * 1.5 ? 'great' : budgetPaise >= q.suggestedBudgetPaise ? 'good' : 'fair';
-  return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews, offerOk, tier };
+  return { minViews: q.minViews, viewsOk: viewsTarget >= q.minViews };
 }
 
 export interface CampaignInput { title: string; targetUrl: string; category?: string; description?: string; viewsTarget: number; budgetPaise: number; imageKey?: string | null; preferredCreatorIds?: string[] }
@@ -52,7 +50,8 @@ export async function submitCampaign(pool: Pool, brand: SessionUser, input: Camp
   if (!input.title.trim()) throw new DomainError('bad_title', 'title is required');
   const q = await budgetQuote(pool, input.viewsTarget);
   if (!Number.isInteger(input.viewsTarget) || input.viewsTarget < q.minViews) throw new DomainError('views_too_low', `minimum is ${q.minViews} views`);
-  if (!Number.isInteger(input.budgetPaise) || input.budgetPaise < q.minBudgetPaise) throw new DomainError('budget_too_low', 'This offer is too low for the number of views you want. Increase your budget or lower the views.');
+  // Any offer can be sent: the admin sees it against the floor and target and decides.
+  if (!Number.isInteger(input.budgetPaise) || input.budgetPaise < 100) throw new DomainError('budget_too_low', 'Enter your offer.');
 
   const image = await checkCampaignImage(pool, brand.id, input.imageKey);
   return withTransaction(pool, async (c) => {

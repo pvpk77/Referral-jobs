@@ -20,6 +20,9 @@ interface P {
 }
 
 /** One screen for both roles. Edits are saved to the audit log so the verifying admin can see what changed. */
+const PLATFORM_HOSTS: [RegExp, string][] = [[/instagram\.com|instagr\.am/, 'Instagram'], [/youtube\.com|youtu\.be/, 'YouTube'], [/facebook\.com|fb\.com/, 'Facebook'], [/linkedin\.com/, 'LinkedIn'], [/(^|\.)x\.com|twitter\.com/, 'X'], [/t\.me|telegram\./, 'Telegram'], [/whatsapp\.com|wa\.me/, 'WhatsApp'], [/sharechat\.com/, 'ShareChat'], [/moj/, 'Moj'], [/snapchat\.com/, 'Snapchat'], [/threads\.net/, 'Threads']];
+function platformFromUrl(url: string) { try { const h = new URL(url.trim()).hostname.toLowerCase(); return PLATFORM_HOSTS.find(([re]) => re.test(h))?.[1] ?? ''; } catch { return ''; } }
+
 export function ProfilePage() {
   const p = useApi<P>('/me/profile');
   return (
@@ -64,8 +67,8 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
                 {chans.length === 0 && <div className="note">Add at least one channel so we can verify you.</div>}
                 {chans.map((c, i) => (
                   <div key={i} className="chan">
-                    <Field label="Platform"><input className="in" value={c.platform} onChange={(e) => setChan(i, { platform: e.target.value })} /></Field>
-                    <Field label="Link" hint={badLink(c.url) ? 'Enter the full address, like https://instagram.com/yourname' : undefined}><input className="in" type="url" placeholder="https://instagram.com/yourname" aria-invalid={badLink(c.url)} value={c.url} onChange={(e) => setChan(i, { url: e.target.value })} /></Field>
+                    <Field label="Platform"><input className="in" value={c.platform} onChange={(e) => setChan(i, { platform: e.target.value })} placeholder="Instagram" /></Field>
+                    <Field label="Link" hint={badLink(c.url) ? 'Enter the full address, like https://instagram.com/yourname' : undefined}><input className="in" type="url" placeholder="https://instagram.com/yourname" aria-invalid={badLink(c.url)} value={c.url} onChange={(e) => { const url = e.target.value; const guess = platformFromUrl(url); setChan(i, !c.platform.trim() || /^other$/i.test(c.platform) ? { url, ...(guess ? { platform: guess } : {}) } : { url }); }} /></Field>
                     <Field label="Followers"><input className="in" type="number" min={0} value={c.followers ?? ''} onChange={(e) => setChan(i, { followers: Number(e.target.value) })} /></Field>
                     <button type="button" className="btn sec sm" aria-label={`Remove ${c.platform || 'channel'}`} onClick={() => set('channels', chans.filter((_, j) => j !== i))}>Remove</button>
                   </div>))}

@@ -82,7 +82,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
                       <Field label="IFSC"><input className="in" value={f.ifsc ?? ''} onChange={set('ifsc')} /></Field></div>
                   </>
                 )}
-                <div className="row" style={{ gap: 10 }}><button className={d ? 'btn sec' : 'btn'} disabled={busy || !filled} onClick={async () => {
+                <div className="row pd-save" style={{ gap: 10 }}><button className={d ? 'btn sec' : 'btn'} disabled={busy || !filled} onClick={async () => {
                   const body = method === 'upi' ? { method, upiId: f.upiId ?? '' } : { method, accountName: f.accountName ?? '', accountNumber: f.accountNumber ?? '', ifsc: f.ifsc ?? '' };
                   if (await run(() => api('/me/payout-details', { method: 'PUT', body }), 'Details saved')) { details.reload(); setF({}); }
                 }}>{d ? 'Replace details' : 'Save details'}</button><small className="mut"><Icon n="shield" /> Encrypted. Only the payments team sees them.</small></div>

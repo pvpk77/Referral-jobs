@@ -12,8 +12,7 @@ import type { BrandCampaign } from '@/lib/brand';
 import { uploadPicture } from '@/lib/upload';
 import type { CreatorCard } from '@/components/CreatorCards';
 
-type Tier = 'low' | 'fair' | 'good' | 'great';
-interface Offer { minViews: number; viewsOk: boolean; offerOk: boolean; tier?: Tier }
+interface Offer { minViews: number; viewsOk: boolean }
 interface Wallet { balancePaise: number; heldPaise: number; subscription: null | { plan: string; campaignsLeft: number | null } }
 interface BrandProfile { businessName?: string | null }
 
@@ -30,12 +29,6 @@ const STEPS: { label: string; title: string; sub: string; art: Icon3D }[] = [
   { label: 'Creators', title: 'Who should share it?', sub: 'Let us match a verified creator, or ask for the ones you like.', art: 'form-creators' },
   { label: 'Review', title: 'Check and send', sub: 'Our team reviews it, usually within a day.', art: 'form-review' },
 ];
-const TIER: Record<Tier, { label: string; note: string }> = {
-  low: { label: 'Too low', note: 'Raise the offer or ask for fewer views to send it.' },
-  fair: { label: 'Fair', note: 'Accepted. A higher offer gets picked up by creators faster.' },
-  good: { label: 'Good', note: 'A solid offer. Creators usually pick these up quickly.' },
-  great: { label: 'Great', note: 'Top offer. Our best creators see it first.' },
-};
 const domainOf = (u: string) => { try { return new URL(u.trim()).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 type Draft = { at: number; step: number; seen: number; f: { title: string; targetUrl: string; category: string; description: string }; views: string; budget: string; img: { key: string; url: string } | null; pick: 'us' | 'me'; pref: string[]; extra?: CreatorCard[] };
@@ -149,10 +142,9 @@ export default function NewCampaign() {
   const noPlan = !!wallet.data && !wallet.data.subscription;
   const badUrl = !!f.targetUrl && !/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(f.targetUrl.trim());
   const per1000 = v > 0 && budgetPaise > 0 ? Math.round((budgetPaise * 1000) / v) : 0;
-  const tier: Tier | null = offer ? (offer.tier ?? (offer.offerOk ? 'fair' : 'low')) : null;
   const block = [
     !f.title.trim() ? 'Give the campaign a name.' : !f.targetUrl.trim() ? 'Add the link people should visit.' : badUrl ? 'Enter the full link, starting with https://' : '',
-    v <= 0 ? 'Choose how many views you want.' : offer && !offer.viewsOk ? `Ask for at least ${num(offer.minViews)} views.` : !budgetPaise ? 'Enter your offer.' : offer && !offer.offerOk ? 'Raise the offer or ask for fewer views.' : short ? 'Your offer is more than you have free in your wallet.' : '',
+    v <= 0 ? 'Choose how many views you want.' : offer && !offer.viewsOk ? `Ask for at least ${num(offer.minViews)} views.` : !budgetPaise ? 'Enter your offer.' : short ? 'Your offer is more than you have free in your wallet.' : '',
     pick === 'me' && pref.length === 0 ? 'Pick at least one creator, or let us match one.' : '',
     noPlan ? 'Choose a plan first.' : '',
   ];
@@ -247,12 +239,9 @@ export default function NewCampaign() {
               </div>
               <small className={offer && !offer.viewsOk ? 'neg' : ''}>{offer && !offer.viewsOk ? `At least ${num(offer.minViews)} views.` : 'One view per person per day. Bots and repeat visits never count.'}</small></div>
             <div className="nc-f"><span>Your offer for {num(v)} views</span>
-              <div className="nc-money"><em>₹</em><input inputMode="decimal" value={budget} placeholder="0" onChange={(e) => setBudget(e.target.value.replace(/[^0-9.]/g, ''))} /></div>
+              <div className="nc-money"><em>₹</em><input inputMode="decimal" value={budget} placeholder="Amount" onChange={(e) => setBudget(e.target.value.replace(/[^0-9.]/g, ''))} /></div>
               <input type="range" className="nc-range" min={0} max={Math.max(10000, Math.ceil(bal / 100 / 1000) * 1000, (budgetPaise / 100) * 1.5)} step={100} value={budgetPaise / 100} onChange={(e) => setBudget(e.target.value)} aria-label="Offer in rupees" />
-              <div className={`nc-tier t-${tier ?? 'none'}`} aria-live="polite">
-                <div className="nt-bar">{(['low', 'fair', 'good', 'great'] as Tier[]).map((t, i) => <i key={t} className={tier && ['low', 'fair', 'good', 'great'].indexOf(tier) >= i ? 'on' : ''} />)}</div>
-                <div className="nt-t"><b>{tier ? TIER[tier].label : 'Enter an offer'}</b><span>{tier ? TIER[tier].note : 'We tell you at once if it is enough.'}</span></div>
-              </div></div>
+              <p className="nc-note"><Icon n="shield" />Our team reviews every offer before it goes live. If it is not accepted, the full amount comes back to your wallet.</p></div>
             <div className="nc-wallet">
               <div><small>Free in your wallet</small><b>{inr(bal)}</b></div>
               <div><small>Reserved for this</small><b>{inr(budgetPaise)}</b></div>
@@ -284,7 +273,7 @@ export default function NewCampaign() {
           {step === 3 && <div className="nc-fields nc-review">
             {[
               { i: 0, h: 'Your link', rows: [['Name', f.title], ['Link', f.targetUrl], ['Topic', TOPICS.find((t) => t.k === f.category)?.label ?? f.category], ['Picture', img ? 'Added' : 'None'], ['Note', f.description || 'None']] },
-              { i: 1, h: 'Views and budget', rows: [['Real views', num(v)], ['Your offer', inr(budgetPaise)], ['Per 1,000 views', per1000 ? inr(per1000) : '—'], ['Offer', tier ? TIER[tier].label : '—']] },
+              { i: 1, h: 'Views and budget', rows: [['Real views', num(v)], ['Your offer', inr(budgetPaise)], ['Per 1,000 views', per1000 ? inr(per1000) : '—']] },
               { i: 2, h: 'Creators', rows: [['Who shares it', pick === 'us' ? 'We match a verified creator' : pool.filter((c) => pref.includes(c.id)).map((c) => c.name).join(', ') || 'None picked']] },
             ].map((g) => (
               <div key={g.h} className={`nr-g${block[g.i] ? ' neg' : ''}`}>
@@ -320,7 +309,6 @@ export default function NewCampaign() {
             <div className="ns-row"><span>Real views</span><b>{num(v)}</b></div>
             <div className="ns-row"><span>Your offer</span><b>{inr(budgetPaise)}</b></div>
             <div className="ns-row"><span>Per 1,000 views</span><b>{per1000 ? inr(per1000) : '—'}</b></div>
-            <div className={`ns-tier t-${tier ?? 'none'}`}><span>Offer</span><b>{tier ? TIER[tier].label : '—'}</b></div>
             <p>You pay only for views delivered. The rest of the offer comes back to your wallet.</p>
           </div>
         </aside>
