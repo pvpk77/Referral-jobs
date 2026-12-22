@@ -2,47 +2,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clip } from '@/components/Clip';
-
-const Tick = () => <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>;
-
-const SIDES = {
-  creator: {
-    tab: 'I’m a creator', clip: 'creator-explainer', label: 'Real views fill a phone and coins fly to a wallet',
-    title: 'Get paid when your audience shows up',
-    points: ['Tasks matched to your niche, with a caption, QR code and WhatsApp share', 'Watch each task’s bar fill live, view by view', 'Paid by UPI or bank transfer on the 25th'],
-    cta: 'Join as a creator', href: '/register?as=creator',
-  },
-  brand: {
-    tab: 'I’m a brand', clip: 'brand-explainer', label: 'A megaphone sends out a campaign',
-    title: 'Traffic you can trust, paid by delivery',
-    points: ['Browse verified creators and request the ones you like', 'Pay only for views delivered. The rest is never spent', 'A GST invoice for every plan and top-up'],
-    cta: 'Promote my brand', href: '/register?as=brand',
-  },
-} as const;
-type Side = keyof typeof SIDES;
-
-/** Phones only: one card with a creator / brand switch instead of two long lists. */
-export function AudienceSwitch() {
-  const [side, setSide] = useState<Side>('creator');
-  const s = SIDES[side];
-  return (
-    <div className="as">
-      <div className="as-tabs" role="tablist" aria-label="Who are you?">
-        {(Object.keys(SIDES) as Side[]).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={side === k} className={side === k ? 'on' : ''} onClick={() => setSide(k)}>{SIDES[k].tab}</button>))}
-      </div>
-      <div className="as-card" key={side}>
-        <Clip name={s.clip} loop label={s.label} className={`as-clip as-${side}`} />
-        <div className="as-t">
-          <h3>{s.title}</h3>
-          <ul>{s.points.map((p) => <li key={p}><Tick />{p}</li>)}</ul>
-          <Link className="btn lg as-cta" href={s.href}>{s.cta}</Link>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const LINKS: [string, string][] = [['#how', 'How it works'], ['#for', 'Who it is for'], ['#delivery', 'Missed targets'], ['#plans', 'Plans'], ['#payouts', 'Payouts'], ['#faq', 'Questions']];
 
@@ -123,4 +82,3 @@ function count(el: HTMLElement) {
   requestAnimationFrame(step);
 }
 
-export { Clip };

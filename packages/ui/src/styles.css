@@ -2927,3 +2927,38 @@ label.btn{cursor:pointer}
   .mnav a,.mnav button{font-size:10px;letter-spacing:-.01em}
   .mnav a span,.mnav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 }
+
+/* ===== sign-in / sign-up panel v3: one emerald, Arjun standing at the bottom with two live cards ===== */
+.auth.art3 .art,.auth.art3.a-creator .art,.auth.art3.a-brand .art{position:relative;overflow:hidden;padding:40px 48px 0;justify-content:flex-start;gap:28px;
+  background:radial-gradient(70% 55% at 85% 100%,rgba(94,190,151,.30),transparent 65%),radial-gradient(60% 50% at 0% 0%,rgba(46,125,91,.35),transparent 60%),linear-gradient(170deg,#05211A,#0B3529 70%,#0E3B2E)}
+.auth.art3 .art::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.45;
+  background-image:linear-gradient(rgba(214,247,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(214,247,232,.05) 1px,transparent 1px);background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(70% 60% at 80% 90%,#000,transparent 75%);mask-image:radial-gradient(70% 60% at 80% 90%,#000,transparent 75%)}
+.auth.art3 .art>*{position:relative;z-index:1}
+.af-copy{display:flex;flex-direction:column;gap:14px;max-width:34em}
+.auth.art3 .art h1{font-size:clamp(28px,2.7vw,40px);line-height:1.08;letter-spacing:-.03em;color:#fff;max-width:14em}
+.auth.art3 .art p{color:#A8CDBE;font-size:15.5px}
+.auth.art3 .art-pts li{color:#D6F7E8}
+.auth.art3 .art-pts li .i{color:#5EBE97}
+.af-stage{position:relative;margin-top:auto;height:clamp(250px,40vh,400px);min-height:250px}
+.af-arjun{position:absolute;right:8%;bottom:0;height:100%}
+.af-arjun::before{content:'';position:absolute;left:50%;bottom:-40px;width:360px;height:300px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(94,190,151,.38),transparent)}
+.af-arjun .arjun{position:relative;height:100%!important;width:auto!important;filter:drop-shadow(0 30px 34px rgba(0,0,0,.5));animation:bob 5s ease-in-out infinite}
+.af-card{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.97);color:#0E1F18;border-radius:16px;padding:10px 14px 10px 10px;
+  box-shadow:0 24px 44px -18px rgba(0,0,0,.6);min-width:220px;animation:afFloat 6s ease-in-out infinite}
+.af-card.c1{left:0;top:6%;transform:rotate(-2deg)}
+.af-card.c2{left:10%;top:44%;animation-delay:-3s;transform:rotate(1.5deg)}
+.af-card span{display:flex;flex-direction:column}.af-card b{font-size:14px}.af-card small{font-size:12px;color:#6B7F76}
+.af-card em{margin-left:auto;font-style:normal;font-weight:800;color:#16824F;font-size:14px;padding-left:8px}
+.af-ic{width:36px;height:36px;border-radius:12px;flex:none;display:grid!important;place-items:center;font-weight:800;font-size:15px;background:#D6F7E8;color:#16824F}
+.af-ic.coin{border-radius:50%;color:#5A3A00;background:radial-gradient(circle at 35% 30%,#FFE6A8,#E6A12B 60%,#A86E0E)}
+@keyframes afFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@media (max-height:760px){.af-stage{height:240px}.af-card.c2{top:50%}}
+@media (prefers-reduced-motion:reduce){.af-card,.af-arjun .arjun{animation:none}}
+/* one emerald on every sign-up path: no purple or blue panels and buttons */
+.auth.a-creator .btn:not(.sec):not(.ghost):not(.w),.auth.a-brand .btn:not(.sec):not(.ghost):not(.w){background:var(--em-1)}
+.auth.a-creator .btn:not(.sec):not(.ghost):not(.w):hover:not(:disabled),.auth.a-brand .btn:not(.sec):not(.ghost):not(.w):hover:not(:disabled){background:var(--em-2)}
+.rc-ic.cr,.rc-ic.br{background:#E3F4EC;color:var(--em-1);border-radius:14px}
+.rolelink.cr:hover,.rolelink.br:hover{border-color:var(--em-3)}
+.rolecard.cr[aria-pressed=true],.rolecard.br[aria-pressed=true]{border-color:var(--em-2);box-shadow:0 0 0 4px rgba(46,125,91,.12);background:#F1F8F4}
+.rolecard[aria-pressed=true] .rc-ic{background:var(--em-1);color:#fff}
