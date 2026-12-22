@@ -791,3 +791,15 @@
 }
 .hd-feed{-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
 .hm-note a{white-space:nowrap}
+/* phone reel v2: the portrait loop is shown whole (not cropped) on the right, its left edge fades into a matching
+   background, and Arjun stands fully inside the card so his waving hand is never cut */
+@media (max-width:900px){
+  .reel{aspect-ratio:3/4;background:linear-gradient(180deg,#061E18 0,#0C352B 50%,#06211A 100%)}
+  .reel picture{position:absolute;inset:0}
+  .reel>picture img,.reel>video{left:auto;right:0;width:auto;max-width:none;height:100%;object-fit:contain;object-position:100% 50%;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)}
+  .reel-arjun{left:4%;bottom:2%;height:58%}
+  .reel-arjun::before{width:150px}
+  .reel-chip.c1{right:12px;bottom:auto;top:22%}
+  .reel-chip.c2{right:12px;bottom:14px}
+}
