@@ -5,6 +5,7 @@ import { Ico3, Icon, type Icon3D } from '@/components/ui';
 import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
 import { HeroDemo } from '@/components/home/HeroDemo';
+import { Reel } from '@/components/home/Reel';
 import { Story } from '@/components/home/Story';
 import { Arjun } from '@/components/home/Arjun';
 import { Plans } from '@/components/home/Plans';
@@ -64,6 +65,10 @@ export default function Home() {
             </div>
             <HeroDemo />
           </div>
+        </section>
+
+        <section className="hm-reel" aria-label="How CreatorPayin works, in one loop">
+          <div className="hm-wrap"><Reel /></div>
         </section>
 
         <section className="hm-facts" aria-label="How we keep it honest">

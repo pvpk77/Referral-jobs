@@ -479,7 +479,7 @@
 
 /* ===== Hero v4: one phone running a real task, drawn in code ===== */
 .hd-hero{position:relative;overflow:hidden;padding:72px 0 64px!important;
-  background:radial-gradient(60% 70% at 78% 45%,rgba(94,190,151,.20),transparent 62%),radial-gradient(40% 50% at 10% 100%,rgba(230,161,43,.08),transparent 60%),linear-gradient(180deg,#071D16,#0B2A20)!important}
+  background:radial-gradient(60% 70% at 78% 45%,rgba(94,190,151,.20),transparent 62%),linear-gradient(180deg,#071D16,#0B2A20)!important}
 .hd-hero::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;
   background-image:linear-gradient(rgba(214,247,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(214,247,232,.05) 1px,transparent 1px);background-size:44px 44px;
   -webkit-mask-image:radial-gradient(60% 70% at 75% 45%,#000,transparent 75%);mask-image:radial-gradient(60% 70% at 75% 45%,#000,transparent 75%)}
@@ -565,3 +565,33 @@
 @media (min-width:901px){.hd{justify-content:flex-end;padding-right:28px}.hd-brand{left:-28px;bottom:40px}}
 @media (min-width:901px) and (max-width:1180px){.hd-brand{left:-60px;width:196px}}
 @media (max-width:900px){.hd-nums b{font-size:18px}}
+
+/* ===== The looping scene, large, just below the hero ===== */
+.hm-reel{position:relative;padding:0 0 56px;background:linear-gradient(180deg,#0B2A20 0,#0B2A20 46%,var(--paper) 46%)}
+.hm-reel .hm-wrap{max-width:1240px}
+.reel{position:relative;aspect-ratio:16/9;border-radius:28px;overflow:hidden;background:#071D16;
+  box-shadow:0 0 0 1px rgba(214,247,232,.10),0 40px 80px -36px rgba(3,15,11,.75)}
+.reel picture,.reel img,.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;display:block}
+.reel video{opacity:0;transition:opacity 1s ease}
+.reel.on video{opacity:1}
+.reel::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+@media (max-width:900px){
+  .hm-reel{padding:8px 0 36px;background:linear-gradient(180deg,#0B2A20 0,#0B2A20 50%,var(--paper) 50%)}
+  .reel{aspect-ratio:4/5;border-radius:24px}
+  .reel picture,.reel img,.reel video{object-position:50% 62%}
+  .hd-hero{padding-bottom:12px!important}
+  .hd{-webkit-mask-image:none;mask-image:none}
+}
+
+.reel-cap{position:absolute;left:0;top:0;bottom:0;width:46%;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 56px;color:#fff;
+  background:linear-gradient(90deg,rgba(5,26,20,.75),rgba(5,26,20,.35) 70%,transparent)}
+.reel-cap h2{font-family:var(--f-d);font-size:clamp(1.6rem,2.6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;max-width:11em}
+.reel-cap ol{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.reel-cap li{display:flex;align-items:center;gap:12px;font-size:16px;color:#D6F7E8}
+.reel-cap li b{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;background:rgba(94,190,151,.18);color:#9EEACA;border:1px solid rgba(94,190,151,.4)}
+@media (max-width:900px){
+  .reel-cap{width:auto;right:0;bottom:auto;padding:22px 20px 60px;justify-content:flex-start;background:linear-gradient(180deg,rgba(5,26,20,.85),rgba(5,26,20,.5) 60%,transparent)}
+  .reel-cap h2{font-size:1.35rem}
+  .reel-cap ol{display:none}
+  .reel picture,.reel img,.reel video{object-position:50% 78%}
+}
