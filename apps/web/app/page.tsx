@@ -4,13 +4,12 @@ import { LogoMark } from '@/components/Logo';
 import { Ico3, Icon, type Icon3D } from '@/components/ui';
 import { AuthLinks } from '@/components/home/AuthLinks';
 import { Calculator } from '@/components/home/Calculator';
-import { Hero, HeroBackdrop } from '@/components/home/Hero';
+import { HeroDemo } from '@/components/home/HeroDemo';
 import { Story } from '@/components/home/Story';
 import { Arjun } from '@/components/home/Arjun';
 import { Plans } from '@/components/home/Plans';
 import { PhoneStory } from '@/components/home/PhoneStory';
 import { AudienceSwitch, Clip, MenuButton, Motion, StickyJoin } from '@/components/home/PhoneBits';
-import { ArjunFace } from '@/components/home/Arjun';
 import './home.css';
 
 export const metadata: Metadata = {
@@ -52,23 +51,18 @@ export default function Home() {
       </header>
 
       <main id="main">
-        <section className="hm-hero dark hv-hero">
-          <HeroBackdrop />
+        <section className="hm-hero dark hd-hero">
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-copy">
-              <h1>Brands pay for <span className="hl">real views</span>. Creators get paid for bringing them.</h1>
-              <p className="hm-lead">Verified creators share brand campaigns. Every visit is checked, brands pay only for real views, and creators are paid by UPI.</p>
+              <h1>Brands pay for <span className="hl">real views</span>. Creators get paid for them.</h1>
+              <p className="hm-lead">Every visit is checked as it happens. Bots and repeat visits are filtered out, brands pay only for what is counted, and creators are paid by UPI.</p>
               <div className="hm-cta">
                 <Link className="btn lg gold" href="/register?as=creator">Start earning</Link>
                 <Link className="btn lg glass" href="/register?as=brand">Promote my brand</Link>
               </div>
               <p className="hm-note">Free to join. Look around first, verify when you are ready. <Link href="/login" className="hm-link">Sign in</Link></p>
-              <div className="hm-hero-m" aria-hidden="true">
-                <div className="hm-hello"><ArjunFace size={40} /><span>Hi, I&apos;m <b>Arjun</b>. Scroll down and I&apos;ll show you how it works.</span></div>
-                <div className="hm-live"><i /><b data-count="860" data-pre="+₹">+₹860</b>paid by UPI</div>
-              </div>
             </div>
-            <Hero />
+            <HeroDemo />
           </div>
         </section>
 
