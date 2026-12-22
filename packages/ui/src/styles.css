@@ -2890,3 +2890,12 @@ label.btn{cursor:pointer}
 .dp-empty{display:flex;align-items:center;gap:18px;padding:16px 18px;margin-bottom:16px;border-radius:18px;background:rgba(255,255,255,.95);color:var(--ink)}
 .dp-empty img{width:110px;height:110px;flex:none}.dp-empty b{font-family:var(--f-d);font-size:18px;display:block}.dp-empty span{font-size:13.5px;color:var(--mut)}
 @media (max-width:640px){.dp-empty img{width:72px;height:72px}}
+/* campaign form: kept draft + in-form creator search */
+.nc-draft{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:var(--em-5);color:var(--em-1);font-size:14px}
+.nc-draft svg{width:16px;height:16px;flex:none}.nc-draft span{flex:1;min-width:0}.nc-draft .linkbtn{color:var(--em-2);padding:2px}
+.ncf{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ncf-q{display:flex;align-items:center;gap:8px;position:relative}.ncf-q svg{position:absolute;left:12px;width:16px;height:16px;color:var(--mut)}.ncf-q .in{padding-left:36px;width:100%}
+.ncf-scope{display:flex;gap:6px}.ncf-scope button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
+.ncf-scope button.on{background:var(--em-1);border-color:var(--em-1);color:#fff}
+.ncf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px;max-height:min(52vh,460px);overflow:auto;padding:2px}
+.ncf-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;border-top:1px solid var(--line)}

@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { compact, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, useToast } from '@/lib/hooks';
 import { useMe } from '@/components/Shell';
-import { Avatar, Icon, Ico3, type Icon3D } from '@/components/ui';
+import { Avatar, Icon, Ico3, Modal, type Icon3D } from '@/components/ui';
 import { Clip } from '@/components/Clip';
 import type { BrandCampaign } from '@/lib/brand';
 import { uploadPicture } from '@/lib/upload';
@@ -38,6 +38,40 @@ const TIER: Record<Tier, { label: string; note: string }> = {
 };
 const domainOf = (u: string) => { try { return new URL(u.trim()).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+type Draft = { at: number; step: number; seen: number; f: { title: string; targetUrl: string; category: string; description: string }; views: string; budget: string; img: { key: string; url: string } | null; pick: 'us' | 'me'; pref: string[]; extra?: CreatorCard[] };
+
+/** Search every creator without leaving the form. */
+function CreatorFinder({ topic, picked, onToggle, onClose }: { topic: string; picked: string[]; onToggle: (c: CreatorCard) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
+  const [deb, setDeb] = useState('');
+  useEffect(() => { const t = setTimeout(() => setDeb(q.trim()), 250); return () => clearTimeout(t); }, [q]);
+  const list = useApi<CreatorCard[]>(`/brand/creators?sort=best${all ? '' : `&niche=${topic}`}${deb ? `&q=${encodeURIComponent(deb)}` : ''}`);
+  const label = TOPICS.find((t) => t.k === topic)?.label ?? topic;
+  return (
+    <Modal title="Find creators" onClose={onClose}>
+      <div className="ncf">
+        <label className="ncf-q"><Icon n="search" /><input className="in" autoFocus placeholder="Search by name, city or topic" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search creators" /></label>
+        <div className="ncf-scope" role="tablist" aria-label="Which creators">
+          <button type="button" role="tab" aria-selected={!all} className={!all ? 'on' : ''} onClick={() => setAll(false)}>{label}</button>
+          <button type="button" role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setAll(true)}>All topics</button>
+        </div>
+        <div className="ncf-list">
+          {list.loading && !list.data ? <p className="mut">Loading creators…</p>
+            : !list.data?.length ? <p className="mut">No creators match. Try another name or All topics.</p>
+            : list.data.map((c) => { const on = picked.includes(c.id); return (
+              <button type="button" key={c.id} aria-pressed={on} className={`nc-cr${on ? ' on' : ''}`} disabled={!on && picked.length >= 5} onClick={() => onToggle(c)}>
+                <span className="ncr-av"><Avatar role="creator" name={c.name} size={44} src={c.avatarUrl} />{on && <i><Icon n="check" /></i>}</span>
+                <span className="ncr-t"><b>{c.name}</b><small>{[c.city, c.niches.slice(0, 2).join(', ')].filter(Boolean).join(', ')}</small>
+                  <span className="ncr-s"><span><b>{c.followers ? compact(c.followers) : '—'}</b> followers</span><span><b>{c.reliability}</b> reliability</span></span></span>
+              </button>); })}
+        </div>
+        <div className="ncf-foot"><span className="mut">{picked.length} of 5 picked</span><button type="button" className="btn" onClick={onClose}>Done</button></div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function NewCampaign() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -64,7 +98,35 @@ export default function NewCampaign() {
   const [drag, setDrag] = useState(false);
   const [pick, setPick] = useState<'us' | 'me'>(want ? 'me' : 'us');
   const [pref, setPref] = useState<string[]>(want ? [want] : []);
+  const [extra, setExtra] = useState<CreatorCard[]>([]);
+  const [finder, setFinder] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [ready, setReady] = useState(false);
   const top = useRef<HTMLDivElement>(null);
+  const draftKey = me ? `rj:draft:campaign:${me.id}` : null;
+
+  // Keep a draft so leaving the form (to find creators, top up, anything) never loses the work.
+  useEffect(() => {
+    if (!draftKey || ready) return;
+    if (!from) {
+      try {
+        const d = JSON.parse(localStorage.getItem(draftKey) || 'null') as Draft | null;
+        if (d && Date.now() - d.at < 14 * 864e5 && (d.f.title || d.f.targetUrl || d.budget || d.pref.length)) {
+          setF(d.f); setViews(d.views); setBudget(d.budget); setImg(d.img); setExtra(d.extra ?? []);
+          setPick(want ? 'me' : d.pick); setPref(want ? [...new Set([...d.pref, want])].slice(0, 5) : d.pref);
+          setStep(want ? 2 : d.step); setSeen(Math.max(d.seen, want ? 2 : 0)); setRestored(true);
+        }
+      } catch { /* storage blocked: start fresh */ }
+    }
+    setReady(true);
+  }, [draftKey, ready, from, want]);
+  useEffect(() => {
+    if (!draftKey || !ready || sent) return;
+    const d: Draft = { at: Date.now(), step, seen, f, views, budget, img, pick, pref, extra: extra.filter((c) => pref.includes(c.id)) };
+    try { localStorage.setItem(draftKey, JSON.stringify(d)); } catch { /* ignore */ }
+  }, [draftKey, ready, sent, step, seen, f, views, budget, img, pick, pref, extra]);
+  const clearDraft = () => { try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* ignore */ } };
+  const startOver = () => { clearDraft(); setRestored(false); setStep(0); setSeen(0); setF({ title: '', targetUrl: '', category: 'jobs', description: '' }); setViews('3000'); setBudget(''); setImg(null); setPref([]); setExtra([]); setPick('us'); };
   const matches = useApi<CreatorCard[]>(step >= 2 ? `/brand/creators?niche=${f.category}&sort=best` : null);
 
   useEffect(() => {
@@ -100,7 +162,7 @@ export default function NewCampaign() {
   const send = async () => {
     if (firstBlocked >= 0) { go(firstBlocked); toast(block[firstBlocked]!, true); return; }
     const ok = await run(() => api('/brand/campaigns', { body: { ...f, title: f.title.trim(), targetUrl: f.targetUrl.trim(), description: f.description || undefined, viewsTarget: v, budgetPaise, imageKey: img?.key ?? null, preferredCreatorIds: pick === 'me' ? pref : [] } }));
-    if (ok) { setSent(true); top.current?.scrollIntoView({ behavior: 'smooth' }); }
+    if (ok) { clearDraft(); setSent(true); top.current?.scrollIntoView({ behavior: 'smooth' }); }
   };
   const upload = async (file?: File | null) => {
     if (!file) return;
@@ -112,8 +174,9 @@ export default function NewCampaign() {
   const brandName = prof.data?.businessName || me?.displayName || 'Your business';
   const pool = (() => {
     const seenIds = new Set<string>(); const out: CreatorCard[] = [];
-    for (const c of [...(wanted.data ? [wanted.data] : []), ...(savedList.data ?? []), ...(matches.data ?? [])]) if (!seenIds.has(c.id)) { seenIds.add(c.id); out.push(c); }
-    return out.slice(0, 9);
+    for (const c of [...(wanted.data ? [wanted.data] : []), ...extra, ...(savedList.data ?? []), ...(matches.data ?? [])]) if (!seenIds.has(c.id)) { seenIds.add(c.id); out.push(c); }
+    const picked = out.filter((c) => pref.includes(c.id));
+    return [...picked, ...out.filter((c) => !pref.includes(c.id))].slice(0, Math.max(9, picked.length));
   })();
 
   if (sent) return (
@@ -138,6 +201,7 @@ export default function NewCampaign() {
         <div><span className="dx-date">{from ? 'Running a campaign again' : 'New campaign'}</span><h1>{STEPS[step]!.title}</h1></div>
         <Link href="/brand" className="btn sec sm">Cancel</Link>
       </div>
+      {restored && <div className="nc-draft"><Icon n="check" /><span>We kept your draft from last time.</span><button type="button" className="linkbtn" onClick={startOver}>Start over</button></div>}
       <ol className="nc-rail" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s.label} className={i === step ? 'now' : i < step || i <= seen ? 'done' : ''}>
@@ -204,7 +268,7 @@ export default function NewCampaign() {
               <button type="button" role="radio" aria-checked={pick === 'me'} className={pick === 'me' ? 'on' : ''} onClick={() => setPick('me')}><Icon n="users" /><span><b>I&apos;ll suggest creators</b><small>Pick up to 5. We ask them first, then match someone else if they are busy.</small></span></button>
             </div>
             {pick === 'me' && (pool.length === 0
-              ? <div className="nc-empty">No creators to show yet. <Link href="/brand/creators" className="strong">Browse creators</Link> and save the ones you like.</div>
+              ? <div className="nc-empty">No creators to show yet. <button type="button" className="linkbtn strong" onClick={() => setFinder(true)}>Search all creators</button></div>
               : <><div className="nc-creators">{pool.map((c) => { const on = pref.includes(c.id); return (
                   <button type="button" key={c.id} aria-pressed={on} className={`nc-cr${on ? ' on' : ''}`} disabled={!on && pref.length >= 5} onClick={() => setPref(on ? pref.filter((x) => x !== c.id) : [...pref, c.id])}>
                     <span className="ncr-av"><Avatar role="creator" name={c.name} size={48} src={c.avatarUrl} />{on && <i><Icon n="check" /></i>}</span>
@@ -212,7 +276,9 @@ export default function NewCampaign() {
                       <span className="ncr-s"><span><b>{c.followers ? compact(c.followers) : '—'}</b> followers</span><span><b>{c.reliability}</b> reliability</span>{c.tasksDone > 0 && <span><b>{c.tasksDone}</b> done</span>}</span></span>
                     {c.saved && <em className="ncr-saved"><Icon n="heart" /></em>}
                   </button>); })}</div>
-                <small className="mut">{pref.length} of 5 picked. <Link href="/brand/creators" className="strong">Find more creators</Link></small></>)}
+                <small className="mut">{pref.length} of 5 picked. <button type="button" className="linkbtn strong" onClick={() => setFinder(true)}>Find more creators</button></small></>)}
+            {finder && <CreatorFinder topic={f.category} picked={pref} onClose={() => setFinder(false)}
+              onToggle={(c) => { if (pref.includes(c.id)) setPref(pref.filter((x) => x !== c.id)); else if (pref.length < 5) { setPref([...pref, c.id]); setExtra((e) => e.some((x) => x.id === c.id) ? e : [...e, c]); } else toast('You can pick up to 5 creators.', true); }} />}
           </div>}
 
           {step === 3 && <div className="nc-fields nc-review">
