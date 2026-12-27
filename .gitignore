@@ -10,3 +10,8 @@ coverage/
 .DS_Store
 *.tsbuildinfo
 uploads/
+
+# second copy on the same server (deploy/second-instance.sh)
+docker-compose.second.yml
+.admin-password
+.demo-done
