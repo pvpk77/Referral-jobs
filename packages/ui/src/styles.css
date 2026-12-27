@@ -3038,3 +3038,23 @@ label.btn{cursor:pointer}
 .side .lm-ring,.top .lm-ring,.mnav .lm-ring,.sheet .lm-ring,.inv .lm-ring{stroke:#7FD1B3}
 /* Light purple theme: the sidebar texture stays faint on white. */
 html[data-theme="purple"] .side::before{opacity:.35}
+
+/* Example task card on a new creator's dashboard (replaces the explainer video) */
+.tex{position:relative;width:300px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 24px 48px -30px rgba(11,27,43,.35)}
+.tex-tag{position:absolute;top:14px;right:14px;font-size:11.5px;font-weight:700;color:var(--mut);border:1px dashed var(--line-3,#C9D2CE);border-radius:99px;padding:2px 9px}
+.tex-h{display:flex;align-items:center;gap:10px;padding-right:64px}
+.tex-h span{display:flex;flex-direction:column;min-width:0}.tex-h b{font-size:15px;line-height:1.25}.tex-h small{font-size:12.5px;color:var(--mut)}
+.tex-av{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;font-size:12.5px;font-weight:800;color:#fff;background:var(--br,#1B62D0)}
+.tex-bar{height:10px;border-radius:10px;background:var(--line-2);overflow:hidden}
+.tex-bar i{display:block;height:100%;width:73%;border-radius:10px;background:linear-gradient(90deg,var(--em-3,#2E7D5B),var(--em-4,#5EBE97));animation:texFill 1.8s cubic-bezier(.3,.7,.3,1) .3s both}
+@keyframes texFill{from{width:4%}}
+.tex-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}.tex-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tex-due{font-size:12px;font-weight:600;background:var(--line-2);border-radius:99px;padding:3px 9px}
+.tex-link{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:9px 11px;font-size:13px;color:var(--mut)}
+.tex-link .i{width:15px;height:15px;color:var(--em-3,#2E7D5B);flex:none}.tex-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tex-link em{font-style:normal;font-weight:700;color:var(--em-2,#174D38)}
+.tex-pay{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);padding-top:12px;font-size:13px;color:var(--mut)}
+.tex-pay b{font-family:var(--f-d);font-size:22px;color:var(--gold-d,#7A4B00)}
+@media (max-width:760px){.tex{width:100%}}
+@media (prefers-reduced-motion:reduce){.tex-bar i{animation:none}}

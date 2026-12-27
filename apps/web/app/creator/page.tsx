@@ -5,7 +5,6 @@ import { daysLeft, inr, num, payoutWindow, ordinal } from '@/lib/format';
 import { useAction, useApi, useToast, usePayoutDays } from '@/lib/hooks';
 import { useMe } from '@/components/Shell';
 import { Tour, TourButton, useTour } from '@/components/Tour';
-import { Clip } from '@/components/Clip';
 import { Async, Card, CountUp, Empty, Icon, Ico3, Ring, Skeleton, Steps } from '@/components/ui';
 import { ChecklistView, completeness, profileChecks, type CreatorProfile } from '@/components/Checklist';
 import { Bump, LiveBadge, MoneyBar, PaceNote, PulseChart, Spark, TaskRing, greet, istDate, shareLink, since, useBump, useLive, type DayPoint, type HourPoint, type Pace } from '@/components/live';
@@ -216,6 +215,20 @@ function Wallet({ e }: { e: Earnings }) {
   return <div className="dx-card dx-wmini"><span>Ready to withdraw <b>{inr(e.availablePaise)}</b></span><span>Paid to you <b>{inr(e.paidPaise)}</b></span><Link href="/creator/earnings">Earnings</Link></div>;
 }
 
+/** What a task will look like once one is assigned: a sample card, its bar filling once. */
+function TaskExample() {
+  return (
+    <div className="tex" aria-label="Example of a task: Walk-in drive in Pune, 730 of 1,000 real views, earn 860 rupees">
+      <span className="tex-tag">Example</span>
+      <div className="tex-h"><span className="tex-av" aria-hidden="true">NC</span><span><b>Walk-in drive in Pune</b><small>Northwind Careers</small></span></div>
+      <div className="tex-bar" aria-hidden="true"><i /></div>
+      <div className="tex-row"><span><b>730</b> of 1,000 real views</span><span className="tex-due">6 days left</span></div>
+      <div className="tex-link" aria-hidden="true"><Icon n="link" /><span>r.creatorpayin…/ab12cd</span><em>Copy</em></div>
+      <div className="tex-pay"><span>You earn</span><b>{inr(86000)}</b></div>
+    </div>
+  );
+}
+
 function FirstTask() {
   const pd = usePayoutDays();
   const prof = useApi<CreatorProfile>('/me/profile');
@@ -224,7 +237,7 @@ function FirstTask() {
   return (
     <Card title="Your first task is on its way">
       <div className="col" style={{ gap: 20 }}>
-        <div className="explain"><Clip name="creator-explainer" label="How it works: share your link, real views fill the bar, coins go to your wallet" className="tall" /><div className="explain-steps">
+        <div className="explain"><TaskExample /><div className="explain-steps">
         <Steps tone="creator" items={[
           { label: 'We assign a task', note: 'Matched to your profile', state: 'now' },
           { label: 'Share your link', note: 'Post it where your audience is', state: 'todo' },
