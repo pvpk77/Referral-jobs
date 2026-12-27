@@ -109,7 +109,7 @@ function scope(sel, name) {
 
 // Panels carry the class "isl" next to their own class (see ISLANDS), which keeps these selectors short.
 // White cards that sit on those panels: everything inside them keeps its normal (unflipped) colours.
-export const LIGHT_CARDS = ['.np-card', '.fc-search', '.bcp-card', '.po-cal'];
+export const LIGHT_CARDS = ['.np-card', '.fc-search', '.bcp-card', '.po-cal', '.tgl'];
 const ISL_SUFFIX = `:where(.isl,.isl *):not(:where(${LIGHT_CARDS.join(',')}) *)`;
 /** The same selector, matching only inside (or on) a dark panel, with no added specificity. */
 function islandScope(sel, name) {
