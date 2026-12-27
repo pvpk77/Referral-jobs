@@ -9,6 +9,9 @@ r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
 h = np.where(mx == r, ((g - b) / (d + 1e-9)) % 6, np.where(mx == g, (b - r) / (d + 1e-9) + 2, (r - g) / (d + 1e-9) + 4)) * 60
 fam = (s >= .05) & (((h >= 85) & (h <= 192)) | ((h > 192) & (h <= 226) & (l <= .26)))
 nh = np.where(fam, hue + np.clip(h - 150, -60, 60) * .3, h) % 360 / 360
+lift = fam & (l < .5)
+s = np.where(lift, np.maximum(s, .62), s)
+l = np.where(lift, .36 + (l / .5) * .19, l)
 q = np.where(l < .5, l * (1 + s), l + s - l * s); p = 2 * l - q
 def t(x):
     x = x % 1

@@ -12,11 +12,15 @@ const SRC = join(here, '../src/styles.css');
 const OUT = join(here, '../src/themed.css');
 
 /** Target hue and saturation scale per theme. Lightness is kept, so contrast stays as it was in green. */
-export const THEMES = { purple: { name: 'purple', hue: 262, sat: 1.0 }, blue: { name: 'blue', hue: 217, sat: 1.0 } };
+export const THEMES = { purple: { name: 'purple', hue: 262, sat: 1.0, lift: true }, blue: { name: 'blue', hue: 217, sat: 1.0, lift: true } };
+/** Light themes: the near-black panels become a bright, medium shade. Text colours keep their darkness. */
+export function liftL(l) { return l <= 0.5 ? 0.36 + (l / 0.5) * 0.19 : 0.55 + ((l - 0.5) / 0.5) * 0.45; }
 
 // Selectors that mean "success" keep their green in every theme: a paid badge should still read as good news.
 const KEEP = /\.(ok|good|paid|success|approved|pos|g|wa|whatsapp|pf-whatsapp|up|win|credit|in-ok|st-ok|t-ok)(?![\w-])|\[data-tone="?ok/;
 
+// Declarations that set text colour keep their lightness, so body text stays dark and readable.
+const TEXT_PROPS = /^(color|--ink|--mut|--mut-2|fill|-webkit-text-fill-color|caret-color|text-decoration-color)$/;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
@@ -39,17 +43,18 @@ function inFamily(h, s, l) {
   if (h >= 85 && h <= 192) return true;
   return h > 192 && h <= 226 && l <= 0.26;
 }
-function mapRgb([r, g, b], t) {
+function mapRgb([r, g, b], t, text) {
   const [h, s, l] = rgbToHsl(r, g, b);
   if (!inFamily(h, s, l)) return null;
   const nh = t.hue + clamp(h - 150, -60, 60) * 0.3;
+  if (t.lift && !text && l < 0.5) return hslToRgb(nh, clamp(Math.max(s, 0.62) * t.sat, 0, 1), liftL(l));
   return hslToRgb(nh, clamp(s * t.sat, 0, 1), l);
 }
 const hex2 = (n) => n.toString(16).padStart(2, '0').toUpperCase();
 const COLOR = /#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*([\d.]+%?))?\s*\)/g;
 // Background pictures with a recoloured copy per theme (made with scripts/recolor.py), named <name>-<theme>.webp.
 const PICTURES = ['/scene/bg-emerald-dark', '/scene/bg-mint-light'];
-export function mapValue(v, t) {
+export function mapValue(v, t, text = false) {
   let changed = false;
   const pics = v.replace(/url\((['"]?)([^)'"]+)\.webp\1\)/g, (m, q, path) => { if (!PICTURES.includes(path)) return m; changed = true; return `url(${path}-${t.name}.webp)`; });
   const out = pics.replace(COLOR, (m, hex, r, g, b, a) => {
@@ -58,12 +63,12 @@ export function mapValue(v, t) {
       const x = hex.length <= 4 ? [...hex].map((c) => c + c).join('') : hex;
       rgb = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16));
       if (x.length === 8) alpha = x.slice(6, 8);
-      const n = mapRgb(rgb, t); if (!n) return m;
+      const n = mapRgb(rgb, t, text); if (!n) return m;
       changed = true;
       return `#${n.map(hex2).join('')}${alpha ?? ''}`;
     }
     rgb = [Number(r), Number(g), Number(b)];
-    const n = mapRgb(rgb, t); if (!n) return m;
+    const n = mapRgb(rgb, t, text); if (!n) return m;
     changed = true;
     return a !== undefined ? `rgba(${n.join(',')},${a})` : `rgb(${n.join(',')})`;
   });
@@ -100,7 +105,8 @@ export function build(css) {
           if (hit) decls.push(n.clone({ value: v }));
           return;
         }
-        const v = mapValue(n.value, t); if (v) decls.push(n.clone({ value: v }));
+        const text = TEXT_PROPS.test(n.prop);
+        const v = mapValue(n.value, t, text); if (v) decls.push(n.clone({ value: v }));
       });
       if (!decls.length) continue;
       const clone = postcss.rule({ selectors: rule.selectors.map((s) => scope(s, name)) });

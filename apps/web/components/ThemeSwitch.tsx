@@ -7,8 +7,8 @@ export type Theme = 'green' | 'purple' | 'blue';
 const KEY = 'rj:theme';
 export const THEME_LIST: { id: Theme; name: string; side: string; accent: string }[] = [
   { id: 'green', name: 'Emerald', side: '#0E3B2E', accent: '#2E7D5B' },
-  { id: 'purple', name: 'Purple and white', side: '#2A0E3B', accent: '#5B2E7D' },
-  { id: 'blue', name: 'Blue and white', side: '#0E223B', accent: '#2E557D' },
+  { id: 'purple', name: 'Purple and white', side: '#6028AB', accent: '#8B5CF6' },
+  { id: 'blue', name: 'Blue and white', side: '#2852AB', accent: '#3B82F6' },
 ];
 
 /** Puts the theme on <html> for dashboard pages, and remembers it on this device so the next load does not flash green. */
