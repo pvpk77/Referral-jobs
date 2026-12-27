@@ -67,7 +67,7 @@ export function VerifyPage() {
               {missing.length === 0
                 ? <div className="row" style={{ gap: 10 }}><span className="ck2"><Icon n="check" /></span><span>All details are filled in.</span></div>
                 : <ul className="checks">{missing.map((m) => <li key={m}><span className="ck"><Icon n="plus" /></span><Link href={m.includes('photo') ? '#' : `/${role}/profile`}>Add your {m}</Link></li>)}</ul>}
-              <small className="mut">{role === 'creator' ? 'We open your channel links and compare followers and views.' : 'We check your business name, address and website. Invoices carry these details.'}</small>
+              <small className="mut">{role === 'creator' ? 'We open your channel links and compare followers and views.' : 'We check your business name, address and website. Receipts show these details.'}</small>
               {!sent && <div className="row wrap" style={{ gap: 10 }}>
                 <button className="btn" disabled={busy || missing.length > 0} onClick={async () => { if (await run(() => api('/me/verification', { body: {} }), 'Sent for verification')) refresh(); }}>{me.status === 'rejected' ? 'Send again' : 'Send for verification'}</button>
                 <Link className="btn sec" href={`/${role}/profile`}>Edit details</Link>

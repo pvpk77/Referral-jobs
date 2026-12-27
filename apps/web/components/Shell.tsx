@@ -1,5 +1,6 @@
 'use client';
 import { installPrefetch } from '@/lib/prefetch';
+import { ThemeSwitch, applyTheme } from './ThemeSwitch';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -52,7 +53,7 @@ function useIsOn() {
 }
 
 /** Phones get four tabs within thumb reach and a More sheet with everything else, including sign out. */
-function MobileNav({ nav, on, onSignOut, me }: { nav: NavGroup[]; on: (h: string) => boolean; onSignOut: () => void; me: Me }) {
+function MobileNav({ nav, on, onSignOut, me, onTheme }: { nav: NavGroup[]; on: (h: string) => boolean; onSignOut: () => void; me: Me; onTheme: () => void }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => { setOpen(false); }, [path]);
@@ -79,6 +80,7 @@ function MobileNav({ nav, on, onSignOut, me }: { nav: NavGroup[]; on: (h: string
               <div key={gi} className="sheet-g">{g.label && <small>{g.label}</small>}
                 {g.items.map((i) => <Link key={i.href} href={i.href} className={on(i.href) ? 'on' : ''}><Icon n={i.icon} />{i.label}{i.badge ? <span className="badge">{i.badge}</span> : null}</Link>)}
               </div>))}
+            <div className="sheet-g sheet-theme"><small>Theme</small><ThemeSwitch inline current={me.theme} onSaved={onTheme} /></div>
             <button className="btn sec" onClick={onSignOut}><Icon n="out" />Sign out</button>
           </div>
         </div>)}
@@ -120,6 +122,9 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
   useEffect(() => { load(); }, [load]);
   useStackedTables(!!me);
   useEffect(() => (me ? installPrefetch(me.role) : undefined), [me]);
+  // The theme belongs to the dashboard only: leaving it (sign out, home page) goes back to green.
+  useEffect(() => { if (me) applyTheme(me.theme); }, [me?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { delete document.documentElement.dataset.theme; }, []);
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {}); clearApiCache(); router.replace('/login'); };
 
   // Where are we? Used for the breadcrumb and the browser tab title.
@@ -179,6 +184,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
             {crumb.map((c, i) => <span className="row" style={{ gap: 8 }} key={i}>{i > 0 && <Icon n="chev" />}{i === crumb.length - 1 ? <b>{c}</b> : <span>{c}</span>}</span>)}
           </div>
           <div className="sp" />
+          <ThemeSwitch current={me.theme} onSaved={load} />
           {role !== 'admin' && <Bell />}
           {role === 'admin' && <IstClock />}
           <div className="who">
@@ -191,7 +197,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
         </header>
         <VerifyBanner me={me} />
         <MeCtx.Provider value={{ me, reload: load }}>{children}</MeCtx.Provider>
-        <MobileNav nav={nav} on={(h) => on(h.split('?')[0]!)} onSignOut={signOut} me={me} />
+        <MobileNav nav={nav} on={(h) => on(h.split('?')[0]!)} onSignOut={signOut} me={me} onTheme={load} />
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export default function PlansPage() {
             <div className="po-top">
               <div><span className="dp-l">Free to spend on campaigns</span><div className="dp-big">{inr(w.balancePaise)}</div>
                 <span className="dp-s">{held > 0 ? <>{inr(held)} more is reserved for running campaigns</> : 'Nothing reserved right now'}</span></div>
-              {sub && <div className="po-gauge ok pw-ring" style={{ '--p': used, background: `radial-gradient(closest-side,#0B3529 76%,transparent 77% 100%),conic-gradient(#FFC65C ${used}%,rgba(255,255,255,.12) 0)` } as CSSProperties}>
+              {sub && <div className="po-gauge ok pw-ring" style={{ '--p': used, background: `radial-gradient(closest-side,var(--em-1,#0B3529) 76%,transparent 77% 100%),conic-gradient(#FFC65C ${used}%,rgba(255,255,255,.12) 0)` } as CSSProperties}>
                 <span>{sub.campaignLimit === null ? '∞' : sub.campaignsLeft}</span><small>{sub.campaignLimit === null ? 'campaigns' : 'campaigns left'}</small></div>}
             </div>
             <div className="dp-wallet">
@@ -136,7 +136,7 @@ function PaidModal({ amount, what, balance, onClose }: { amount: number; what: s
       <div className="pw-paid">
         <Clip name="pay-success-loop" loop label="Gold coins drop into a green wallet" className="pw-clip" />
         <b>{amount ? `${inr(amount)} added to your wallet` : 'Payment received'}</b>
-        <span>{balance !== null ? `You now have ${inr(balance)} free to spend on campaigns.` : 'Your wallet is updated.'} Your invoice is in Invoices.</span>
+        <span>{balance !== null ? `You now have ${inr(balance)} free to spend on campaigns.` : 'Your wallet is updated.'} Your receipt is in Receipts.</span>
         <div className="row" style={{ gap: 8, justifyContent: 'center' }}><Link className="btn" href="/brand/campaigns/new">Create a campaign</Link><button className="btn sec" onClick={onClose}>Done</button></div>
       </div>
     </Modal>

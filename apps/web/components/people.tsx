@@ -172,7 +172,6 @@ export function Facts({ x }: { x: Detail }) {
       {row('pin', 'City', x.profile.city ?? <span className="nil">Not added</span>)}
       {row('globe', 'Languages', x.profile.languages.join(', ') || <span className="nil">Not added</span>)}
       {row('phone', 'Phone', u.phone ?? <span className="nil">Not added</span>)}
-      {row('idcard', 'PAN', x.profile.hasPan ? 'Provided' : <span className="nil">Not provided</span>)}
     </div>);
   return (
     <div className="facts2">
@@ -180,7 +179,6 @@ export function Facts({ x }: { x: Detail }) {
       {row('person', 'Contact person', x.profile.contact)}
       {row('phone', 'Phone', u.phone ?? <span className="nil">Not added</span>)}
       {row('globe', 'Website', x.profile.website ? <a href={safeHref(x.profile.website)} target="_blank" rel="noreferrer">{x.profile.website.replace(/^https?:\/\//, '')}</a> : <span className="nil">Not added</span>)}
-      {row('receipt', 'GSTIN', x.profile.gstin ? <span className="mono">{x.profile.gstin}</span> : <span className="nil">Not added</span>)}
       {row('building', 'Address', x.profile.address ?? <span className="nil">Not added</span>)}
     </div>);
 }

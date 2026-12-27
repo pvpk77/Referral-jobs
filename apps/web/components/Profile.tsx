@@ -104,8 +104,7 @@ function Form({ d, reload }: { d: P; reload: () => void }) {
                 <Field label="Contact person"><input className="in" value={f.contactName ?? ''} onChange={(e) => set('contactName', e.target.value)} /></Field>
               </div>
               <Field label="Website"><input className="in" type="url" placeholder="https://" value={f.website ?? ''} onChange={(e) => set('website', e.target.value)} /></Field>
-              <Field label="GSTIN" hint="Printed on your invoices. A GSTIN from another state means IGST is charged instead of CGST and SGST."><input className="in" value={f.gstin ?? ''} onChange={(e) => set('gstin', e.target.value.toUpperCase())} maxLength={15} /></Field>
-              <Field label="Billing address"><textarea className="in" rows={3} value={f.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
+              <Field label="Billing address" hint="Shown on your payment receipts."><textarea className="in" rows={3} value={f.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
             </div>
           </Card>
         )}
@@ -203,7 +202,6 @@ function AccountTools({ d, reload }: { d: P; reload: () => void }) {
 function BrandChecklist({ f }: { f: P }) {
   const checks = [
     { key: 'name', label: 'Add your business name', ok: 'Business name added', done: !!f.businessName?.trim(), href: '/brand/profile' },
-    { key: 'gst', label: 'Add your GSTIN so invoices carry it', ok: 'GSTIN added', done: !!f.gstin?.trim(), href: '/brand/profile' },
     { key: 'addr', label: 'Add your billing address', ok: 'Billing address added', done: !!f.address?.trim(), href: '/brand/profile' },
     { key: 'contact', label: 'Add a contact person and phone', ok: 'Contact added', done: !!f.contactName?.trim() && !!f.phone?.trim(), href: '/brand/profile' },
     { key: 'site', label: 'Add your website', ok: 'Website added', done: !!f.website?.trim(), href: '/brand/profile' },
@@ -211,7 +209,7 @@ function BrandChecklist({ f }: { f: P }) {
   return (
     <Card title="Profile checklist">
       <div className="col">
-        <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set. Invoices will carry your GSTIN and address.' : 'GSTIN and address appear on every invoice and cannot be added to old ones.'}</div></div></div>
+        <div className="row" style={{ gap: 14 }}><Ring pct={completeness(checks)} /><div><b>{completeness(checks)}% complete</b><div className="mut">{checks.every((c) => c.done) ? 'All set. Receipts will show your business name and address.' : 'Your business name and address appear on every receipt.'}</div></div></div>
         <ChecklistView checks={checks} />
       </div>
     </Card>

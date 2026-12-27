@@ -4,6 +4,10 @@
 	header -Server
 	reverse_proxy web:3000
 }
+# www.creatorpayin.com and similar send visitors to the main address. Unused on staging (defaults to www.localhost).
+{$WWW_DOMAIN} {
+	redir https://{$APP_DOMAIN}{uri} permanent
+}
 {$TRACKER_DOMAIN} {
 	reverse_proxy tracker:4100
 }

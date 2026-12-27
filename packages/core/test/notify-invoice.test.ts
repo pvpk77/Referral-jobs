@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from '@rj/db/testing';
 import { sendEmailCode,
   FakeGateway, brandInvoices, confirmCheckout, decideUser, enqueue, financialYear, flushNotifications, getInvoice, hashPassword, adminInvoicesCsv,
-  notifyExpiringSubscriptions, registerBrand, registerCreator, splitGst, startPlanPurchase, startTopup, type Mail, type Mailer, type SessionUser,
+  notifyExpiringSubscriptions, registerBrand, registerCreator, startPlanPurchase, startTopup, type Mail, type Mailer, type SessionUser,
 } from '../src/index.js';
 
 let db: TestDb; let admin: SessionUser;
@@ -26,19 +26,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await db.drop(); });
 
-describe('gst maths', () => {
-  it('splits an inclusive amount into taxable value and tax that add back to the total', () => {
-    const t = splitGst(499900, 18, 'intra_state');
-    expect(t.taxable + t.cgst + t.sgst + t.igst).toBe(499900);
-    expect(t.taxable).toBe(423644);
-    expect(t.cgst + t.sgst).toBe(76256);
-    expect(Math.abs(t.cgst - t.sgst)).toBeLessThanOrEqual(1);
-    expect(t.igst).toBe(0);
-  });
-  it('uses IGST for another state', () => {
-    const t = splitGst(100000, 18, 'inter_state');
-    expect(t).toMatchObject({ cgst: 0, sgst: 0, igst: 15254, taxable: 84746 });
-  });
+describe('receipt numbering', () => {
   it('rolls the financial year over on 1 April IST', () => {
     expect(financialYear(new Date('2027-03-31T18:29:00Z'))).toBe('2026-27'); // 31 Mar 23:59 IST
     expect(financialYear(new Date('2027-03-31T18:30:00Z'))).toBe('2027-28'); // 1 Apr 00:00 IST
@@ -47,25 +35,19 @@ describe('gst maths', () => {
 });
 
 describe('invoices', () => {
-  it('issues a numbered invoice for a plan purchase with CGST and SGST for a same-state buyer', async () => {
-    const b = await brandWith('29ABCDE1234F1Z5');
+  it('issues a numbered receipt for a plan purchase, with no tax added', async () => {
+    const b = await brandWith();
     await pay(b, await startPlanPurchase(db.pool, gw, b, await planId('Growth')), 'pay_i1');
     const list = await brandInvoices(db.pool, b);
     expect(list).toHaveLength(1);
-    expect(list[0].invoiceNo).toMatch(/^RJ\/\d{4}-\d{2}\/\d{6}$/);
+    expect(list[0].invoiceNo).toMatch(/^CP\/\d{4}-\d{2}\/\d{6}$/);
     expect(list[0].description).toBe('Growth plan, 12 months');
-    expect(list[0].supplyType).toBe('intra_state');
-    expect(Number(list[0].cgstPaise)).toBeGreaterThan(0);
-    expect(Number(list[0].igstPaise)).toBe(0);
-    expect(list[0].buyer.gstin).toBe('29ABCDE1234F1Z5');
-  });
-  it('uses IGST for a buyer GSTIN from another state', async () => {
-    const b = await brandWith('27ABCDE1234F1Z5');
-    await pay(b, await startPlanPurchase(db.pool, gw, b, await planId('Starter')), 'pay_i2');
-    const [inv] = await brandInvoices(db.pool, b);
-    expect(inv.supplyType).toBe('inter_state');
-    expect(Number(inv.igstPaise)).toBeGreaterThan(0);
-    expect(Number(inv.cgstPaise) + Number(inv.sgstPaise)).toBe(0);
+    const row = (await db.pool.query('select gst_rate_pct, taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise from invoices where id = $1', [list[0].id])).rows[0];
+    expect(Number(row.gst_rate_pct)).toBe(0);
+    expect(Number(row.taxable_paise)).toBe(Number(row.total_paise));
+    expect(Number(row.cgst_paise) + Number(row.sgst_paise) + Number(row.igst_paise)).toBe(0);
+    expect(list[0].buyer).toMatchObject({ name: 'Northwind' });
+    expect(list[0].buyer.gstin).toBeUndefined();
   });
   it('numbers invoices without gaps, and a repeated webhook does not issue a second one', async () => {
     const b = await brandWith();
@@ -83,11 +65,14 @@ describe('invoices', () => {
     await expect(getInvoice(db.pool, b, inv.id)).rejects.toMatchObject({ code: 'forbidden' });
     expect((await getInvoice(db.pool, admin, inv.id)).invoiceNo).toBe(inv.invoiceNo);
     const csv = await adminInvoicesCsv(db.pool, admin, '2000-01-01', '2100-01-01');
-    expect(csv.split('\n')[0]).toContain('Invoice no');
+    expect(csv.split('\n')[0]).toContain('Receipt no');
+    // Both days count, in India time: a payment at 23:59 IST on the last day is in.
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    expect((await adminInvoicesCsv(db.pool, admin, day, day)).split('\n').length).toBeGreaterThan(1);
     expect(csv.split('\n').length).toBeGreaterThan(3);
   });
   it('keeps the issued invoice unchanged when the brand later edits its profile', async () => {
-    const b = await brandWith('29ABCDE1234F1Z5');
+    const b = await brandWith();
     await pay(b, await startPlanPurchase(db.pool, gw, b, await planId('Starter')), 'pay_i6');
     await db.pool.query(`update brand_profiles set business_name = 'Renamed Co' where user_id = $1`, [b.id]);
     expect((await brandInvoices(db.pool, b))[0].buyer.name).toBe('Northwind');
@@ -124,7 +109,7 @@ describe('notifications', () => {
     await flushNotifications(db.pool, m);
     const mail = m.sent.find((x) => x.to === b.email)!;
     expect(mail.subject).toMatch(/Payment received/);
-    expect(mail.text).toMatch(/RJ\/\d{4}-\d{2}\/\d{6}/);
+    expect(mail.text).toMatch(/CP\/\d{4}-\d{2}\/\d{6}/);
   });
   it('retries a failed send later and gives up after five tries', async () => {
     const m = new Capture(); await flushNotifications(db.pool, m, 500);

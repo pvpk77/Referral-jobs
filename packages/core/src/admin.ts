@@ -25,6 +25,7 @@ export async function adminOverview(pool: Pool, admin: SessionUser) {
       registrations: await q(`select count(*) as n from users where status = 'pending' and role <> 'admin' and verification_submitted_at is not null`),
       campaigns: await q(`select count(*) as n from campaigns where status = 'submitted'`),
       claims: await q(`select count(*) as n from claims where status = 'pending'`),
+      viewReports: await q(`select count(*) as n from view_reports where status = 'pending'`),
       redemptions: await q(`select count(*) as n from redemption_requests where status = 'open'`),
       toPay: await q(`select count(*) as n from redemption_requests where status = 'approved'`),
       tickets: await q(`select count(*) as n from tickets where status = 'open'`),

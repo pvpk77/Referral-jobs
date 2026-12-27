@@ -3,6 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { "./styles.css": "./src/styles.css" },
-  "scripts": { "build": "echo ui has no build step", "typecheck": "echo ok" }
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./themed.css": "./src/themed.css"
+  },
+  "scripts": {
+    "build": "node scripts/themes.mjs",
+    "typecheck": "echo ok",
+    "check": "node scripts/themes.mjs --check"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.35"
+  }
 }

@@ -6,6 +6,7 @@ import { date, daysLeft, inr, num, ordinal } from '@/lib/format';
 import { useAction, usePayoutDays, useToast } from '@/lib/hooks';
 import { ArtImg, Async, Icon, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
 import { ShareTools } from '@/components/Share';
+import { CreatorPostViews } from '@/components/PostViews';
 import { Bump, LiveBadge, MoneyBar, PaceNote, PulseChart, TaskRing, VisitMix, lastDays, shareLink, since, useBump, useLive } from '@/components/live';
 import type { CreatorDash, Task } from '../../page';
 
@@ -68,6 +69,7 @@ export default function TaskDetail() {
       <div className="dx-grid">
         <div className="dx-main">
           {live && t.link && <section className="dx-card"><h3>Share your link</h3><ShareTools link={t.link} title={t.title} brand={t.brand} rewardPaise={t.rewardPaise} /></section>}
+          {(live || ['target_reached', 'claim_requested'].includes(t.status)) && <CreatorPostViews taskId={t.taskId} live={live || ['target_reached', 'claim_requested'].includes(t.status)} onChanged={d.reload} />}
           {(t.brief || t.destination || t.imageUrl) && (
             <section className="dx-card"><h3>What to post</h3>
               <div className="col">

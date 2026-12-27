@@ -20,10 +20,10 @@ afterAll(async () => { await db.drop(); });
 
 describe('settings saved together', () => {
   it('saves several values with one reason and records who changed them', async () => {
-    await updateSettings(db.pool, admin, { min_creator_redemption_paise: 60000, invoice_prefix: 'cp' }, 'New launch values');
+    await updateSettings(db.pool, admin, { min_creator_redemption_paise: 60000, invoice_prefix: 'cpx' }, 'New launch values');
     const v = await adminSettingsView(db.pool, admin, sys);
     const row = v.settings.find((s) => s.key === 'invoice_prefix')!;
-    expect(row.value).toBe('CP');
+    expect(row.value).toBe('CPX');
     expect(row.updatedBy).toBe('Asha Admin');
     expect(v.invoice.nextSeq).toBe(1);
     expect(v.topups.length).toBeGreaterThan(0);

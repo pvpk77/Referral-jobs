@@ -7,16 +7,17 @@ import { compact, daysLeft, inr, num } from '@/lib/format';
 import { useApi, useToast } from '@/lib/hooks';
 import { Avatar, Empty, Icon, Meter, Page, Pill, Skeleton } from '@/components/ui';
 import type { ListUser } from '@/components/people';
+import { AdminPostViews } from '@/components/PostViews';
 import { Donut, Pipeline, Section, SplitBar, Traffic, Workspace, useSelected, type Stage } from '@/components/work';
 
 interface Task { minDeliveryPct: number; id: string; title: string; category: string | null; viewsTarget: number; eligibleViews: number; rewardPaise: number; budgetPaise: number; marginPaise: number; deadlineAt: string; status: string; brand: string | null; brandId: string; creator: string | null; creatorId: string | null }
 interface Sug { taskId: string; creatorId: string; creatorName: string; score: number; breakdown: Record<string, number> }
 
-const STAGES: [string, string, Stage['tone']][] = [['posted', 'Waiting for a creator', 'warn'], ['running', 'Running', 'info'], ['target_reached', 'Target reached', 'ok'], ['claim_requested', 'Claim sent', 'money'], ['approved', 'Done', 'ok'], ['expired', 'Expired', 'bad']];
+const STAGES: [string, string, Stage['tone']][] = [['reports', 'View counts to check', 'money'], ['posted', 'Waiting for a creator', 'warn'], ['running', 'Running', 'info'], ['target_reached', 'Target reached', 'ok'], ['claim_requested', 'Claim sent', 'money'], ['approved', 'Done', 'ok'], ['expired', 'Expired', 'bad']];
 const stageOf = (s: string) => (s === 'assigned' || s === 'in_progress' ? 'running' : s);
 const pctOf = (t: Task) => Math.min(100, (Number(t.eligibleViews) / Math.max(1, t.viewsTarget)) * 100);
 
-function TaskCard({ t, on, onOpen, sug, people }: { t: Task; on: boolean; onOpen: () => void; sug?: Sug; people: Map<string, ListUser> }) {
+function TaskCard({ t, on, onOpen, sug, people, reported }: { t: Task; on: boolean; onOpen: () => void; sug?: Sug; people: Map<string, ListUser>; reported?: boolean }) {
   const dl = daysLeft(t.deadlineAt);
   const live = ['assigned', 'in_progress'].includes(t.status);
   const cr = t.creatorId ? people.get(t.creatorId) : undefined;
@@ -24,7 +25,7 @@ function TaskCard({ t, on, onOpen, sug, people }: { t: Task; on: boolean; onOpen
     <button className={`wcard${on ? ' on' : ''}`} onClick={onOpen} aria-pressed={on}>
       <span className="w-row" style={{ justifyContent: 'space-between' }}>
         <span className="avpair"><Avatar role="brand" name={t.brand ?? 'Brand'} size={34} />{t.creator && <Avatar role="creator" name={t.creator} size={34} src={cr?.avatarUrl} />}</span>
-        <Pill s={t.status} />
+        <span className="row" style={{ gap: 6 }}>{reported && <span className="badge warn"><Icon n="eye" />Views sent</span>}<Pill s={t.status} /></span>
       </span>
       <span><span className="w-title">{t.title}</span><span className="w-sub" style={{ marginTop: 4 }}>{t.brand}{t.creator ? <><Icon n="arrow" />{t.creator}</> : null}</span></span>
       {t.status === 'posted' ? (
@@ -83,7 +84,8 @@ function TaskDetail({ t, sug, people, testTools, onChanged }: { t: Task; sug?: S
           <Section title="Money">
             <div className="ws-box"><SplitBar parts={[{ label: 'Creator reward', value: t.rewardPaise, tone: 'cr', text: inr(t.rewardPaise) }, { label: 'Platform keeps', value: t.marginPaise, tone: 'pl', text: inr(t.marginPaise) }]} /><small className="mut" style={{ display: 'block', marginTop: 8 }}>Brand offer {inr(t.budgetPaise)}. Both scale with the views delivered.</small></div>
           </Section>
-          {t.status !== 'posted' && <Section title="Traffic"><Traffic taskId={t.id} /></Section>}
+          {t.status !== 'posted' && <Section title="Views from the creator's post"><AdminPostViews taskId={t.id} canEdit={['assigned', 'in_progress', 'target_reached', 'claim_requested'].includes(t.status)} onChanged={onChanged} /></Section>}
+          {t.status !== 'posted' && <Section title="Traffic through the link"><Traffic taskId={t.id} /></Section>}
         </div>
         <div className="ws-col">
           {t.status === 'posted' && (
@@ -127,6 +129,8 @@ export default function AdminTasks() {
   const done = useApi<Task[]>('/admin/tasks?status=approved');
   const expired = useApi<Task[]>('/admin/tasks?status=expired');
   const sugs = useApi<Sug[]>('/admin/tasks/suggestions');
+  const reps = useApi<{ taskId: string; views: number }[]>('/admin/view-reports');
+  const repIds = useMemo(() => new Set((reps.data ?? []).map((r) => r.taskId)), [reps.data]);
   const creators = useApi<ListUser[]>('/admin/users?role=creator&status=approved');
   const ov = useApi<{ testTools: boolean }>('/admin/overview');
   const [open, setOpen] = useSelected();
@@ -135,21 +139,22 @@ export default function AdminTasks() {
   const openTask = all.find((t) => t.id === open);
   const initial = useSearchParams().get('status');
   const [stage, setStage] = useState<string>(initial && STAGES.some(([k]) => k === initial) ? initial : 'running');
-  const shown = openTask ? stageOf(openTask.status) : stage;
-  const rows = all.filter((t) => stageOf(t.status) === shown);
-  const count = (k: string) => (open_.data && done.data && expired.data ? all.filter((t) => stageOf(t.status) === k).length : null);
-  const stages: Stage[] = STAGES.map(([k, l, tone]) => {
-    const ts = all.filter((t) => stageOf(t.status) === k);
-    const sub = k === 'running' ? `${num(ts.reduce((a, t) => a + Number(t.eligibleViews), 0))} views so far` : k === 'posted' ? `${inr(ts.reduce((a, t) => a + t.rewardPaise, 0))} in rewards` : k === 'claim_requested' ? 'Check in Claims' : undefined;
+  const inStage = (t: Task, k: string) => (k === 'reports' ? repIds.has(t.id) : stageOf(t.status) === k);
+  const shown = openTask && !(stage === 'reports' && repIds.has(openTask.id)) ? stageOf(openTask.status) : stage;
+  const rows = all.filter((t) => inStage(t, shown));
+  const count = (k: string) => (open_.data && done.data && expired.data && (k !== 'reports' || reps.data) ? all.filter((t) => inStage(t, k)).length : null);
+  const stages: Stage[] = STAGES.filter(([k]) => k !== 'reports' || repIds.size > 0 || stage === 'reports').map(([k, l, tone]) => {
+    const ts = all.filter((t) => inStage(t, k));
+    const sub = k === 'running' ? `${num(ts.reduce((a, t) => a + Number(t.eligibleViews), 0))} views so far` : k === 'posted' ? `${inr(ts.reduce((a, t) => a + t.rewardPaise, 0))} in rewards` : k === 'claim_requested' ? 'Check in Claims' : k === 'reports' ? 'Sent by creators' : undefined;
     return { key: k, label: l, count: count(k), sub, tone };
   });
-  const reload = () => { open_.reload(); done.reload(); expired.reload(); sugs.reload(); };
+  const reload = () => { open_.reload(); done.reload(); expired.reload(); sugs.reload(); reps.reload(); };
   return (
     <Page title="Tasks" icon="tasks" tone="work">
       <Pipeline label="Task stages" stages={stages} value={shown} onChange={(k) => { setStage(k); setOpen(null); }} />
       <Workspace open={!!openTask} onClose={() => setOpen(null)}
         empty={open_.data && rows.length === 0 ? <div className="pempty"><Empty art={shown === 'posted' ? 'all-caught-up' : 'empty-tasks'} title={shown === 'posted' ? 'Nothing waiting for a creator' : 'No tasks here'} hint={shown === 'posted' ? 'Approved campaigns show up here as tasks.' : undefined} /></div> : undefined}
-        list={!open_.data ? <Skeleton kind="cards" n={4} /> : rows.map((t) => <TaskCard key={t.id} t={t} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
+        list={!open_.data ? <Skeleton kind="cards" n={4} /> : rows.map((t) => <TaskCard key={t.id} t={t} reported={repIds.has(t.id)} on={open === t.id} onOpen={() => setOpen(open === t.id ? null : t.id)} sug={sugs.data?.find((s) => s.taskId === t.id)} people={people} />)}
         detail={openTask ? <TaskDetail key={openTask.id} t={openTask} sug={sugs.data?.find((s) => s.taskId === openTask.id)} people={creators.data ?? []} testTools={!!ov.data?.testTools} onChanged={reload} /> : null} />
     </Page>
   );

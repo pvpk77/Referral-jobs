@@ -12,9 +12,9 @@ const isAdmin = (u: SessionUser) => { if (u.role !== 'admin') throw forbidden();
 export const EDITABLE_SETTINGS = new Set([
   'min_creator_redemption_paise', 'min_brand_refund_paise', 'default_min_delivery_pct', 'settlement_window_start_day', 'settlement_window_end_day',
   'min_topup_paise', 'min_views_target', 'min_paise_per_1000_views', 'suggested_paise_per_1000_views', 'max_active_tasks_per_creator', 'allowed_countries',
-  'gst_rate_pct', 'platform_legal_name', 'platform_gstin', 'platform_state_code', 'platform_address', 'invoice_prefix',
+  'platform_legal_name', 'platform_address', 'invoice_prefix',
 ]);
-const TEXT_SETTINGS = new Set(['platform_legal_name', 'platform_gstin', 'platform_state_code', 'platform_address', 'invoice_prefix']);
+const TEXT_SETTINGS = new Set(['platform_legal_name', 'platform_address', 'invoice_prefix']);
 const AT_LEAST_ONE = new Set(['min_creator_redemption_paise', 'min_brand_refund_paise', 'min_topup_paise', 'min_views_target', 'min_paise_per_1000_views',
   'suggested_paise_per_1000_views', 'max_active_tasks_per_creator', 'settlement_window_start_day', 'settlement_window_end_day']);
 const LABEL: Record<string, string> = {
@@ -32,14 +32,11 @@ export function checkSetting(key: string, value: unknown): unknown {
   if (TEXT_SETTINGS.has(key)) {
     if (typeof value !== 'string' || !value.trim() || value.length > 300) throw new DomainError('bad_value', 'enter some text (up to 300 characters)');
     let v = value.trim();
-    if (key === 'platform_gstin') { v = v.toUpperCase(); if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(v)) throw new DomainError('bad_value', 'that GSTIN does not look right'); }
-    if (key === 'platform_state_code' && !/^\d{2}$/.test(v)) throw new DomainError('bad_value', 'use the 2-digit GST state code, like 29');
     if (key === 'invoice_prefix') { v = v.toUpperCase(); if (!/^[A-Z0-9]{1,8}$/.test(v)) throw new DomainError('bad_value', 'use 1 to 8 capital letters or digits'); }
     return v;
   }
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new DomainError('bad_value', 'use a whole number');
   if (AT_LEAST_ONE.has(key) && value < 1) throw new DomainError('bad_value', 'use a number above zero');
-  if (key === 'gst_rate_pct' && value > 28) throw new DomainError('bad_value', 'GST rate cannot be above 28%');
   if (key.endsWith('_pct') && value > 100) throw new DomainError('bad_value', 'a percent cannot be above 100');
   if (key.startsWith('settlement_window') && value > 28) throw new DomainError('bad_value', 'day must be 1 to 28');
   return value;

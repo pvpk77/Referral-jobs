@@ -6,6 +6,7 @@ import { ago, inr, num } from '@/lib/format';
 import { useApi, useDeferred } from '@/lib/hooks';
 import { Avatar, Empty, Icon, Meter, Page, Skeleton } from '@/components/ui';
 import type { ListUser } from '@/components/people';
+import { AdminPostViews } from '@/components/PostViews';
 import { Donut, Section, SplitBar, Traffic, Workspace, useSelected } from '@/components/work';
 
 interface Claim { id: string; taskId: string; title: string; creator: string; creatorId: string; brand: string | null; brandId: string; reliability: number | null; pastApproved: number; pastRejected: number; systemCreated: boolean; deliveredViews: number; targetViews: number; requestedAt: string; quote: { deliveryPct: number; rewardPaise: number; chargePaise: number; refundPaise: number; marginPaise: number; belowMinimum?: boolean } }
@@ -60,7 +61,8 @@ function ClaimDetail({ c, pic, onDecided, after }: { c: Claim; pic?: string | nu
             <div className="ws-box"><div className="tk-mid"><Donut pct={q.deliveryPct} size={92} /><div className="bigfigs" style={{ flex: 1, gridTemplateColumns: '1fr 1fr' }}><div><b>{num(c.deliveredViews)}</b><small>of {num(c.targetViews)} views</small></div><div><b>{q.deliveryPct}%</b><small>of the target</small></div></div></div>
               {q.belowMinimum && <div className="warnline bad" style={{ marginTop: 12 }}><Icon n="x" />Below the minimum delivery, so the creator earns nothing.</div>}</div>
           </Section>
-          <Section title="Where every visit went"><Traffic taskId={c.taskId} /></Section>
+          <Section title="Views from the creator's post"><AdminPostViews taskId={c.taskId} canEdit onChanged={after} /></Section>
+          <Section title="Where every link visit went"><Traffic taskId={c.taskId} /></Section>
         </div>
         <div className="ws-col">
           <Section title="Money if you approve">

@@ -12,10 +12,10 @@ interface Topic { k: string; title: string; note: string; art: string; fb: Icon3
 
 function topicsFor(role: 'creator' | 'brand', days: string): Topic[] {
   if (role === 'brand') return [
-    { k: 'Payments and invoices', title: 'Payments and invoices', note: 'Charges, refunds, GST invoices', art: 'help-payments', fb: 'coin', qa: [
+    { k: 'Payments and receipts', title: 'Payments and receipts', note: 'Charges, refunds, receipts', art: 'help-payments', fb: 'coin', qa: [
       ['When am I charged for a campaign?', 'Your offer is reserved in your wallet when you send a campaign. When it ends, you are charged only for the real views delivered and the rest is free again. If we do not approve it, nothing is charged.'],
       ['Can I take unused credit back?', `Yes. Request a refund from Refunds on the ${days} of any month. The minimum is shown on that page.`],
-      ['Where are my invoices?', 'Every plan purchase and top-up creates a GST tax invoice. You find them in Invoices, ready to print or save as PDF.'],
+      ['Where are my receipts?', 'Every plan purchase and top-up creates a payment receipt. You find them in Receipts, ready to print or save as PDF.'],
     ] },
     { k: 'Campaigns and creators', title: 'Campaigns and creators', note: 'Review, matching, real views', art: 'help-campaigns', fb: 'megaphone', qa: [
       ['How long does review take?', 'Usually within a day. You get a notification as soon as your campaign is approved or needs a change.'],
@@ -24,15 +24,15 @@ function topicsFor(role: 'creator' | 'brand', days: string): Topic[] {
     ] },
     { k: 'Account and verification', title: 'Account and verification', note: 'Verification, profile, security', art: 'help-account', fb: 'shield', qa: [
       ['How does verification work?', 'Our team checks your business name, address and website, usually within a day. You can look around while you wait.'],
-      ['Why add a GSTIN?', 'Your GSTIN and billing address are printed on every invoice. Add them before you pay, because they cannot be added to invoices already issued.'],
+      ['Why add a billing address?', 'Your business name and billing address are printed on every receipt. Add them before you pay, because receipts already issued do not change.'],
       ['How do I change my email?', 'Open a ticket from this page and our team will change it for you after a quick check.'],
     ] },
   ];
   return [
-    { k: 'Payouts and earnings', title: 'Payouts and earnings', note: 'Withdrawals, UPI, bank, PAN', art: 'help-payments', fb: 'coin', qa: [
+    { k: 'Payouts and earnings', title: 'Payouts and earnings', note: 'Withdrawals, UPI, bank', art: 'help-payments', fb: 'coin', qa: [
       ['When can I withdraw?', `On the ${days} of every month. Request a payout from Payouts; the minimum is shown there. We pay within a few days.`],
       ['How do I get paid?', 'By UPI or bank transfer. Save your details once in Payouts; they are encrypted and only the payments team sees them.'],
-      ['Why do you ask for my PAN?', 'We need it to report earnings once they pass the yearly tax limit. You can add it in Payouts.'],
+      ['How do I count views from my post?', 'Open the task, add the link to your Instagram, YouTube or other post, then send its view count with a screenshot. Our team checks it and adds it to your total.'],
     ] },
     { k: 'Tasks and views', title: 'Tasks and views', note: 'Getting tasks, sharing, real views', art: 'help-campaigns', fb: 'megaphone', qa: [
       ['How do I get tasks?', 'Our team matches campaigns to your profile, topics and audience. A complete profile with verified channels gets matched sooner.'],

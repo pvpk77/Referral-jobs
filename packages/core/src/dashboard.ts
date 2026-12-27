@@ -26,6 +26,7 @@ export async function adminDashboard(pool: Pool, admin: SessionUser, period: Pul
     { key: 'campaigns', ...(await q(`select count(*) n, min(created_at) oldest from campaigns where status = 'submitted'`)) },
     { key: 'tasks', ...(await q(`select count(*) n, min(created_at) oldest from tasks where status = 'posted'`)) },
     { key: 'claims', ...(await q(`select count(*) n, min(requested_at) oldest from claims where status = 'pending'`)) },
+    { key: 'views', ...(await q(`select count(*) n, min(created_at) oldest from view_reports where status = 'pending'`)) },
     { key: 'payouts', ...(await q(`select count(*) n, min(created_at) oldest from redemption_requests where status = 'open'`)) },
     { key: 'topay', ...(await q(`select count(*) n, min(coalesce(decided_at, created_at)) oldest from redemption_requests where status = 'approved'`)) },
     { key: 'tickets', ...(await q(`select count(*) n, min(updated_at) oldest from tickets where status = 'open'`)) },

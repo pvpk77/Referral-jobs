@@ -24,6 +24,7 @@ const TODO: Record<string, { label: string; href: string; icon: string }> = {
   campaigns: { label: 'Campaigns to review', href: '/admin/campaigns', icon: 'megaphone' },
   tasks: { label: 'Tasks to assign', href: '/admin/tasks?status=posted', icon: 'tasks' },
   claims: { label: 'Claims to verify', href: '/admin/claims', icon: 'shield' },
+  views: { label: 'View counts to check', href: '/admin/tasks?status=reports', icon: 'eye' },
   payouts: { label: 'Payouts to decide', href: '/admin/redemptions', icon: 'wallet' },
   topay: { label: 'Payouts to send', href: '/admin/redemptions?stage=approved', icon: 'bank' },
   tickets: { label: 'Support tickets', href: '/admin/support', icon: 'help' },
@@ -86,7 +87,7 @@ function ViewsChart({ labels, views, visits, period }: { labels: string[]; views
   return (
     <div className="vchart" ref={box}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Real views, ${num(views.reduce((a, b) => a + b, 0))} in this period`} onMouseLeave={() => setHover(null)}>
-        <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2E7D5B" stopOpacity=".28" /><stop offset="1" stopColor="#2E7D5B" stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "var(--em-3,#2E7D5B)" }} stopOpacity=".28" /><stop offset="1" stopColor="#2E7D5B" stopOpacity="0" /></linearGradient></defs>
         {[0, .25, .5, .75, 1].map((f) => <g key={f}><line x1={L} x2={W} y1={y(nice * f)} y2={y(nice * f)} className="vgrid" /><text x={L - 8} y={y(nice * f) + 4} className="vax" textAnchor="end">{compact(nice * f)}</text></g>)}
         {visits.map((v, i) => <rect key={i} x={L + cw * i + cw * .22} width={cw * .56} y={y(v)} height={Math.max(0, y(0) - y(v))} rx={3} className={`vbar${i === h ? ' on' : ''}`} style={{ animationDelay: `${i * 35}ms` }} />)}
         <path d={`${smooth} L${pts[n - 1]?.[0] ?? L},${y(0)} L${pts[0]?.[0] ?? L},${y(0)} Z`} fill="url(#vg)" />
@@ -104,7 +105,7 @@ function Ring2({ parts, label: lb, sub }: { parts: { v: number; c: string }[]; l
   const r = 52, c = 2 * Math.PI * r, total = parts.reduce((a, p) => a + p.v, 0) || 1; let off = 0;
   return (
     <span className="ring2"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r={r} className="r2t" />
-      {parts.map((p, i) => { const len = (p.v / total) * c; const el = <circle key={i} cx="60" cy="60" r={r} stroke={p.c} strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-off} className="r2v" style={{ animationDelay: `${i * 120}ms` }} />; off += len; return el; })}
+      {parts.map((p, i) => { const len = (p.v / total) * c; const el = <circle key={i} cx="60" cy="60" r={r} strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-off} className="r2v" style={{ stroke: p.c, animationDelay: `${i * 120}ms` }} />; off += len; return el; })}
     </svg><span><b>{lb}</b><small>{sub}</small></span></span>
   );
 }
@@ -169,8 +170,8 @@ export default function AdminHome() {
                 <header><h2>Traffic quality</h2></header>
                 {q && q.total === 0 ? <p className="nil">No visits in this period.</p> : q && (
                   <div className="ovqual">
-                    <Ring2 label={`${qPct}%`} sub="counted" parts={[{ v: q.counted, c: '#2E7D5B' }, { v: q.repeats, c: '#E6A12B' }, { v: q.bots, c: '#E07A6A' }, { v: q.otherCountries, c: '#6C8CF5' }, { v: q.late, c: '#B8C9C1' }]} />
-                    <ul className="ovqk">{([['Counted', q.counted, '#2E7D5B'], ['Same person again', q.repeats, '#E6A12B'], ['Automated', q.bots, '#E07A6A'], ['Other countries', q.otherCountries, '#6C8CF5'], ['After target or deadline', q.late, '#B8C9C1']] as const).map(([l, v, c]) => <li key={l}><i style={{ background: c }} />{l}<b>{num(v)}</b></li>)}</ul>
+                    <Ring2 label={`${qPct}%`} sub="counted" parts={[{ v: q.counted, c: 'var(--em-3,#2E7D5B)' }, { v: q.repeats, c: '#E6A12B' }, { v: q.bots, c: '#E07A6A' }, { v: q.otherCountries, c: '#6C8CF5' }, { v: q.late, c: '#B8C9C1' }]} />
+                    <ul className="ovqk">{([['Counted', q.counted, 'var(--em-3,#2E7D5B)'], ['Same person again', q.repeats, '#E6A12B'], ['Automated', q.bots, '#E07A6A'], ['Other countries', q.otherCountries, '#6C8CF5'], ['After target or deadline', q.late, '#B8C9C1']] as const).map(([l, v, c]) => <li key={l}><i style={{ background: c }} />{l}<b>{num(v)}</b></li>)}</ul>
                   </div>)}
               </section>
               <section className="ovc">

@@ -40,7 +40,7 @@ RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
 SMTP_URL=
-MAIL_FROM=ReferralJobs <no-reply@$APP_DOMAIN>
+MAIL_FROM=CreatorPayin <no-reply@$APP_DOMAIN>
 ENV
   echo
   echo "Wrote $DIR/.env.prod with fresh secrets. BACK UP FIELD_ENCRYPTION_KEY somewhere safe: without it saved payout details cannot be read."

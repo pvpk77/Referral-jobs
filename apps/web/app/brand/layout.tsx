@@ -10,7 +10,7 @@ const nav: NavGroup[] = [
   ] },
   { label: 'Billing', items: [
     { href: '/brand/plans', label: 'Plan and wallet', icon: 'wallet' },
-    { href: '/brand/invoices', label: 'Invoices', icon: 'receipt' },
+    { href: '/brand/invoices', label: 'Receipts', icon: 'receipt' },
     { href: '/brand/payouts', label: 'Refunds', icon: 'refund' },
   ] },
   { label: 'Account', items: [

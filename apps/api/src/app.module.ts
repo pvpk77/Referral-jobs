@@ -9,6 +9,7 @@ import { BillingController } from './billing.controller';
 import { CampaignsController } from './campaigns.controller';
 import { OpsController } from './ops.controller';
 import { MediaController } from './media.controller';
+import { ViewsController } from './views.controller';
 import { Scheduler } from './scheduler';
 import { DomainErrorFilter } from './domain-error.filter';
 
@@ -20,7 +21,7 @@ class HealthController {
 
 @Module({
   imports: [DbModule, GatewayModule],
-  controllers: [HealthController, AuthController, AdminController, BillingController, CampaignsController, OpsController, MediaController],
+  controllers: [HealthController, AuthController, AdminController, BillingController, CampaignsController, OpsController, MediaController, ViewsController],
   providers: [
     Scheduler,
     { provide: APP_GUARD, useClass: AuthGuard },

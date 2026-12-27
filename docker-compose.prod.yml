@@ -45,7 +45,7 @@ services:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443"]
-    environment: { APP_DOMAIN: "${APP_DOMAIN}", TRACKER_DOMAIN: "${TRACKER_DOMAIN}" }
+    environment: { APP_DOMAIN: "${APP_DOMAIN}", TRACKER_DOMAIN: "${TRACKER_DOMAIN}", WWW_DOMAIN: "${WWW_DOMAIN:-www.localhost}" }
     volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
     depends_on: [web, tracker]
 volumes: { pgdata: {}, caddy_data: {} }

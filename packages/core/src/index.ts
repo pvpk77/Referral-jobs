@@ -25,3 +25,4 @@ export * from './directory.js';
 export * from './dashboard.js';
 export * from './adminsettings.js';
 export * from './livedash.js';
+export * from './viewreports.js';

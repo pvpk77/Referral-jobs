@@ -16,8 +16,8 @@ export default function Terms() {
       <p>Tasks are assigned by admin. Only eligible views count: one per visitor per task per day, from allowed countries, and not from bots or self-clicks. If the target is not reached by the deadline, the reward is reduced in proportion to the views delivered. Below the minimum delivery set for the task, the reward is zero, and your reliability score goes down.</p>
       <h2>5. Payouts and refunds</h2>
       <p>Redemption requests can be made on the 24th and 25th of each month. Payouts are made by UPI or bank transfer in INR. Only one request can be open at a time. Admin can review a request after the window closes.</p>
-      <h2>6. Invoices and taxes</h2>
-      <p>GST invoices are issued for plan and top-up payments. Creators are responsible for their own tax on earnings. [Final text on TDS to be confirmed.]</p>
+      <h2>6. Payments and receipts</h2>
+      <p>A payment receipt is issued for every plan and top-up payment. Creators are responsible for any tax on their own earnings.</p>
       <h2>7. Acceptable use</h2>
       <p>No fake traffic, bots, incentivised clicks, self-clicks or misleading promotion. We can cancel earnings, remove tasks and close accounts for invalid traffic.</p>
       <h2>8. Contact and disputes</h2>

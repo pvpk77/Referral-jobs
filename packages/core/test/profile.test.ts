@@ -36,14 +36,13 @@ describe('profiles', () => {
   });
 });
 
-describe('invoice settings', () => {
-  it('accepts valid platform details and refuses bad ones', async () => {
-    await updateSetting(db.pool, admin, 'platform_gstin', '29aaaaa0000a1z5', 'real details');
-    expect((await db.pool.query(`select value from settings where key = 'platform_gstin'`)).rows[0].value).toBe('29AAAAA0000A1Z5');
-    await expect(updateSetting(db.pool, admin, 'platform_gstin', 'nope', 'x')).rejects.toMatchObject({ code: 'bad_value' });
-    await expect(updateSetting(db.pool, admin, 'platform_state_code', '9', 'x')).rejects.toMatchObject({ code: 'bad_value' });
+describe('receipt settings', () => {
+  it('accepts the company details and refuses a bad prefix; tax settings are gone', async () => {
+    await updateSetting(db.pool, admin, 'platform_legal_name', 'CreatorPayin Media', 'real details');
+    expect((await db.pool.query(`select value from settings where key = 'platform_legal_name'`)).rows[0].value).toBe('CreatorPayin Media');
     await expect(updateSetting(db.pool, admin, 'invoice_prefix', 'bad prefix!', 'x')).rejects.toMatchObject({ code: 'bad_value' });
-    await expect(updateSetting(db.pool, admin, 'gst_rate_pct', 40, 'x')).rejects.toMatchObject({ code: 'bad_value' });
-    await updateSetting(db.pool, admin, 'gst_rate_pct', 18, 'confirmed with accountant');
+    await expect(updateSetting(db.pool, admin, 'gst_rate_pct', 18, 'x')).rejects.toMatchObject({ code: 'unknown_setting' });
+    await expect(updateSetting(db.pool, admin, 'platform_gstin', '29AAAAA0000A1Z5', 'x')).rejects.toMatchObject({ code: 'unknown_setting' });
   });
+});
 });

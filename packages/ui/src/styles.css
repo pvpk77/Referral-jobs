@@ -2962,3 +2962,70 @@ label.btn{cursor:pointer}
 .rolelink.cr:hover,.rolelink.br:hover{border-color:var(--em-3)}
 .rolecard.cr[aria-pressed=true],.rolecard.br[aria-pressed=true]{border-color:var(--em-2);box-shadow:0 0 0 4px rgba(46,125,91,.12);background:#F1F8F4}
 .rolecard[aria-pressed=true] .rc-ic{background:var(--em-1);color:#fff}
+
+/* ===== post links and reported views (creator task page, admin task and claim check) ===== */
+.pv2{display:flex;flex-direction:column;gap:14px}
+.pv2-lead{color:var(--mut);font-size:14px;margin:-4px 0 0}
+.pv2-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv2-split>div{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--em-6,#F1F8F4);border:1px solid var(--line-2)}
+.pv2-split .i{width:18px;height:18px;flex:none;margin-top:3px;color:var(--em-3)}
+.pv2-split span{display:flex;flex-direction:column;min-width:0}.pv2-split b{font-family:var(--f-d);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}.pv2-split small{font-size:12.5px;color:var(--mut)}
+.pv2-posts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pv2-posts li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.pv2-posts a{display:flex;flex-direction:column;min-width:0;flex:1}.pv2-posts a b{font-size:14.5px}.pv2-posts a small{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv2-posts a:hover b{text-decoration:underline;text-underline-offset:3px}
+.pv2-pf{width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:#4A5D55}
+.pf-instagram{background:linear-gradient(135deg,#F9A13A,#E1306C 50%,#833AB4)}.pf-youtube{background:#E62117}.pf-facebook{background:#1877F2}.pf-x{background:#111}
+.pf-linkedin{background:#0A66C2}.pf-threads{background:#111}.pf-snapchat{background:#FFFC00;color:#111}.pf-sharechat{background:#F5A623}.pf-moj{background:#FF4F5A}.pf-telegram{background:#2AABEE}.pf-whatsapp{background:#1FA855}
+.pv2-x{width:34px;height:34px;border-radius:10px;background:none;color:var(--mut);display:grid;place-items:center;flex:none}.pv2-x:hover{background:var(--bad-t);color:var(--bad)}
+.pv2-add{display:flex;gap:8px}.pv2-add .in{flex:1;min-width:0}
+.pv2-rep{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--paper);border:1px dashed var(--line)}
+.pv2-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.pv2-row label,.pv2-row>div{display:flex;flex-direction:column;gap:6px}
+.pv2-pick{justify-content:center;min-height:44px}
+.pv2-proof{display:flex;align-items:center;gap:10px}.pv2-proof img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.pv2-rep>.btn{align-self:flex-start}
+.pv2-wait{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--gold-t);color:var(--gold-d)}
+.pv2-wait img{width:48px;height:48px;object-fit:cover;border-radius:10px;display:block}
+.pv2-wait span{display:flex;flex-direction:column;flex:1}.pv2-wait b{color:var(--ink)}.pv2-wait small{font-size:12.5px}
+.pv2-hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13.5px}
+.pv2-hist li{display:flex;align-items:center;gap:8px;color:var(--mut)}.pv2-hist li span{flex:1;min-width:0}.pv2-hist li small{font-size:12px;white-space:nowrap}
+.pv2-hist li .i{width:16px;height:16px;flex:none}.pv2-hist li.approved .i{color:#178A57}.pv2-hist li.rejected .i{color:var(--bad)}
+.pv2-check{border:1px solid #F0C878;background:#FFFBF1;border-radius:16px;padding:14px}
+.pv2-check-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.pv2-check-h small{color:var(--mut)}
+.pv2-check-in{display:flex;gap:14px;align-items:flex-start}
+.pv2-shot{flex:none;width:120px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}.pv2-shot img{display:block;width:100%;max-height:220px;object-fit:cover;object-position:top}
+.pv2-from{display:flex;align-items:center;gap:12px}.pv2-from span{display:flex;flex-direction:column}.pv2-from small{font-size:12px;color:var(--mut)}.pv2-from b{font-family:var(--f-d);font-size:22px}
+.pv2-from .i{transform:rotate(180deg);color:var(--mut);width:16px;height:16px}
+.pv2-note{margin:0;font-size:13.5px;color:var(--mut);font-style:italic}
+.pv2-check label{display:flex;flex-direction:column;gap:6px}
+.pv2-set summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--em-2,#174D38)}
+@media (max-width:700px){
+  .pv2-split{grid-template-columns:1fr}
+  .pv2-row{grid-template-columns:1fr}
+  .pv2-rep>.btn{align-self:stretch;justify-content:center}
+  .pv2-check-in{flex-direction:column}.pv2-shot{width:100%}.pv2-shot img{max-height:320px}
+}
+
+/* ===== theme switcher (top bar and the phone More sheet) ===== */
+.ts{position:relative}
+.ts-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.ts-btn:hover{border-color:var(--line-3,#C9D2CE)}
+.ts-dot{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.ts-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:260px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+  box-shadow:0 24px 48px -18px rgba(11,27,43,.35);display:flex;flex-direction:column;gap:10px;animation:fadein .15s}
+.ts-pop>b{font-size:14px}.ts-pop>small{font-size:12px;color:var(--mut)}
+.ts-list{display:flex;flex-direction:column;gap:6px}
+.ts-opt{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:none;border:1px solid transparent;text-align:left;font-weight:600;font-size:14px;color:var(--ink)}
+.ts-opt:hover{background:var(--paper)}
+.ts-opt.on{border-color:var(--pri);background:var(--pri-t)}
+.ts-opt span{flex:1}
+.ts-sw{flex:none;display:block}
+.ts-tick{width:18px;height:18px;fill:none;stroke:var(--pri);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ts-opt.on .ts-tick{opacity:1}
+.sheet-theme .ts-list{margin-top:6px}
+@media (max-width:900px){.top .ts{display:none}}
+.pv2-from .i{transform:none}
+.pv2-admin .pv2-check-in{flex-direction:column}
+.pv2-admin .pv2-shot{width:100%}.pv2-admin .pv2-shot img{max-height:240px}
+.pv2-admin .pv2-split b{font-size:20px}

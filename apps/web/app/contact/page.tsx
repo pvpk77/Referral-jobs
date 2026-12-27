@@ -12,7 +12,7 @@ export default function Contact() {
       <h2>Email and phone</h2>
       <p>Email: [support email to be added]<br />Phone: [support phone to be added], Monday to Saturday, 10 am to 6 pm IST</p>
       <h2>Registered office</h2>
-      <p>[Registered company name]<br />[Registered address]<br />GSTIN: [to be added]</p>
+      <p>[Registered company name]<br />[Registered address]</p>
       <h2>Grievance officer</h2>
       <p>For complaints about your personal data or how we handled a request: [name], [email]. We acknowledge every complaint within 48 hours.</p>
     </LegalPage>

@@ -69,7 +69,7 @@ function Screen({ i, live }: { i: number; live: boolean }) {
         <div className="sc-bar"><i style={{ width: '82%' }} /></div>
         <div className="sc-row"><span>Charged</span><b>₹984</b></div>
         <div className="sc-row"><span>Never spent</span><b className="ok">₹216</b></div>
-        <div className="sc-note">GST invoice in your account.</div>
+        <div className="sc-note">Receipt in your account.</div>
       </div>);
   }
 }

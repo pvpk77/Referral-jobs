@@ -22,7 +22,7 @@ const SECTIONS = [
   { id: 'rules', label: 'Earning rules', icon: 'tasks' },
   { id: 'window', label: 'Payout window', icon: 'clock' },
   { id: 'plans', label: 'Plans', icon: 'layers' },
-  { id: 'invoices', label: 'Invoices', icon: 'receipt' },
+  { id: 'invoices', label: 'Receipts', icon: 'receipt' },
   { id: 'system', label: 'System', icon: 'gear' },
   { id: 'account', label: 'Your account', icon: 'person' },
 ] as const;
@@ -37,7 +37,6 @@ const fromText = (k: string, t: string): number | string | string[] => {
   return Number(t);
 };
 const rupees = (t: string | undefined) => { const n = parseFloat(t ?? ''); return Number.isFinite(n) ? n : NaN; };
-const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
 
 export default function Settings() {
   const v = useApi<View>('/admin/settings/view');
@@ -76,7 +75,6 @@ function Editor({ d, reload }: { d: View; reload: () => void }) {
   }
   if (!errors.suggested_paise_per_1000_views && r('suggested_paise_per_1000_views') < r('min_paise_per_1000_views')) errors.suggested_paise_per_1000_views = 'Must be at least the hidden floor';
   if (!errors.settlement_window_end_day && Number(draft.settlement_window_end_day) < Number(draft.settlement_window_start_day)) errors.settlement_window_end_day = 'Must be on or after the opening day';
-  if (draft.platform_gstin && !GSTIN.test(draft.platform_gstin.trim().toUpperCase())) errors.platform_gstin = 'Check the 15 characters';
   if (draft.platform_state_code && !/^\d{2}$/.test(draft.platform_state_code.trim())) errors.platform_state_code = 'Two digits, like 29';
   if (draft.invoice_prefix && !/^[A-Za-z0-9]{1,8}$/.test(draft.invoice_prefix.trim())) errors.invoice_prefix = '1 to 8 letters or digits';
   const topNums = tops.map(Number);
@@ -110,8 +108,8 @@ function Editor({ d, reload }: { d: View; reload: () => void }) {
         <div><h1>Settings</h1><p>Rules and prices for the whole platform. Every change is saved to the audit log with your reason.</p></div>
         <Link href="/admin/audit?area=settings" className="btn sec sm"><Icon n="clock" /> Change history</Link>
       </div>
-      {['platform_legal_name', 'platform_gstin', 'platform_address'].some((k) => /sample/i.test(base[k] ?? '')) && (
-        <button className="stx-flag" onClick={() => go('invoices')}><Icon n="flag" /><span><b>Company details are still sample values.</b> Replace them before real invoices go out.</span><Icon n="chev" /></button>
+      {['platform_legal_name', 'platform_address'].some((k) => /sample/i.test(base[k] ?? '')) && (
+        <button className="stx-flag" onClick={() => go('invoices')}><Icon n="flag" /><span><b>Company details are still sample values.</b> Replace them before real receipts go out.</span><Icon n="chev" /></button>
       )}
       <div className="stx-grid">
         <nav className="stx-nav" aria-label="Settings sections">
@@ -146,9 +144,9 @@ function Editor({ d, reload }: { d: View; reload: () => void }) {
 
           <Sec id="plans" title="Plans" lead="What brands buy. The price becomes wallet credit."><Plans /></Sec>
 
-          <Sec id="invoices" title="Invoices" lead="These details print on every tax invoice.">
+          <Sec id="invoices" title="Receipts" lead="Every brand payment gets a receipt with these details. No GST or TDS is applied.">
             <div className="stx-inv">
-              <div className="stx-rows">{F('platform_legal_name', { wide: true })}{F('platform_gstin')}{F('platform_state_code')}{F('platform_address', { wide: true })}{F('invoice_prefix')}{F('gst_rate_pct')}</div>
+              <div className="stx-rows">{F('platform_legal_name', { wide: true })}{F('platform_address', { wide: true })}{F('invoice_prefix')}</div>
               <InvoicePreview draft={draft} fy={d.invoice.fy} seq={d.invoice.nextSeq} />
             </div>
             <InvoiceExport issued={d.invoice.issued} />
@@ -410,24 +408,20 @@ function PlanForm({ init, busy, onCancel, onSave }: { init: { id?: string; name:
   );
 }
 
-/* ---------- Invoices ---------- */
+/* ---------- Receipts ---------- */
 function InvoicePreview({ draft, fy, seq }: { draft: Record<string, string>; fy: string; seq: number }) {
-  const rate = Number(draft.gst_rate_pct) || 0;
-  const total = 499900, taxable = Math.round((total * 100) / (100 + rate)), tax = total - taxable, half = Math.floor(tax / 2);
-  const no = `${(draft.invoice_prefix || 'RJ').toUpperCase()}/${fy}/${String(seq).padStart(6, '0')}`;
+  const total = 499900;
+  const no = `${(draft.invoice_prefix || 'CP').toUpperCase()}/${fy}/${String(seq).padStart(6, '0')}`;
   return (
-    <figure className="ivp" aria-label="Invoice preview">
-      <div className="ivp-h"><div><b>Tax invoice</b><small>{no}</small></div><span className="ivp-tag">Preview</span></div>
+    <figure className="ivp" aria-label="Receipt preview">
+      <div className="ivp-h"><div><b>Payment receipt</b><small>{no}</small></div><span className="ivp-tag">Preview</span></div>
       <div className="ivp-from">
         <b>{draft.platform_legal_name || 'Company name'}</b>
         <span>{draft.platform_address || 'Address'}</span>
-        <span>GSTIN {draft.platform_gstin?.toUpperCase() || '—'}, state {draft.platform_state_code || '—'}</span>
       </div>
-      <div className="ivp-line"><span>Growth plan, 12 months</span><span>{inr(taxable)}</span></div>
-      <div className="ivp-line s"><span>CGST @ {rate / 2}%</span><span>{inr(half)}</span></div>
-      <div className="ivp-line s"><span>SGST @ {rate / 2}%</span><span>{inr(tax - half)}</span></div>
-      <div className="ivp-line t"><span>Total</span><span>{inr(total)}</span></div>
-      <figcaption>Next invoice number: <b>{no}</b></figcaption>
+      <div className="ivp-line"><span>Growth plan, 12 months</span><span>{inr(total)}</span></div>
+      <div className="ivp-line t"><span>Total paid</span><span>{inr(total)}</span></div>
+      <figcaption>Next receipt number: <b>{no}</b></figcaption>
     </figure>
   );
 }
@@ -439,7 +433,7 @@ function InvoiceExport({ issued }: { issued: number }) {
   const [to, setTo] = useState(mk(ist));
   return (
     <div className="ivx">
-      <div><b>Download invoices</b><small>{num(issued)} issued in the last year. A CSV for your accountant.</small></div>
+      <div><b>Download receipts</b><small>{num(issued)} issued in the last year. A CSV of every brand payment, both dates included.</small></div>
       <label><span>From</span><input type="date" className="in" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
       <label><span>To</span><input type="date" className="in" value={to} onChange={(e) => setTo(e.target.value)} /></label>
       <a className="btn sec" href={`/api/admin/invoices.csv?from=${from}&to=${to}`} download><Icon n="download" /> Download CSV</a>

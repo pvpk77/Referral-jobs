@@ -13,9 +13,9 @@ import { rate } from './ratelimit';
 
 /** Pictures live on disk (a mounted volume in production). Move to object storage later by swapping these two helpers. */
 const DIR = () => process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
-const SIZES = { avatar: 480, campaign: 1280 } as const;
+const SIZES = { avatar: 480, campaign: 1280, proof: 1600 } as const;
 const uploadSchema = z.object({
-  kind: z.enum(['avatar', 'campaign']),
+  kind: z.enum(['avatar', 'campaign', 'proof']),
   /** A data URL from the browser: data:image/png;base64,.... */
   data: z.string().max(8_000_000).regex(/^data:image\/(png|jpe?g|webp|heic|heif|gif);base64,/),
 });

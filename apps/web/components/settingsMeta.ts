@@ -16,12 +16,9 @@ export const SETTING: Record<string, SettingInfo> = {
   allowed_countries: { label: 'Countries whose visits count', kind: 'list', section: 'rules' },
   settlement_window_start_day: { long: 'Payout window opening day', label: 'Opens on', kind: 'day', section: 'window', hint: 'Day of the month.', unit: 'day', min: 1, max: 28 },
   settlement_window_end_day: { long: 'Payout window closing day', label: 'Closes after', kind: 'day', section: 'window', hint: 'Day of the month.', unit: 'day', min: 1, max: 28 },
-  platform_legal_name: { long: 'Company name on invoices', label: 'Company name', kind: 'text', section: 'invoices' },
-  platform_gstin: { long: 'Company GSTIN', label: 'GSTIN', kind: 'text', section: 'invoices', hint: '15 characters.' },
-  platform_state_code: { long: 'Company GST state code', label: 'GST state code', kind: 'text', section: 'invoices', hint: '29 for Karnataka.' },
+  platform_legal_name: { long: 'Company name on receipts', label: 'Company name', kind: 'text', section: 'invoices' },
   platform_address: { long: 'Company address', label: 'Address', kind: 'text', section: 'invoices' },
-  invoice_prefix: { long: 'Invoice number prefix', label: 'Invoice prefix', kind: 'text', section: 'invoices', hint: 'Starts every invoice number.' },
-  gst_rate_pct: { label: 'GST rate', kind: 'pct', section: 'invoices', hint: 'Included in what brands pay.', unit: '%', min: 0, max: 28 },
+  invoice_prefix: { long: 'Receipt number prefix', label: 'Receipt prefix', kind: 'text', section: 'invoices', hint: 'Starts every receipt number.' },
   topup_amounts: { label: 'Quick top-up amounts', kind: 'list', section: 'amounts' },
 };
 

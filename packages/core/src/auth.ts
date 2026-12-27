@@ -14,6 +14,16 @@ export interface SessionUser {
   avatarUrl?: string | null;
   /** Why the account was rejected, shown to the person so they can fix it. */
   reason?: string | null;
+  /** Dashboard colour theme. */
+  theme?: Theme;
+}
+export const THEMES = ['green', 'purple', 'blue'] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Saves the dashboard theme a person picked. */
+export async function setTheme(pool: Pool, user: SessionUser, theme: string): Promise<void> {
+  if (!(THEMES as readonly string[]).includes(theme)) throw new DomainError('bad_theme', 'Pick one of the themes shown.');
+  await pool.query('update users set theme = $2 where id = $1', [user.id, theme]);
 }
 
 const SESSION_DAYS = 14;
@@ -156,14 +166,14 @@ export async function login(pool: Pool, emailIn: string, password: string): Prom
 export async function userFromToken(pool: Pool, token: string | undefined): Promise<SessionUser | null> {
   if (!token) return null;
   const r = await pool.query(
-    `select u.id, u.role, u.email, u.display_name, u.status, u.verification_submitted_at, u.avatar_key,
+    `select u.id, u.role, u.email, u.display_name, u.status, u.verification_submitted_at, u.avatar_key, u.theme,
             case when u.status = 'rejected' then (select reason from audit_log where entity = 'user' and entity_id = u.id::text and action = 'user.reject' order by id desc limit 1) end as reason
        from sessions s join users u on u.id = s.user_id
       where s.token_hash = $1 and s.revoked_at is null and s.expires_at > now() and u.status <> 'suspended' and u.email_verified_at is not null`,
     [sha256(token)],
   );
   const u = r.rows[0];
-  return u ? { id: u.id, role: u.role, email: u.email, displayName: u.display_name, status: u.status, submittedAt: u.verification_submitted_at, avatarUrl: u.avatar_key ? `/api/media/${u.avatar_key}` : null, reason: u.reason ?? null } : null;
+  return u ? { id: u.id, role: u.role, email: u.email, displayName: u.display_name, status: u.status, submittedAt: u.verification_submitted_at, avatarUrl: u.avatar_key ? `/api/media/${u.avatar_key}` : null, reason: u.reason ?? null, theme: u.theme } : null;
 }
 
 export async function logout(pool: Pool, token: string): Promise<void> {

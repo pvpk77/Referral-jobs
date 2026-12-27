@@ -13,8 +13,8 @@ export interface AuthedRequest { cookies?: Record<string, string>; user?: Sessio
 /** What an unverified person may still change: their own profile and verification, pictures, support, and sign-out.
  *  Anything that moves money or work (tasks, campaigns, payments, payouts) waits for approval. */
 const OPEN_WHILE_UNVERIFIED = [
-  /^\/auth\//, /^\/me\/profile$/, /^\/me\/verification$/, /^\/me\/uploads$/, /^\/me\/notifications\/read$/,
-  /^\/me\/payout-details$/, /^\/creator\/pan$/, /^\/brand\/saved-creators\/[^/]+$/, /^\/support\/tickets(\/[^/]+\/(reply|close))?$/,
+  /^\/auth\//, /^\/me\/profile$/, /^\/me\/verification$/, /^\/me\/uploads$/, /^\/me\/notifications\/read$/, /^\/me\/theme$/,
+  /^\/me\/payout-details$/, /^\/brand\/saved-creators\/[^/]+$/, /^\/support\/tickets(\/[^/]+\/(reply|close))?$/,
 ];
 
 @Injectable()

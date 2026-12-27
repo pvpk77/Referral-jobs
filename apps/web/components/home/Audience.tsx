@@ -33,7 +33,7 @@ function BrandPreview() {
         <div><small>Charged</small><b>₹1,200</b></div>
       </div>
       <div className="pv-chart">{days.map((h, i) => <i key={i} style={{ ['--h' as string]: `${h}%`, ['--d' as string]: `${i * 70}ms` }} />)}</div>
-      <div className="pv-by"><span className="pv-av">AK</span><span>Shared by <b>Asha Kumar</b></span><em>GST invoice ready</em></div>
+      <div className="pv-by"><span className="pv-av">AK</span><span>Shared by <b>Asha Kumar</b></span><em>Receipt ready</em></div>
     </div>
   );
 }
@@ -46,7 +46,7 @@ const SIDES = {
   },
   brand: {
     tab: 'I’m a brand', h: 'For brands', sub: 'Traffic you can trust, paid by delivery.', Preview: BrandPreview,
-    points: ['Browse verified creators and request the ones you like', 'See real views, filtered traffic and who delivered them', 'Pay only for views delivered, with a GST invoice'],
+    points: ['Browse verified creators and request the ones you like', 'See real views, filtered traffic and who delivered them', 'Pay only for views delivered, with a receipt for every payment'],
     cta: 'Promote my brand', href: '/register?as=brand', btn: 'em',
   },
 } as const;

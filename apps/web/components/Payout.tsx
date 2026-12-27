@@ -24,13 +24,11 @@ function outcome(x: Req): { text: string; tone: 'bad' | 'mut' } | null {
 export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; available: number }) {
   const details = useApi<Masked | MaskedBank | null>('/me/payout-details');
   const reds = useApi<Redemptions>('/me/redemptions');
-  const prof = useApi<{ hasPan?: boolean }>(role === 'creator' ? '/me/profile' : null);
   const { run, busy } = useAction();
   const [method, setMethod] = useState<'upi' | 'bank'>('upi');
   const [f, setF] = useState<Record<string, string>>({});
   const [amount, setAmount] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const [pan, setPan] = useState('');
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const pd = usePayoutDays();
   const win = payoutWindow(new Date(), pd.startDay, pd.endDay);
@@ -87,16 +85,6 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
                   if (await run(() => api('/me/payout-details', { method: 'PUT', body }), 'Details saved')) { details.reload(); setF({}); }
                 }}>{d ? 'Replace details' : 'Save details'}</button><small className="mut"><Icon n="shield" /> Encrypted. Only the payments team sees them.</small></div>
               </div>
-              {role === 'creator' && (
-                <div className="po-pan">
-                  <Field label="PAN" hint="Your tax ID. Needed once your earnings pass the yearly tax limit.">
-                    <input className="in" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder={prof.data?.hasPan ? 'Saved. Enter a new one to replace it.' : 'ABCDE1234F'} maxLength={10} />
-                  </Field>
-                  <div className="row" style={{ gap: 10 }}>
-                    <button className="btn sec" disabled={busy || pan.length < 10} onClick={async () => { if (await run(() => api('/creator/pan', { method: 'PUT', body: { pan } }), 'PAN saved')) { setPan(''); prof.reload(); } }}>Save PAN</button>
-                    {prof.data?.hasPan && <span className="pill ok"><Icon n="check" />PAN saved</span>}
-                  </div>
-                </div>)}
             </>}
           </section>
 

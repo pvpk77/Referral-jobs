@@ -25,9 +25,9 @@ const COPY: Record<'neutral' | 'creator' | 'brand', { h: string; p: string; pts:
   brand: {
     h: 'Pay only for views that really arrive.',
     p: 'Fund a campaign, we match it with one verified creator, and you are charged for what is delivered.',
-    pts: ['Bots, repeats and outside-India traffic are removed', 'Unused budget goes back to your wallet', 'GST invoices for every plan and top-up'],
+    pts: ['Bots, repeats and outside-India traffic are removed', 'Unused budget goes back to your wallet', 'A receipt for every payment'],
     pose: 'laptop',
-    cards: [{ ic: 'shield', b: '1,000 real views', s: '214 bots and repeats filtered' }, { ic: 'invoice', b: 'Charged ₹1,200', s: 'GST invoice ready' }],
+    cards: [{ ic: 'shield', b: '1,000 real views', s: '214 bots and repeats filtered' }, { ic: 'invoice', b: 'Charged ₹1,200', s: 'Receipt ready' }],
   },
 };
 

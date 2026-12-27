@@ -6,6 +6,7 @@ import { api, errorText, setClosing } from './api';
 export interface Me {
   id: string; role: 'creator' | 'brand' | 'admin'; email: string; displayName: string;
   status: 'pending' | 'approved' | 'rejected' | 'suspended'; submittedAt?: string | null; avatarUrl?: string | null; reason?: string | null;
+  theme?: 'green' | 'purple' | 'blue';
 }
 
 /* ---------- Shared response cache: pages open instantly with what was last loaded, then refresh. ---------- */

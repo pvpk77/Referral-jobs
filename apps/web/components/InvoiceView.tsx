@@ -3,10 +3,9 @@ import { inr } from '@/lib/format';
 import { LogoMark } from './Logo';
 
 export interface Invoice {
-  id: string; invoiceNo: string; issuedAt: string; description: string; hsnSac: string; gstRatePct: number;
-  taxablePaise: string; cgstPaise: string; sgstPaise: string; igstPaise: string; totalPaise: string; supplyType: 'intra_state' | 'inter_state';
-  seller: { name: string; gstin: string; stateCode: string; address: string };
-  buyer: { name: string; gstin: string | null; stateCode: string; address: string | null; email: string | null };
+  id: string; invoiceNo: string; issuedAt: string; description: string; totalPaise: string;
+  seller: { name: string; address: string };
+  buyer: { name: string; address: string | null; email: string | null };
 }
 
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
@@ -30,41 +29,33 @@ const amountWords = (paise: number) => {
 };
 const when = (d: string) => new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' });
 
-/** A tax invoice laid out to print on A4. Money is shown to the paisa and always adds up to the total. */
+/** A payment receipt laid out to print on A4. */
 export function InvoiceView({ i }: { i: Invoice }) {
-  const half = i.gstRatePct / 2;
-  const rows: [string, string][] = i.supplyType === 'intra_state'
-    ? [[`CGST at ${half}%`, i.cgstPaise], [`SGST at ${half}%`, i.sgstPaise]] : [[`IGST at ${i.gstRatePct}%`, i.igstPaise]];
   const total = Number(i.totalPaise);
   return (
-    <article className="inv" aria-label={`Invoice ${i.invoiceNo}`}>
+    <article className="inv" aria-label={`Receipt ${i.invoiceNo}`}>
       <header className="inv-head">
-        <div className="inv-brand"><LogoMark size={40} /><span><b>CreatorPayin</b><small>{i.seller.name || 'Company name not set'}</small></span></div>
-        <div className="inv-title"><h2>Tax invoice</h2><span className="inv-paid">Paid</span></div>
+        <div className="inv-brand"><LogoMark size={40} /><span><b>CreatorPayin</b><small>{i.seller.name && i.seller.name !== 'CreatorPayin' ? i.seller.name : 'creatorpayin.com'}</small></span></div>
+        <div className="inv-title"><h2>Payment receipt</h2><span className="inv-paid">Paid</span></div>
       </header>
       <div className="inv-meta">
-        <div><small>Invoice number</small><b>{i.invoiceNo}</b></div>
+        <div><small>Receipt number</small><b>{i.invoiceNo}</b></div>
         <div><small>Date</small><b>{when(i.issuedAt)}</b></div>
-        <div><small>Supply</small><b>{i.supplyType === 'intra_state' ? 'Within the state' : 'Between states'}</b></div>
         <div><small>Amount</small><b>{inr(total)}</b></div>
       </div>
       <div className="inv-parties">
-        <section><small>From</small><b>{i.seller.name || 'Company name not set'}</b><span>{i.seller.address}</span><span>GSTIN {i.seller.gstin || 'not set'}</span></section>
-        <section><small>Billed to</small><b>{i.buyer.name}</b>{i.buyer.address && <span>{i.buyer.address}</span>}<span>{i.buyer.gstin ? `GSTIN ${i.buyer.gstin}` : 'GSTIN not provided'}</span>{i.buyer.email && <span>{i.buyer.email}</span>}</section>
+        <section><small>From</small><b>{i.seller.name || 'CreatorPayin'}</b>{i.seller.address && <span>{i.seller.address}</span>}</section>
+        <section><small>Paid by</small><b>{i.buyer.name}</b>{i.buyer.address && <span>{i.buyer.address}</span>}{i.buyer.email && <span>{i.buyer.email}</span>}</section>
       </div>
       <table className="inv-table">
-        <thead><tr><th>Description</th><th>HSN/SAC</th><th className="r">Taxable value</th></tr></thead>
-        <tbody><tr><td><b>{i.description}</b><small>Prepaid wallet credit for promotion campaigns</small></td><td>{i.hsnSac}</td><td className="r">{inr(Number(i.taxablePaise))}</td></tr></tbody>
+        <thead><tr><th>Description</th><th className="r">Amount</th></tr></thead>
+        <tbody><tr><td><b>{i.description}</b><small>Prepaid wallet credit for promotion campaigns</small></td><td className="r">{inr(total)}</td></tr></tbody>
       </table>
       <div className="inv-bottom">
         <p className="inv-words"><small>Amount in words</small>{amountWords(total)}</p>
-        <div className="inv-tot">
-          <div><span>Taxable value</span><span>{inr(Number(i.taxablePaise))}</span></div>
-          {rows.map(([l, v]) => <div key={l}><span>{l}</span><span>{inr(Number(v))}</span></div>)}
-          <div className="inv-grand"><span>Total paid</span><span>{inr(total)}</span></div>
-        </div>
+        <div className="inv-tot"><div className="inv-grand"><span>Total paid</span><span>{inr(total)}</span></div></div>
       </div>
-      <footer className="inv-foot">The amount paid includes GST, and the full amount was added to your CreatorPayin wallet as credit. This is a computer-generated invoice and needs no signature.</footer>
+      <footer className="inv-foot">The full amount was added to your CreatorPayin wallet as credit. This is a computer-generated receipt and needs no signature.</footer>
     </article>
   );
 }

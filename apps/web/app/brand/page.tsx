@@ -232,7 +232,7 @@ function FirstCampaign({ wallet }: { wallet: Wallet | null }) {
   const items: { done: boolean; title: string; note: string; href: string; cta: string; optional?: boolean }[] = [
     { done: me?.status === 'approved', title: 'Account verified', note: me?.status === 'approved' ? 'Your business is verified.' : 'Our team checks your details, usually within a day.', href: '/brand/verify', cta: 'See status' },
     { done: !!wallet?.subscription, title: 'Choose a plan', note: 'Its price becomes wallet credit you spend on campaigns.', href: '/brand/plans', cta: 'See plans' },
-    { done: !!(p?.gstin && p?.address), title: 'Add GST details', note: 'Your GSTIN and billing address appear on every invoice.', href: '/brand/profile', cta: 'Add details', optional: true },
+    { done: !!p?.address, title: 'Add your billing address', note: 'It appears on your payment receipts.', href: '/brand/profile', cta: 'Add address', optional: true },
     { done: (saved.data?.length ?? 0) > 0, title: 'Save creators you like', note: 'We ask them first when we match your campaigns.', href: '/brand/creators', cta: 'Find creators', optional: true },
     { done: false, title: 'Launch your first campaign', note: 'Pick a link, views and budget. It takes about two minutes.', href: '/brand/campaigns/new', cta: 'Create a campaign' },
   ];

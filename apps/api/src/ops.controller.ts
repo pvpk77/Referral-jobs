@@ -5,7 +5,7 @@ import { webUrl } from './validation';
 import {
   adminInvoicesCsv, brandInvoices, getInvoice, getMyProfile, updateMyProfile, adminOverview, adminDashboard, creatorTaskDetail, creatorStatement, creatorTasks, listInbox, markInboxRead, redemptionMinimum, simulateViews, endTaskNow, adminRedemptions, adminReport, closeTicket, createTicket, creatorEarnings, decideClaim, decideRedemption, forbidden,
   adminUserDetail, getTicket, leaderboard, listAudit, listSettings, listTickets, listUsers, markRedemptionFailed, markRedemptionPaid, myPayoutDetails, myRedemptions,
-  payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut, setPan,
+  payoutBatchCsv, pendingClaims, redemptionWindowOpen, replyTicket, requestClaim, requestRedemption, runDailyJobs, setLeaderboardOptOut,
   setPayoutDetails, setProfileStrength, setUserSuspended, taskStats, updateSetting, upsertPlan,
   creatorDashboard, brandDashboard, spreadHistory, adminSettingsView, updateSettings, adminPlans, setTopupPacks, auditFeed, auditCsv, AUDIT_AREAS, type AuditQuery,
 } from '@rj/core';
@@ -78,8 +78,6 @@ export class OpsController {
   @Roles('creator') @Put('creator/leaderboard-opt-out') @HttpCode(204)
   async optOut(@Req() req: AuthedRequest, @Body() body: unknown) { await setLeaderboardOptOut(this.pool, req.user!, z.object({ optOut: z.boolean() }).parse(body).optOut); }
 
-  @Roles('creator') @Put('creator/pan') @HttpCode(204)
-  async pan(@Req() req: AuthedRequest, @Body() body: unknown) { await setPan(this.pool, req.user!, z.object({ pan: z.string().max(12) }).parse(body).pan); }
 
   // ---------- creator and brand ----------
   @Roles('creator', 'brand') @Get('me/profile')

@@ -15,7 +15,7 @@ async function shrink(file: File, max: number): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export async function uploadPicture(file: File, kind: 'avatar' | 'campaign'): Promise<{ key: string; url: string }> {
-  const data = await shrink(file, kind === 'avatar' ? 960 : 2000);
+export async function uploadPicture(file: File, kind: 'avatar' | 'campaign' | 'proof'): Promise<{ key: string; url: string }> {
+  const data = await shrink(file, kind === 'avatar' ? 960 : kind === 'proof' ? 1800 : 2000);
   return api<{ key: string; url: string }>('/me/uploads', { body: { kind, data } });
 }

@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Shell, type NavGroup } from '@/components/Shell';
 import { useApi } from '@/lib/hooks';
 
-interface Overview { waiting: { registrations: number; campaigns: number; claims: number; redemptions: number; toPay: number; tickets: number; unassignedTasks: number } }
+interface Overview { waiting: { registrations: number; campaigns: number; claims: number; redemptions: number; toPay: number; tickets: number; unassignedTasks: number; viewReports?: number } }
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const o = useApi<Overview>('/admin/overview');
@@ -25,7 +25,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     ] },
     { label: 'Work', items: [
       { href: '/admin/campaigns', label: 'Campaigns', icon: 'megaphone', badge: w?.campaigns },
-      { href: '/admin/tasks', label: 'Tasks', tab: true, icon: 'tasks', badge: w?.unassignedTasks },
+      { href: '/admin/tasks', label: 'Tasks', tab: true, icon: 'tasks', badge: w ? w.unassignedTasks + (w.viewReports ?? 0) : undefined },
       { href: '/admin/claims', label: 'Claims', icon: 'shield', badge: w?.claims },
     ] },
     { label: 'Money', items: [{ href: '/admin/redemptions', label: 'Payouts', tab: true, icon: 'bank', badge: w ? w.redemptions + w.toPay : undefined }] },
