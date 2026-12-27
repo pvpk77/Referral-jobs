@@ -41,11 +41,11 @@ export default function PlansPage() {
         const used = sub?.campaignLimit ? Math.min(100, Math.round((sub.campaignsUsed / sub.campaignLimit) * 100)) : 0;
         const days = sub ? Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400_000) : 0;
         return (
-          <section className="dx-pulse pw-hero" aria-label="Wallet">
+          <section className="dx-pulse isl pw-hero" aria-label="Wallet">
             <div className="po-top">
               <div><span className="dp-l">Free to spend on campaigns</span><div className="dp-big">{inr(w.balancePaise)}</div>
                 <span className="dp-s">{held > 0 ? <>{inr(held)} more is reserved for running campaigns</> : 'Nothing reserved right now'}</span></div>
-              {sub && <div className="po-gauge ok pw-ring" style={{ '--p': used, background: `radial-gradient(closest-side,var(--em-1,#0B3529) 76%,transparent 77% 100%),conic-gradient(#FFC65C ${used}%,rgba(255,255,255,.12) 0)` } as CSSProperties}>
+              {sub && <div className="po-gauge isl ok pw-ring" style={{ '--p': used, background: `radial-gradient(closest-side,var(--em-1,#0B3529) 76%,transparent 77% 100%),conic-gradient(#FFC65C ${used}%,rgba(255,255,255,.12) 0)` } as CSSProperties}>
                 <span>{sub.campaignLimit === null ? '∞' : sub.campaignsLeft}</span><small>{sub.campaignLimit === null ? 'campaigns' : 'campaigns left'}</small></div>}
             </div>
             <div className="dp-wallet">

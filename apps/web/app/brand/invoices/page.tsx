@@ -26,7 +26,7 @@ export default function Invoices() {
           for (const r of rows) { const k = fyOf(r.issuedAt); const g = years.find((y) => y[0] === k); if (g) g[1].push(r); else years.push([k, [r]]); }
           return (
             <>
-              <section className="dx-pulse iv-hero">
+              <section className="dx-pulse isl iv-hero">
                 <div className="iv-top">
                   <div><span className="dp-l">Paid to CreatorPayin, all time</span><div className="dp-big">{inr(total)}</div>
                     <span className="dp-s">{rows.length} {rows.length === 1 ? 'receipt' : 'receipts'}, one for every payment. Open one to print or save it.</span></div>

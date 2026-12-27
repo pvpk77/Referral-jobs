@@ -183,7 +183,7 @@ function Activity({ days, day, onDay }: { days: Feed['days']; day: string; onDay
   const max = Math.max(1, ...list.map((x) => x.n));
   const total = list.reduce((a, x) => a + x.n, 0);
   return (
-    <div className="aux-act">
+    <div className="aux-act isl">
       <div className="aux-act-h"><b>{num(total)}</b><span>entries in the last 14 days</span>
         <span className="aux-key"><i className="ad" />By admins<i className="ot" />By others</span></div>
       <div className="aux-bars" role="group" aria-label="Entries per day. Pick a day to see only that day.">

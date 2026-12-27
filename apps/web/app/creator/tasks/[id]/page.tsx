@@ -37,7 +37,7 @@ export default function TaskDetail() {
   return (
     <div className="page dxp t-cr">
       <div className="dx-back"><Link href="/creator"><Icon n="chev" />My tasks</Link><LiveBadge at={d.at} now={d.now} stale={d.stale} /></div>
-      <section className="dx-pulse dx-detail" aria-label="Task progress">
+      <section className="dx-pulse isl dx-detail" aria-label="Task progress">
         <div className="dd-top">
           <TaskRing pct={t.progressPct} min={t.minDeliveryPct} size={96} />
           <div className="dd-id">

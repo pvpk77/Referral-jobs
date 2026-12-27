@@ -21,7 +21,7 @@ export function UserProfile({ id, role }: { id: string; role: 'creator' | 'brand
         return (
           <>
             <section className={`uhero t-${u.role}`}>
-              <div className="uh-cover" aria-hidden="true" />
+              <div className="uh-cover isl" aria-hidden="true" />
               <div className="uh-row">
                 <Avatar role={u.role} name={name} size={112} src={u.avatarUrl} />
                 <div className="uh-id">

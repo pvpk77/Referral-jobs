@@ -60,7 +60,7 @@ function Pulse({ x, bump }: { x: CreatorDash; bump: ReturnType<typeof useBump> }
   const yest = x.byDay[x.byDay.length - 2]?.counted ?? 0;
   const e = x.earnings;
   return (
-    <section className="dx-pulse" aria-label="Live earnings">
+    <section className="dx-pulse isl" aria-label="Live earnings">
       <div className="dp-top">
         <div className="dp-money">
           <span className="dp-l">Earning on your tasks now</span>

@@ -2148,7 +2148,7 @@ label.btn{cursor:pointer}
 .dx-live{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--em-2);background:rgba(255,255,255,.8);border:1px solid var(--line);padding:6px 12px 6px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dx-live i{width:8px;height:8px;border-radius:50%;background:#22B573;box-shadow:0 0 0 0 rgba(34,181,115,.55);animation:dxPing 2s infinite}
 .dx-live.off{color:var(--gold-d)}.dx-live.off i{background:var(--gold);animation:none}
-@keyframes dxPing{0%{box-shadow:0 0 0 0 rgba(34,181,115,.55)}70%{box-shadow:0 0 0 8px rgba(34,181,115,0)}100%{box-shadow:0 0 0 0 rgba(34,181,115,0)}}
+@keyframes dxPing{0%{box-shadow:0 0 0 0 var(--ping,rgba(34,181,115,.55))}70%{box-shadow:0 0 0 8px var(--ping0,rgba(34,181,115,0))}100%{box-shadow:0 0 0 0 var(--ping0,rgba(34,181,115,0))}}
 
 /* the live panel */
 .dx-pulse{position:relative;overflow:hidden;border-radius:22px;color:#fff;padding:22px 24px 0;display:flex;flex-direction:column;gap:14px;
@@ -3029,3 +3029,12 @@ label.btn{cursor:pointer}
 .pv2-admin .pv2-check-in{flex-direction:column}
 .pv2-admin .pv2-shot{width:100%}.pv2-admin .pv2-shot img{max-height:240px}
 .pv2-admin .pv2-split b{font-size:20px}
+
+/* Colours set inline by components, kept here so themes can recolour them. */
+:root{--okc:#22B573;--late:#B8C9C1;--ping:rgba(34,181,115,.55);--ping0:rgba(34,181,115,0)}
+
+/* Logo mark colours live in CSS so dashboard themes can recolour it (the home page keeps the SVG's own green). */
+.side .lm-bg,.top .lm-bg,.mnav .lm-bg,.sheet .lm-bg,.inv .lm-bg{fill:#0F6B52}
+.side .lm-ring,.top .lm-ring,.mnav .lm-ring,.sheet .lm-ring,.inv .lm-ring{stroke:#7FD1B3}
+/* Light purple theme: the sidebar texture stays faint on white. */
+html[data-theme="purple"] .side::before{opacity:.35}

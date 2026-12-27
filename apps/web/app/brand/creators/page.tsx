@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { compact } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
-import { Async, Avatar, Empty, Icon, Page } from '@/components/ui';
+import { TImg, Async, Avatar, Empty, Icon, Page } from '@/components/ui';
 import type { CreatorCard } from '@/components/CreatorCards';
 import { CompareSheet, MkCard, TOPICS, TOPIC_ICON, cap, coverOf, proofOf } from '@/components/MediaKit';
 
@@ -27,7 +27,7 @@ export default function FindCreators() {
   return (
     <Page title="Find creators" icon="search" tone="brand">
       <div className="dxp fc">
-        <section className="dx-pulse fc-hero">
+        <section className="dx-pulse isl fc-hero">
           <div className="fc-hero-t">
             <span className="dp-l">Verified creators, checked by our team</span>
             <h2>{rows ? `${total} ${total === 1 ? 'creator' : 'creators'} ready to share your campaign` : 'Creators ready to share your campaign'}</h2>
@@ -58,7 +58,7 @@ export default function FindCreators() {
                 <div className="dx-h"><h2>Top picks right now</h2><span>Most reliable, with real results here</span></div>
                 <div className="fc-spot">{spot.map((c, i) => (
                   <Link key={c.id} href={`/brand/creators/${c.id}`} className="fc-sp">
-                    <img src={coverOf(c.niches)} alt="" />
+                    <TImg src={coverOf(c.niches)} alt="" />
                     <span className="fc-rank">{i + 1}</span>
                     <div className="fc-sp-b">
                       <Avatar role="creator" name={c.name} size={56} src={c.avatarUrl} />

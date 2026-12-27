@@ -1,4 +1,6 @@
 'use client';
+import type React from 'react';
+import { themed, themedFallback, useTheme } from '@/lib/useTheme';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LogoMark } from './Logo';
@@ -187,29 +189,39 @@ export function Ring({ pct, label }: { pct: number; label?: string }) {
 
 export interface StepItem { label: string; note?: string; state: 'done' | 'now' | 'todo'; art?: string }
 /** A real sequence, so it is numbered. Done steps show a tick, the current step is highlighted. */
-export const Steps = ({ items, tone, small, className = '' }: { items: StepItem[]; tone?: 'creator' | 'brand'; small?: boolean; className?: string }) => (
+export const Steps = ({ items, tone, small, className = '' }: { items: StepItem[]; tone?: 'creator' | 'brand'; small?: boolean; className?: string }) => {
+  const th = useTheme();
+  return (
   <ol className={`steps${tone ? ` t-${tone}` : ''}${small ? ' sm' : ''}${items.length >= 5 ? ' wrap5' : ''} ${className}`}>
     {items.map((s, i) => (
       <li key={i} className={`step ${s.state}`} aria-current={s.state === 'now' ? 'step' : undefined}>
-        {s.art ? <span className="dota"><img src={`/icons3d/${s.art}.webp`} alt="" />{s.state === 'done' && <i><Icon n="check" /></i>}</span> : <span className="dotc">{s.state === 'done' ? <Icon n="check" /> : i + 1}</span>}{s.label}{s.note && <small>{s.note}</small>}
+        {s.art ? <span className="dota"><img src={themed(`/icons3d/${s.art}.webp`, th)} onError={themedFallback} alt="" />{s.state === 'done' && <i><Icon n="check" /></i>}</span> : <span className="dotc">{s.state === 'done' ? <Icon n="check" /> : i + 1}</span>}{s.label}{s.note && <small>{s.note}</small>}
       </li>))}
   </ol>
-);
+  );
+};
 
 /** The illustrations in public/art, one per kind of moment. */
 export type Art = 'empty-tasks' | 'empty-campaigns' | 'all-caught-up' | 'payout-sent' | 'claim-approved' | 'verify-pending' | 'account-approved' | 'wallet-low' | 'no-results' | 'offline';
 export const ArtImg = ({ art, size = 180 }: { art: Art; size?: number }) => (
-  <img className="art-img" src={`/art/${art}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+  <img className="art-img" src={themed(`/art/${art}.webp`, useTheme())} onError={themedFallback} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />
 );
 /** A glossy 3D icon from public/icons3d. */
 export type Icon3D = 'coin' | 'wallet' | 'megaphone' | 'eye' | 'shield' | 'calendar' | 'chart' | 'link' | 'people' | 'building' | 'trophy' | 'bell' | 'idcard' | 'bank' | 'plane' | 'gift'
   | 'plat-video' | 'plat-reels' | 'plat-photo' | 'plat-chat' | 'plat-blog' | 'plat-audio' | 'ico-invoice' | 'ico-receipt' | 'ico-refund' | 'ico-tax'
   | 'form-link' | 'form-budget' | 'form-creators' | 'form-review' | 'form-sent';
 /** A 3D icon. `fb` is shown instead if this art has not been added yet. */
-export const Ico3 = ({ n, size = 40, fb }: { n: Icon3D | string; size?: number; fb?: Icon3D }) => (
-  <img className="ico3" src={`/icons3d/${n}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async"
-    onError={fb ? (e) => { const el = e.currentTarget; if (!el.dataset.fb) { el.dataset.fb = '1'; el.src = `/icons3d/${fb}.webp`; } } : undefined} />
-);
+export const Ico3 = ({ n, size = 40, fb }: { n: Icon3D | string; size?: number; fb?: Icon3D }) => {
+  const th = useTheme();
+  return (
+    <img className="ico3" src={themed(`/icons3d/${n}.webp`, th)} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async"
+      onError={(e) => {
+        const el = e.currentTarget;
+        if (el.getAttribute('src')?.startsWith('/t/')) themedFallback(e);
+        else if (fb && !el.dataset.fb) { el.dataset.fb = '1'; el.src = `/icons3d/${fb}.webp`; }
+      }} />
+  );
+};
 export const Empty = ({ title, hint, action, art }: { title: string; hint?: string; action?: ReactNode; art?: Art }) => (
   <div className={`empty${art ? ' has-art' : ''}`}>{art && <ArtImg art={art} />}<b>{title}</b>{hint && <span>{hint}</span>}{action}</div>
 );
@@ -287,4 +299,11 @@ export function Async<T>({ state, children, sk = 'list' }: { state: { data: T | 
   if (state.error && !state.data) return <ErrorBox text={state.error} retry={state.reload} />;
   if (!state.data) return null;
   return <>{children(state.data)}</>;
+}
+
+/** An <img> for public icons, covers and illustrations that follows the dashboard theme. */
+export function TImg(props: React.ImgHTMLAttributes<HTMLImageElement> & { src: string }) {
+  const th = useTheme();
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  return <img {...props} src={themed(props.src, th)} onError={themedFallback} />;
 }

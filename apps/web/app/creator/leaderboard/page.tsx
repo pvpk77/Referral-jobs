@@ -37,7 +37,7 @@ export default function Leaderboard() {
         return (
           <>
             {myRank && (
-              <section className="dx-pulse lb-hero" aria-label="Your place this month">
+              <section className="dx-pulse isl lb-hero" aria-label="Your place this month">
                 <div className="lb-top">
                   <Ico3 n="trophy" size={64} />
                   <div><span className="dp-l">Your place in {istDate(`${d.month}-15T12:00:00+05:30`, { month: 'long' })}</span><div className="dp-big">#{myRank}</div>

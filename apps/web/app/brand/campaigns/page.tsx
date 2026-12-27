@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { daysLeft, inr, num } from '@/lib/format';
 import { guide } from '@/lib/brand';
-import { Avatar, Empty, Icon, Page, Pill, Skeleton, Async } from '@/components/ui';
+import { TImg, Avatar, Empty, Icon, Page, Pill, Skeleton, Async } from '@/components/ui';
 import { LiveBadge, PaceNote, since, useLive, istDate } from '@/components/live';
 import { cap, coverOf } from '@/components/MediaKit';
 import type { BrandDash, LiveCampaign } from '../page';
@@ -67,7 +67,7 @@ function Card({ c, now }: { c: LiveCampaign; now: number }) {
   return (
     <Link href={`/brand/campaigns/${c.id}`} className={`cl-card s-${stage}`}>
       <div className="cl-img">
-        <img src={c.imageUrl || coverOf(c.category ? [c.category] : [])} alt="" loading="lazy" className={c.imageUrl ? '' : 'cov'} style={c.imageUrl ? undefined : { objectPosition: `${[72, 45, 92, 60][c.id.charCodeAt(0) % 4]}% ${[50, 30, 70][c.id.charCodeAt(1) % 3]}%`, transform: `scale(${1.15 + (c.id.charCodeAt(2) % 3) * 0.1})` }} />
+        <TImg src={c.imageUrl || coverOf(c.category ? [c.category] : [])} alt="" loading="lazy" className={c.imageUrl ? '' : 'cov'} style={c.imageUrl ? undefined : { objectPosition: `${[72, 45, 92, 60][c.id.charCodeAt(0) % 4]}% ${[50, 30, 70][c.id.charCodeAt(1) % 3]}%`, transform: `scale(${1.15 + (c.id.charCodeAt(2) % 3) * 0.1})` }} />
         <span className="cl-st"><Pill s={c.status === 'approved' && live ? 'live' : c.status} /></span>
         {live && c.today > 0 && <span className="cl-today"><i />+{num(c.today)} today</span>}
       </div>

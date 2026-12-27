@@ -170,8 +170,8 @@ export default function AdminHome() {
                 <header><h2>Traffic quality</h2></header>
                 {q && q.total === 0 ? <p className="nil">No visits in this period.</p> : q && (
                   <div className="ovqual">
-                    <Ring2 label={`${qPct}%`} sub="counted" parts={[{ v: q.counted, c: 'var(--em-3,#2E7D5B)' }, { v: q.repeats, c: '#E6A12B' }, { v: q.bots, c: '#E07A6A' }, { v: q.otherCountries, c: '#6C8CF5' }, { v: q.late, c: '#B8C9C1' }]} />
-                    <ul className="ovqk">{([['Counted', q.counted, 'var(--em-3,#2E7D5B)'], ['Same person again', q.repeats, '#E6A12B'], ['Automated', q.bots, '#E07A6A'], ['Other countries', q.otherCountries, '#6C8CF5'], ['After target or deadline', q.late, '#B8C9C1']] as const).map(([l, v, c]) => <li key={l}><i style={{ background: c }} />{l}<b>{num(v)}</b></li>)}</ul>
+                    <Ring2 label={`${qPct}%`} sub="counted" parts={[{ v: q.counted, c: 'var(--em-3,#2E7D5B)' }, { v: q.repeats, c: '#E6A12B' }, { v: q.bots, c: '#E07A6A' }, { v: q.otherCountries, c: '#6C8CF5' }, { v: q.late, c: 'var(--late,#B8C9C1)' }]} />
+                    <ul className="ovqk">{([['Counted', q.counted, 'var(--em-3,#2E7D5B)'], ['Same person again', q.repeats, '#E6A12B'], ['Automated', q.bots, '#E07A6A'], ['Other countries', q.otherCountries, '#6C8CF5'], ['After target or deadline', q.late, 'var(--late,#B8C9C1)']] as const).map(([l, v, c]) => <li key={l}><i style={{ background: c }} />{l}<b>{num(v)}</b></li>)}</ul>
                   </div>)}
               </section>
               <section className="ovc">

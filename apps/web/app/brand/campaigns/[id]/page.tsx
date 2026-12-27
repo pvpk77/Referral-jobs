@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { date, daysLeft, inr, num } from '@/lib/format';
 import { useAction } from '@/lib/hooks';
-import { Avatar, Async, Icon, Ico3, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
+import { TImg, Avatar, Async, Icon, Ico3, Img, Pill, Skeleton, Steps, type StepItem } from '@/components/ui';
 import { Bump, LiveBadge, PaceNote, PulseChart, TaskRing, VisitMix, lastDays, since, useBump, useLive } from '@/components/live';
 import type { BrandDash, LiveCampaign } from '../../page';
 
@@ -39,7 +39,7 @@ export default function CampaignDetail() {
   return (
     <div className="page dxp t-br">
       <div className="dx-back"><Link href="/brand"><Icon n="chev" />Dashboard</Link>{c.task && <LiveBadge at={stats.at} now={stats.now} stale={stats.stale} />}</div>
-      <section className="dx-pulse dx-detail" aria-label="Campaign progress">
+      <section className="dx-pulse isl dx-detail" aria-label="Campaign progress">
         <div className="dd-top">
           <TaskRing pct={pct} size={96} tone="br" />
           <div className="dd-id">
@@ -54,7 +54,7 @@ export default function CampaignDetail() {
             <div><small>Today</small><b className="g">{num(s?.today ?? c.today)}<Bump b={bump} /></b></div>
             <div><small>Last view</small><b className="sm">{(s?.lastViewAt ?? c.lastViewAt) ? since(s?.lastViewAt ?? c.lastViewAt, stats.now) : 'None yet'}</b></div>
           </div>
-          {!s ? <div style={{ height: 190 }} /> : s.clicks === 0 ? <div className="dp-empty"><img src="/icons3d/insights-empty.webp" alt="" /><div><b>Waiting for the first visits</b><span>The chart fills in live as soon as people open the link.</span></div></div> : <PulseChart hours={hours} days={lastDays(s.byDay)} dark tone="br" label="real views" />}
+          {!s ? <div style={{ height: 190 }} /> : s.clicks === 0 ? <div className="dp-empty"><TImg src="/icons3d/insights-empty.webp" alt="" /><div><b>Waiting for the first visits</b><span>The chart fills in live as soon as people open the link.</span></div></div> : <PulseChart hours={hours} days={lastDays(s.byDay)} dark tone="br" label="real views" />}
         </> : <div className="dd-wait-w"><Ico3 n={c.rejectionReason || c.status === 'rejected' ? 'status-rejected' : c.status === 'submitted' ? 'status-review' : 'status-matching'} fb={c.status === 'submitted' ? 'calendar' : c.rejectionReason ? 'shield' : 'people'} size={88} /><p className="dd-wait">{c.status === 'submitted' ? 'Our team reviews new campaigns within a day. Your budget stays reserved until then.' : c.rejectionReason ? `Not approved: ${c.rejectionReason}. Nothing was charged.` : 'Approved. We are matching it with a creator. Views start counting once they share it.'}</p></div>}
         <div className="dp-wallet dd-act">
           {c.creator ? <span className="dt-who dk"><Avatar role="creator" name={c.creator} size={30} /><span>Shared by <b>{c.creator}</b></span></span> : <span className="dd-state">{c.status === 'submitted' ? 'Waiting for review' : 'No creator yet'}</span>}

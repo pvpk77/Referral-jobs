@@ -47,14 +47,14 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
     <Page title={role === 'creator' ? 'Payouts' : 'Refunds'} icon={role === 'creator' ? 'wallet' : 'refund'} tone={role === 'creator' ? 'creator' : 'brand'}>
       <div className="dxp po">
         {role === 'creator' && r && <Celebrate reqs={r.requests} />}
-        <section className="dx-pulse po-hero">
+        <section className="dx-pulse isl po-hero">
           <div className="po-top">
             <div>
               <span className="dp-l">{role === 'creator' ? 'Ready to withdraw' : 'Unused credit you can take back'}</span>
               <div className="dp-big">{inr(available)}</div>
               <span className="dp-s">{!r ? '' : short > 0 ? `${inr(r.minPaise)} is the minimum. ${inr(short)} to go.` : `Above the ${inr(r.minPaise)} minimum.`}</span>
             </div>
-            <div className={`po-gauge${short > 0 ? '' : ' ok'}`} style={{ '--p': gauge } as CSSProperties} role="img" aria-label={`${gauge}% of the minimum`}>
+            <div className={`po-gauge isl${short > 0 ? '' : ' ok'}`} style={{ '--p': gauge } as CSSProperties} role="img" aria-label={`${gauge}% of the minimum`}>
               <span>{short > 0 ? `${gauge}%` : <Icon n="check" />}</span><small>{short > 0 ? 'of minimum' : 'ready'}</small>
             </div>
           </div>
@@ -68,7 +68,7 @@ export function PayoutPage({ role, available }: { role: 'creator' | 'brand'; ava
           <section className={`dx-card po-step${d ? ' done' : ' now'}`}>
             <div className="po-h"><span className="po-n">{d ? <Icon n="check" /> : 1}</span><h3>Where we pay you</h3></div>
             {details.loading && !details.data ? <div className="mut">Loading…</div> : <>
-              {d && <div className="pay-card"><span className="pc-chip" /><small>{d.method === 'upi' ? 'UPI' : (d.bankName || 'Bank account')}</small><b>{d.method === 'upi' ? d.upiId : d.accountNumber}</b><span>{d.method === 'bank' ? `${d.accountName}, ${d.ifsc}` : 'Saved'}</span></div>}
+              {d && <div className="pay-card isl"><span className="pc-chip" /><small>{d.method === 'upi' ? 'UPI' : (d.bankName || 'Bank account')}</small><b>{d.method === 'upi' ? d.upiId : d.accountNumber}</b><span>{d.method === 'bank' ? `${d.accountName}, ${d.ifsc}` : 'Saved'}</span></div>}
               <div className="po-form">
                 <div className="seg"><button className={method === 'upi' ? 'on' : ''} onClick={() => setMethod('upi')}>UPI</button><button className={method === 'bank' ? 'on' : ''} onClick={() => setMethod('bank')}>Bank account</button></div>
                 {method === 'upi' ? (
@@ -139,7 +139,7 @@ function Celebrate({ reqs }: { reqs: Req[] }) {
   if (!paid || !show) return null;
   const done = () => { try { localStorage.setItem(key, '1'); } catch { /* ignore */ } setShow(false); };
   return (
-    <div className="celebrate" role="status">
+    <div className="celebrate isl" role="status">
       <Clip name="payout-celebrate" label="Arjun celebrating as coins rain down" className="wide" />
       <div className="cel-t">
         <b>{inr(paid.amountPaise)} is on its way to you</b>

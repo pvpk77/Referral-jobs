@@ -5,7 +5,7 @@ import { useApi } from '@/lib/hooks';
 import { guide, type BrandCampaign } from '@/lib/brand';
 import { useMe } from '@/components/Shell';
 import { Clip } from '@/components/Clip';
-import { Async, Avatar, Card, CountUp, Empty, Icon, Ico3, Ring, Skeleton } from '@/components/ui';
+import { TImg, Async, Avatar, Card, CountUp, Empty, Icon, Ico3, Ring, Skeleton } from '@/components/ui';
 import type { CreatorCard } from '@/components/CreatorCards';
 import { cap } from '@/components/MediaKit';
 import { compact } from '@/lib/format';
@@ -56,7 +56,7 @@ function Pulse({ x, w, bump }: { x: BrandDash; w: Wallet | null; bump: ReturnTyp
   const yest = x.byDay[x.byDay.length - 2]?.counted ?? 0;
   const live = x.campaigns.filter((c) => c.task && LIVE.includes(c.task.status));
   return (
-    <section className="dx-pulse" aria-label="Live results">
+    <section className="dx-pulse isl" aria-label="Live results">
       <div className="dp-top">
         <div className="dp-money">
           <span className="dp-l">Real views delivered</span>
@@ -69,7 +69,7 @@ function Pulse({ x, w, bump }: { x: BrandDash; w: Wallet | null; bump: ReturnTyp
           <span className="dp-s">{yest ? <>Yesterday <b>{num(yest)}</b></> : 'Since midnight'}</span>
         </div>
       </div>
-      {x.delivered === 0 && !x.byDay.some((d) => d.visits) ? <div className="dp-empty"><img src="/icons3d/insights-empty.webp" alt="" /><div><b>Your results will appear here</b><span>Real views show up live, hour by hour, as soon as a creator starts sharing your campaign.</span></div></div> : <PulseChart hours={x.byHour} days={x.byDay} dark tone="br" label="real views" />}
+      {x.delivered === 0 && !x.byDay.some((d) => d.visits) ? <div className="dp-empty"><TImg src="/icons3d/insights-empty.webp" alt="" /><div><b>Your results will appear here</b><span>Real views show up live, hour by hour, as soon as a creator starts sharing your campaign.</span></div></div> : <PulseChart hours={x.byHour} days={x.byDay} dark tone="br" label="real views" />}
       <div className="dp-wallet">
         <div><small>Free to use</small><b>{w ? inr(w.balancePaise) : '…'}</b></div>
         <div><small>Reserved</small><b>{w ? inr(w.heldPaise) : '…'}</b></div>
@@ -170,7 +170,7 @@ function CampaignCard({ c, now }: { c: LiveCampaign; now: number }) {
 function Quality({ q }: { q: BrandDash['quality'] }) {
   const pct = q.total ? Math.round((q.counted / q.total) * 100) : 0;
   const parts = [
-    { k: 'Counted', v: q.counted, c: '#22B573' },
+    { k: 'Counted', v: q.counted, c: 'var(--okc,#22B573)' },
     { k: 'Same person again', v: q.repeats, c: '#E6A12B' },
     { k: 'Arrived after the target', v: q.late, c: '#9DB4D8' },
     { k: 'Bots and crawlers', v: q.bots, c: '#D8574A' },
@@ -241,7 +241,7 @@ function FirstCampaign({ wallet }: { wallet: Wallet | null }) {
   return (
     <>
       <section className="fb-hero">
-        <img src="/covers/cover-brand-welcome.webp" alt="" />
+        <TImg src="/covers/cover-brand-welcome.webp" alt="" />
         <div className="fb-t">
           <small>Welcome to CreatorPayin{p?.businessName ? `, ${p.businessName}` : ''}</small>
           <h2>Reach real people through verified creators</h2>

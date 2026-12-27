@@ -198,7 +198,7 @@ export async function shareLink(link: string, title: string, brand: string | nul
 /** What happened to every visit: one stacked bar and a list. */
 export function VisitMix({ reasons, note }: { reasons: Record<string, number>; note?: ReactNode }) {
   const MAP: [string, string, string][] = [
-    ['eligible', 'Counted', '#22B573'], ['duplicate', 'Same person again', '#E6A12B'], ['target_met', 'Arrived after the target', '#9DB4D8'],
+    ['eligible', 'Counted', 'var(--okc,#22B573)'], ['duplicate', 'Same person again', '#E6A12B'], ['target_met', 'Arrived after the target', '#9DB4D8'],
     ['closed', 'Arrived after the deadline', '#C9CED6'], ['bot', 'Bots and crawlers', '#D8574A'], ['geo', 'Other countries', '#B7A6E0'],
   ];
   const known = new Set(MAP.map((m) => m[0]));

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
-import { Async, Avatar, Card, Field, Icon, Ico3, Modal, Page, PasswordInput, Ring } from './ui';
+import { TImg, Async, Avatar, Card, Field, Icon, Ico3, Modal, Page, PasswordInput, Ring } from './ui';
 import { RelRing, cap, coverOf, platOf } from './MediaKit';
 import { compact } from '@/lib/format';
 import { ChecklistView, completeness, profileChecks } from './Checklist';
@@ -228,7 +228,7 @@ function BrandCardPreview({ name, type, site, approved }: { name: string; type?:
   let host = '';
   try { host = site ? new URL(site).hostname.replace(/^www\./, '') : ''; } catch { host = ''; }
   return (
-    <section className="bcp" aria-label="How creators see your business">
+    <section className="bcp isl" aria-label="How creators see your business">
       <small className="np-cap">How creators see you</small>
       <div className="bcp-card">
         <Avatar role="brand" name={name} size={64} src={logo} />
@@ -248,7 +248,7 @@ function CreatorKitPreview({ f }: { f: P }) {
   const followers = (f.channels ?? []).reduce((a, c) => a + (Number(c.followers) || 0), 0);
   return (
     <section className="ckp" aria-label="How brands see you">
-      <img className="ckp-cover" src={coverOf(f.niches ?? [])} alt="" />
+      <TImg className="ckp-cover" src={coverOf(f.niches ?? [])} alt="" />
       <small className="ckp-cap">How brands see you in Find creators</small>
       <div className="ckp-body">
         <Avatar role="creator" name={f.displayName || 'You'} size={72} src={me?.avatarUrl} />

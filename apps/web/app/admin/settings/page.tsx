@@ -159,7 +159,7 @@ function Editor({ d, reload }: { d: View; reload: () => void }) {
       </div>
 
       <div className={`stx-bar${changes ? ' on' : ''}`} aria-hidden={!changes}>
-        <div className="stx-bar-in">
+        <div className="stx-bar-in isl">
           <span className="stx-bar-n"><b>{changes}</b> unsaved {changes === 1 ? 'change' : 'changes'}</span>
           <input className="in" placeholder="Why are you changing this?" aria-label="Reason for the change" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} tabIndex={changes ? 0 : -1} />
           <button className="btn sec" tabIndex={changes ? 0 : -1} onClick={() => { setDraft(base); setTops(baseTop); setWhy(''); }}>Discard</button>

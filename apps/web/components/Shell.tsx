@@ -63,7 +63,7 @@ function MobileNav({ nav, on, onSignOut, me, onTheme }: { nav: NavGroup[]; on: (
   const moreOn = !tabs.some((t) => on(t.href)) ;
   return (
     <>
-      <nav className="mnav" aria-label="Main">
+      <nav className="mnav isl" aria-label="Main">
         {tabs.map((t) => (
           <Link key={t.href} href={t.href} className={on(t.href) ? 'on' : ''} aria-current={on(t.href) ? 'page' : undefined}>
             <span className="ic"><Icon n={t.icon} />{t.badge ? <span className="dot">{t.badge > 9 ? '9+' : t.badge}</span> : null}</span>{t.label}
@@ -141,7 +141,7 @@ function ShellInner({ role, nav, children, foot }: { role: Me['role']; nav: NavG
 
   return (
     <div className="app">
-      <nav className="side" aria-label="Main">
+      <nav className="side isl" aria-label="Main">
         <div className="logo"><LogoMark />CreatorPayin</div>
         <div className={`portal ${role}`}><Icon n={PORTAL[role].icon} />{PORTAL[role].text}</div>
         {nav.map((g, gi) => (

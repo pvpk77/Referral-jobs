@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { compact, date, num } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 import type { BrandCampaign } from '@/lib/brand';
-import { Async, Avatar, Icon, Ico3, Modal, Page } from '@/components/ui';
+import { TImg, Async, Avatar, Icon, Ico3, Modal, Page } from '@/components/ui';
 import { RelRing, TOPIC_ICON, cap, coverOf, platOf } from '@/components/MediaKit';
 import { TaskRing } from '@/components/live';
 import { SaveButton, type CreatorCard } from '@/components/CreatorCards';
@@ -29,7 +29,7 @@ export default function CreatorProfile() {
         return (
         <>
           <section className="mkp-hero">
-            <img className="mkp-cover" src={coverOf(x.niches)} alt="" />
+            <TImg className="mkp-cover" src={coverOf(x.niches)} alt="" />
             <div className="mkp-main">
               <Avatar role="creator" name={x.name} size={120} src={x.avatarUrl} />
               <div className="mkp-id">

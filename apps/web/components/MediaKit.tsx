@@ -2,7 +2,7 @@
 /* Creators as brands meet them: a media kit with a topic banner, photo, channels and proof of delivery. */
 import Link from 'next/link';
 import { compact, num } from '@/lib/format';
-import { Avatar, Icon, Ico3, Modal, type Icon3D } from './ui';
+import { TImg, Avatar, Icon, Ico3, Modal, type Icon3D } from './ui';
 import { SaveButton, type CreatorCard } from './CreatorCards';
 
 export const TOPICS = ['jobs', 'tech', 'fashion', 'food', 'travel', 'finance', 'education', 'gaming', 'lifestyle', 'business'] as const;
@@ -45,7 +45,7 @@ export function MkCard({ c, onSaved, picked, onPick }: { c: CreatorCard; onSaved
   return (
     <article className={`mk-card${picked ? ' picked' : ''}`}>
       <Link href={`/brand/creators/${c.id}`} className="mk-cover" aria-label={`Open ${c.name}'s profile`}>
-        <img src={coverOf(c.niches)} alt="" loading="lazy" decoding="async" />
+        <TImg src={coverOf(c.niches)} alt="" loading="lazy" decoding="async" />
       </Link>
       <div className="mk-top-act"><SaveButton c={c} onChange={onSaved} />{onPick && <button type="button" className={`mk-pick${picked ? ' on' : ''}`} aria-pressed={!!picked} onClick={onPick} title="Compare"><Icon n={picked ? 'check' : 'layers'} /></button>}</div>
       <div className="mk-head">
@@ -90,7 +90,7 @@ export function CompareSheet({ people, onClose, onRemove }: { people: CreatorCar
     <Modal title="Compare creators" onClose={onClose}>
       <div className="mkc" style={{ ['--n' as string]: people.length }}>
         <div className="mkc-row mkc-h"><span />{people.map((c) => (
-          <div key={c.id} className="mkc-p"><img src={coverOf(c.niches)} alt="" /><Avatar role="creator" name={c.name} size={52} src={c.avatarUrl} /><b>{c.name}</b><small>{c.city ?? ''}</small>
+          <div key={c.id} className="mkc-p"><TImg src={coverOf(c.niches)} alt="" /><Avatar role="creator" name={c.name} size={52} src={c.avatarUrl} /><b>{c.name}</b><small>{c.city ?? ''}</small>
             <button type="button" className="linkbtn" onClick={() => onRemove(c.id)}>Remove</button></div>))}</div>
         {rows.map((r) => {
           const vals = people.map((c) => r.v(c) ?? -1); const best = Math.max(...vals);

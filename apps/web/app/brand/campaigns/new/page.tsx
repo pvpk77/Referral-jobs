@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { compact, inr, num, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { useAction, useApi, useToast } from '@/lib/hooks';
 import { useMe } from '@/components/Shell';
-import { Avatar, Icon, Ico3, Modal, type Icon3D } from '@/components/ui';
+import { TImg, Avatar, Icon, Ico3, Modal, type Icon3D } from '@/components/ui';
 import { Clip } from '@/components/Clip';
 import type { BrandCampaign } from '@/lib/brand';
 import { uploadPicture } from '@/lib/upload';
@@ -293,10 +293,10 @@ export default function NewCampaign() {
         </section>
 
         <aside className={`nc-side${step === 3 ? ' show' : ''}`}>
-          <div className="nc-prev">
+          <div className="nc-prev isl">
             <small className="np-cap">How creators see it</small>
             <div className="np-card">
-              <div className="np-img">{img ? <img src={img.url} alt="" /> : <img className="cov" src={`/covers/cover-${f.category}.webp`} alt="" />}<em>{TOPICS.find((t) => t.k === f.category)?.label}</em></div>
+              <div className="np-img">{img ? <img src={img.url} alt="" /> : <TImg className="cov" src={`/covers/cover-${f.category}.webp`} alt="" />}<em>{TOPICS.find((t) => t.k === f.category)?.label}</em></div>
               <div className="np-b">
                 <div className="np-brand"><Avatar role="brand" name={brandName} size={26} src={me?.avatarUrl} /><span>{brandName}</span></div>
                 <b className="np-title">{f.title || 'Your campaign name'}</b>
